@@ -13,6 +13,11 @@ _LINE_NUMBER_COLOR = "#8c8c8c"
 _PROBLEM_LINE_NUMBER_COLOR = "#cf222e"
 
 _TAB_WIDTH_IN_SPACES = 4
+_INDENTATION = " " * _TAB_WIDTH_IN_SPACES
+_MIN_POINT_SIZE = 4
+
+# `!` comments out the rest of a line in TRNSYS decks.
+COMMENT_PREFIX = "! "
 
 
 class CodeEditor(_qtw.QPlainTextEdit):
@@ -34,6 +39,7 @@ class CodeEditor(_qtw.QPlainTextEdit):
         self._lineNumberArea = _LineNumberArea(self)
         self._problemsByLineNumber: dict[int, str] = {}
         self._valuesByPort: _ph.ValuesByPort | None = None
+        self._zoomSteps = 0
 
         font = _qtg.QFont("Consolas", 10)
         font.setStyleHint(_qtg.QFont.Monospace)
@@ -73,6 +79,145 @@ class CodeEditor(_qtw.QPlainTextEdit):
         self.centerCursor()
         self.setFocus()
 
+    # Editing (each is a single undo step)
+
+    def toggleComment(self) -> None:
+        """Comments the current line(s) with `!` - or uncomments them if all
+        non-blank ones are commented."""
+        cursor = self.textCursor()
+        blocks = self._getSelectedBlocks()
+        nonBlankBlocks = [b for b in blocks if b.text().strip()]
+        if not nonBlankBlocks:
+            return
+
+        isCommented = all(
+            b.text().lstrip().startswith(COMMENT_PREFIX.strip())
+            for b in nonBlankBlocks
+        )
+
+        cursor.beginEditBlock()
+        for block in nonBlankBlocks:
+            text = block.text()
+            if isCommented:
+                start = len(text) - len(text.lstrip())
+                length = (
+                    len(COMMENT_PREFIX)
+                    if text[start:].startswith(COMMENT_PREFIX)
+                    else len(COMMENT_PREFIX.strip())
+                )
+                self._replaceInBlock(block, start, length, "")
+            else:
+                self._replaceInBlock(block, 0, 0, COMMENT_PREFIX)
+        cursor.endEditBlock()
+
+    def duplicateLines(self) -> None:
+        """Duplicates the current line (or the selected lines) below."""
+        blocks = self._getSelectedBlocks()
+        text = "\n".join(b.text() for b in blocks)
+
+        cursor = self.textCursor()
+        cursor.beginEditBlock()
+        insertionCursor = _qtg.QTextCursor(blocks[-1])
+        insertionCursor.movePosition(_qtg.QTextCursor.EndOfBlock)
+        insertionCursor.insertText("\n" + text)
+        cursor.endEditBlock()
+
+        # Move the cursor along to the copy.
+        cursor = self.textCursor()
+        cursor.movePosition(
+            _qtg.QTextCursor.NextBlock,
+            _qtg.QTextCursor.MoveAnchor,
+            len(blocks),
+        )
+        self.setTextCursor(cursor)
+
+    def indentLines(self) -> None:
+        cursor = self.textCursor()
+        cursor.beginEditBlock()
+        for block in self._getSelectedBlocks():
+            self._replaceInBlock(block, 0, 0, _INDENTATION)
+        cursor.endEditBlock()
+
+    def unindentLines(self) -> None:
+        cursor = self.textCursor()
+        cursor.beginEditBlock()
+        for block in self._getSelectedBlocks():
+            text = block.text()
+            if text.startswith("\t"):
+                length = 1
+            else:
+                length = len(text) - len(text.lstrip(" "))
+                length = min(length, _TAB_WIDTH_IN_SPACES)
+            if length:
+                self._replaceInBlock(block, 0, length, "")
+        cursor.endEditBlock()
+
+    def _getSelectedBlocks(self) -> list[_qtg.QTextBlock]:
+        cursor = self.textCursor()
+        document = self.document()
+        startBlock = document.findBlock(cursor.selectionStart())
+        endBlock = document.findBlock(cursor.selectionEnd())
+        # A selection ending at the start of a line doesn't include it.
+        if (
+            cursor.hasSelection()
+            and endBlock != startBlock
+            and cursor.selectionEnd() == endBlock.position()
+        ):
+            endBlock = endBlock.previous()
+
+        blocks = [startBlock]
+        while blocks[-1] != endBlock and blocks[-1].isValid():
+            blocks.append(blocks[-1].next())
+        return blocks
+
+    @staticmethod
+    def _replaceInBlock(
+        block: _qtg.QTextBlock, start: int, length: int, text: str
+    ) -> None:
+        cursor = _qtg.QTextCursor(block)
+        cursor.setPosition(block.position() + start)
+        cursor.setPosition(
+            block.position() + start + length, _qtg.QTextCursor.KeepAnchor
+        )
+        cursor.insertText(text)
+
+    # View
+
+    def zoomInText(self) -> None:
+        self._zoom(1)
+
+    def zoomOutText(self) -> None:
+        if self.font().pointSize() > _MIN_POINT_SIZE:
+            self._zoom(-1)
+
+    def resetZoom(self) -> None:
+        self._zoom(-self._zoomSteps)
+
+    @property
+    def zoomSteps(self) -> int:
+        return self._zoomSteps
+
+    def _zoom(self, steps: int) -> None:
+        if not steps:
+            return
+        self.zoomIn(steps)
+        self._zoomSteps += steps
+        self.setTabStopDistance(
+            _qtg.QFontMetricsF(self.font()).horizontalAdvance(" ")
+            * _TAB_WIDTH_IN_SPACES
+        )
+        self._updateLineNumberAreaWidth()
+
+    def isWordWrapEnabled(self) -> bool:
+        return self.lineWrapMode() != _qtw.QPlainTextEdit.NoWrap
+
+    def setWordWrapEnabled(self, isEnabled: bool) -> None:
+        self.setLineWrapMode(
+            _qtw.QPlainTextEdit.WidgetWidth
+            if isEnabled
+            else _qtw.QPlainTextEdit.NoWrap
+        )
+
     # Keyboard handling
 
     def event(self, event: _qtc.QEvent) -> bool:
@@ -97,6 +242,21 @@ class CodeEditor(_qtw.QPlainTextEdit):
         if event.matches(_qtg.QKeySequence.Close):
             self.closeRequested.emit()
             return
+
+        # Tab/Shift+Tab (in)dent the selected lines.
+        isMultiLineSelection = (
+            self.textCursor().hasSelection()
+            and len(self._getSelectedBlocks()) > 1
+        )
+        if event.key() == _qtc.Qt.Key_Tab and isMultiLineSelection:
+            if not self.isReadOnly():
+                self.indentLines()
+            return
+        if event.key() == _qtc.Qt.Key_Backtab:
+            if not self.isReadOnly():
+                self.unindentLines()
+            return
+
         super().keyPressEvent(event)
 
     @staticmethod

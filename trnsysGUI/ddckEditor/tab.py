@@ -294,6 +294,10 @@ class DdckEditorTab(
     diagram.
     """
 
+    # The current document, its modification, selection, undo/redo
+    # availability or lock state changed (for the Edit menu's actions).
+    stateChanged = _qtc.pyqtSignal()
+
     def __init__(
         self,
         placeholderValuesProvider: PlaceholderValuesProvider,
@@ -362,6 +366,13 @@ class DdckEditorTab(
             lambda: self._closeDocument(document)
         )
         document.editor.cursorPositionChanged.connect(self._updateStatus)
+        for signal in [
+            document.modificationChanged,
+            document.editor.selectionChanged,
+            document.editor.undoAvailable,
+            document.editor.redoAvailable,
+        ]:
+            signal.connect(lambda *_: self.stateChanged.emit())
         document.inclusionComboBox.currentIndexChanged.connect(
             lambda _: self._onInclusionChanged(document)
         )
@@ -551,6 +562,7 @@ class DdckEditorTab(
             return
         document.wasUnlocked = True
         document.setLocked(False)
+        self.stateChanged.emit()
         document.editor.setFocus()
 
     def _copyToProject(self, document: "_Document") -> None:
@@ -760,6 +772,7 @@ class DdckEditorTab(
         document.setPlaceholderValues(valuesByPort)
 
     def _updateForCurrentDocument(self) -> None:
+        self.stateChanged.emit()
         hasDocuments = self._documentTabs.count() > 0
         self._documentStack.setCurrentWidget(
             self._documentTabs if hasDocuments else self._emptyLabel
@@ -871,6 +884,60 @@ class DdckEditorTab(
             return
         selectedText = document.editor.textCursor().selectedText()
         self._findBar.showFor(selectedText)
+
+    # For the Edit menu
+
+    @property
+    def currentEditor(self) -> _ce.CodeEditor | None:
+        document = self._getCurrentDocument()
+        return document.editor if document else None
+
+    @property
+    def isCurrentModified(self) -> bool:
+        document = self._getCurrentDocument()
+        return bool(document and document.isModified)
+
+    def saveCurrent(self) -> bool:
+        document = self._getCurrentDocument()
+        if not document:
+            return False
+        return self.saveDocument(document)
+
+    def saveAll(self) -> bool:
+        isOk = True
+        for document in self._getDocuments():
+            if document.isModified and not document.isLocked:
+                isOk = self.saveDocument(document) and isOk
+        return isOk
+
+    def closeCurrent(self) -> None:
+        document = self._getCurrentDocument()
+        if document:
+            self._closeDocument(document)
+
+    def showFind(self) -> None:
+        self._showFindBar()
+
+    def showReplace(self) -> None:
+        self._showFindBar()
+        self._findBar.focusReplace()
+
+    def askAndGoToLine(self) -> None:
+        editor = self.currentEditor
+        if not editor:
+            return
+        lineCount = editor.blockCount()
+        currentLine = editor.textCursor().blockNumber() + 1
+        lineNumber, isOk = _qtw.QInputDialog.getInt(
+            self,
+            "Go to line",
+            f"Line number (1 - {lineCount}):",
+            currentLine,
+            1,
+            lineCount,
+        )
+        if isOk:
+            editor.goToLine(lineNumber)
 
     # External changes
 
@@ -986,6 +1053,10 @@ class _FindBar(_qtw.QWidget):
         self._findEdit.setFocus()
         self._findEdit.selectAll()
         self._updateMatchCount()
+
+    def focusReplace(self) -> None:
+        self._replaceEdit.setFocus()
+        self._replaceEdit.selectAll()
 
     def findNext(self) -> bool:
         return self._find(backward=False)

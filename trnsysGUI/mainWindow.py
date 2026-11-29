@@ -16,6 +16,7 @@ from PyQt5.QtWidgets import QAction
 
 import trnsysGUI.blockItemHasInternalPiping as _biip
 import trnsysGUI.ddckEditor as _dde
+import trnsysGUI.ddckEditor.actions as _dea
 import trnsysGUI.ddckEditor.placeholders as _dph
 import trnsysGUI.diagram.export as _dexp
 import trnsysGUI.menus.projectMenu.placeholders as _phv
@@ -79,6 +80,7 @@ class MainWindow(_qtw.QMainWindow):
 
         self.editor = None
         self.ddckEditorTab: _dde.DdckEditorTab | None = None
+        self._editorActions: _dea.EditorActions | None = None
         self._centralTabWidget: _qtw.QTabWidget | None = None
 
         # ==================================
@@ -144,6 +146,7 @@ class MainWindow(_qtw.QMainWindow):
         )
         zoomToFitAction.triggered.connect(self.setZoomToFit)
         zoomToFitAction.setShortcut("Ctrl+0")
+        self._zoomToFitAction = zoomToFitAction
 
         toggleConnLabels = _qtw.QAction(
             _img.LABEL_TOGGLE_PNG.icon(), "Toggle labels", self
@@ -236,6 +239,7 @@ class MainWindow(_qtw.QMainWindow):
         fileMenuSaveAction = _qtw.QAction("Save", self)
         fileMenuSaveAction.triggered.connect(self.saveDia)
         fileMenuSaveAction.setShortcut("Ctrl+s")
+        self._fileMenuSaveAction = fileMenuSaveAction
         self.fileMenu.addAction(fileMenuSaveAction)
 
         fileMenuCopyToNewAction = _qtw.QAction("Copy to new folder", self)
@@ -347,6 +351,15 @@ class MainWindow(_qtw.QMainWindow):
 
         self.editMenu.addAction(undoAction)
         self.editMenu.addAction(redoAction)
+
+        # The Edit menu while the diagram (or the plots) are shown; the ddck
+        # Editor has its own (see `_updateEditMenu`).
+        self._diagramEditActions = [
+            toggleSnapAction,
+            toggleAlignModeAction,
+            undoAction,
+            redoAction,
+        ]
 
         self._resetEditor(project)
 
@@ -463,6 +476,33 @@ class MainWindow(_qtw.QMainWindow):
             parent=self,
         )
         self._runConfigs.refresh()
+
+    def _updateEditMenu(self, _index: int = 0) -> None:
+        """The Edit menu (and its shortcuts) act on the current tab: text
+        in the ddck Editor, the diagram otherwise. Diagram shortcuts the ddck
+        Editor uses too are switched off while it's shown."""
+        isDdckEditorShown = bool(
+            self._centralTabWidget
+            and self.ddckEditorTab
+            and self._centralTabWidget.currentWidget() is self.ddckEditorTab
+        )
+
+        self.editMenu.clear()
+        if isDdckEditorShown and self._editorActions:
+            self._editorActions.addTo(self.editMenu)
+            self._editorActions.updateStates()
+        else:
+            for action in self._diagramEditActions:
+                self.editMenu.addAction(action)
+
+        diagramShortcuts = [
+            (self._fileMenuSaveAction, "Ctrl+s"),
+            (self._zoomToFitAction, "Ctrl+0"),
+        ]
+        for action, shortcut in diagramShortcuts:
+            action.setShortcut(
+                _qtg.QKeySequence() if isDdckEditorShown else shortcut
+            )
 
     def _onActiveConfigChanged(self, _index: int = 0) -> None:
         if self.ddckEditorTab:
@@ -697,6 +737,12 @@ class MainWindow(_qtw.QMainWindow):
         )
         self.setCentralWidget(tabWidget)
         self._centralTabWidget = tabWidget
+
+        if self._editorActions:
+            self._editorActions.deleteLater()
+        self._editorActions = _dea.EditorActions(self.ddckEditorTab, self)
+        tabWidget.currentChanged.connect(self._updateEditMenu)
+        self._updateEditMenu()
 
         self._runConfigs.refresh()
 
