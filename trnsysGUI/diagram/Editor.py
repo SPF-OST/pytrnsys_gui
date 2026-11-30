@@ -61,6 +61,7 @@ from trnsysGUI.segmentDialog import SegmentDialog
 from trnsysGUI.singlePipePortItem import SinglePipePortItem
 from trnsysGUI.storageTank.ConfigureStorageDialog import ConfigureStorageDialog
 from trnsysGUI.storageTank.widget import StorageTank
+import trnsysGUI.diagram.pipeCrossings as _pcross
 from . import _sizes
 from . import fileSystemTreeView as _fst
 from ..recentProjectsHandler import RecentProjectsHandler
@@ -84,6 +85,9 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         self.alignMode = False
 
         self.moveDirectPorts = False
+
+        # Frozen diagram: components, pipes and ports can't be moved (names still can)
+        self.isFrozen = False
 
         # Related to the grid blocks can snap to
         self.snapGrid = False
@@ -183,6 +187,12 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
             )
         elif loadValue == "json":
             self._decodeDiagram(jsonPath, loadValue=loadValue)
+
+        # bridges where pipes cross without being connected
+        self.pipeCrossingsOverlay = _pcross.PipeCrossingsOverlay(self)
+        self.diagramScene.addItem(self.pipeCrossingsOverlay)
+        self.diagramScene.changed.connect(self.pipeCrossingsOverlay.scheduleRecompute)
+        self.pipeCrossingsOverlay.recompute()
 
     def _setupWidgetHierarchy(self):
         libraryBrowserView = self._createLibraryBrowserView()
@@ -1208,3 +1218,11 @@ Tcw=1
     def toggleSnap(self) -> None:
         self.snapGrid = not self.snapGrid
         self.diagramScene.update()
+
+    def setFrozen(self, isFrozen: bool) -> None:
+        """Freeze the diagram: components and pipes can no longer be moved or reshaped.
+        Names and mass flow labels stay movable, so they can be rearranged safely."""
+        self.isFrozen = isFrozen
+        for item in [*self.trnsysObj, *self.graphicalObj]:
+            if isinstance(item, (BlockItem, GraphicalItem)):
+                item.setFlag(item.ItemIsMovable, not isFrozen)
