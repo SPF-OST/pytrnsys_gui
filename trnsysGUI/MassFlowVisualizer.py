@@ -11,15 +11,32 @@ import PyQt5.QtWidgets as _qtw
 import numpy as _np
 import pandas as _pd
 import trnsysGUI.TVentil as _tv
+import trnsysGUI.connection.connectors.connector as _conn
+import trnsysGUI.connection.connectors.doublePipeConnectorBase as _dpcb
+import trnsysGUI.pumpsAndTaps.pump as _pump
+import trnsysGUI.teePieces.teePieceBase as _tpb
 import trnsysGUI.connection.connectionBase as _cb
 import trnsysGUI.connection.doublePipeConnection as _dpc
 import trnsysGUI.connection.names as _cnames
 import trnsysGUI.connection.singlePipeConnection as _spc
+import trnsysGUI.electrical.connection as _econn
 import trnsysGUI.massFlowSolver.names as _mnames
 import trnsysGUI.massFlowSolver.networkModel as _mfn
 import trnsysGUI.warningsAndErrors as _werrors
 
 _MAX_HEADER_LENGTH = 25
+
+# the diagram is redrawn at most every _MIN_TIMER_INTERVAL_MS (50 images/s); a higher speed skips time steps
+_MIN_TIMER_INTERVAL_MS = 20
+_MAX_SPEED = 100000.0  # images (time steps) per second that can be entered
+
+# blocks that only distribute the flow: with "only at main components" a pipe shows its values only if at least one
+# of its ends is another component (collector, heat exchanger, storage, boiler, heat pump, tap, ...)
+_DISTRIBUTION_BLOCKS = (_tpb.TeePieceBase, _pump.Pump, _tv.TVentil, _conn.Connector, _dpcb.DoublePipeConnectorBase)
+
+# line width of the electrical connections: from no power to the largest power of the file
+_MIN_ELECTRICAL_WIDTH = 1.5
+_MAX_ELECTRICAL_WIDTH = 8.0
 
 # Temperature colour scales, from min (0) to max (1)
 _COLOR_SCALES = {
@@ -207,7 +224,11 @@ def _getNiceTickStep(span: float) -> float:
 
 
 class MassFlowVisualizer(_qtw.QDialog):
-    def __init__(self, parent, mfrFile, tempFile):
+    def __init__(self, parent, mfrFile, tempFile, pelFile=None):
+        """`mfrFile`/`tempFile`: printers of the hydraulic.ddck (`<name>_Mfr.prt`, `<name>_T.prt`), `pelFile`:
+        printer of the electrical.ddck (`<name>_Pel.prt`). Either the hydraulic files, the electrical one or all
+        three can be given.
+        """
 
         super(MassFlowVisualizer, self).__init__(parent)
 
@@ -217,8 +238,15 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.tempDatafilePath = tempFile
         self.loadedFile = False
         self.tempLoadedFile = False
-        self.loadFile()
-        self.loadTempFile()
+        self._loadElectricalFile(pelFile)
+        if mfrFile is None:
+            # only electrical results: their time column drives the visualizer
+            self.massFlowData = self._electricalData[[self._electricalData.columns[0]]].copy()
+            self.tempMassFlowData = self.massFlowData.copy()
+            self.loadedFile = self.tempLoadedFile = True
+        else:
+            self.loadFile()
+            self.loadTempFile()
         self.maxTimeStep = len(self.massFlowData.index) - 1
         self.showMass = False
 
@@ -250,11 +278,17 @@ class MassFlowVisualizer(_qtw.QDialog):
         # Playback speed (time steps shown per second)
         self._framesPerSecond = 1.0
 
-        timeStepIncreaseLabelText = "Increase time-step by ( 30 = 1 Hour ):\n              ( 720 = 1 Day )"
-        self._timeStepIncreaseLabel = _qtw.QLabel(timeStepIncreaseLabelText)
+        stepsPerHour = self._getStepsPerHour()
+        self._timeStepIncreaseLabel = _qtw.QLabel("Step")
+        self._timeStepIncreaseLabel.setToolTip(
+            f"Time steps per image: {stepsPerHour} = 1 hour, {24 * stepsPerHour} = 1 day"
+        )
         self._timeStepIncrease = 1
         self._timeStepIncreaseLineEdit = _qtw.QLineEdit()
+        self._timeStepIncreaseLineEdit.setFixedWidth(55)
+        self._timeStepIncreaseLineEdit.setToolTip(self._timeStepIncreaseLabel.toolTip())
         self._timeStepIncreaseLineEdit.setText(str(self._timeStepIncrease))
+        self._stepsPerHourLabel = _qtw.QLabel(f"({stepsPerHour} = 1 h, {24 * stepsPerHour} = 1 day)")
         self._timeStepIncreaseLineEdit.editingFinished.connect(
             self._onTimeStepIncreaseLineEditEditingFinished
         )
@@ -266,7 +300,11 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.slider.valueChanged.connect(self.moveValues)
         self.slider.setTickInterval(24)
 
+        # one timer for the whole playback: each tick moves the slider, which updates the diagram
         self.qtm = _qtc.QTimer(parent)
+        self.qtm.timeout.connect(self._playNextImage)
+        self._playClock = _qtc.QElapsedTimer()
+        self._dueSteps = 0.0
         self.lines = None
         self.started = False
 
@@ -278,7 +316,16 @@ class MassFlowVisualizer(_qtw.QDialog):
         )
         self.le = _qtw.QLineEdit("NONE")
 
-        self.showMassButton = _qtw.QPushButton("Show mass")  # comment out
+        self.showMassCheckBox = _qtw.QCheckBox("Show values")
+        self.showMassCheckBox.setToolTip(
+            "Mass flow and temperature on the pipes, electric power on the electrical connections"
+        )
+        self.onlyMainComponentsCheckBox = _qtw.QCheckBox("only at main components")
+        self.onlyMainComponentsCheckBox.setToolTip(
+            "Values only on the pipes at the ports of the main components (collector, heat exchanger, storage,\n"
+            "boilers, heat pumps, taps, ...), not on pipes between tee pieces, pumps and valves"
+        )
+        self.onlyMainComponentsCheckBox.setEnabled(False)
         self.togglePauseButton = _qtw.QPushButton("Pause/Continue")
         self.cancelButton = _qtw.QPushButton("Cancel")
 
@@ -320,7 +367,14 @@ class MassFlowVisualizer(_qtw.QDialog):
         colorLayout.addWidget(self._maxTemperatureSpinBox)
         colorLayout.addWidget(useFileRangeButton)
         colorLayout.addWidget(
-            _qtw.QLabel("grey = no flow, pipe width = mass flow")
+            _qtw.QLabel(
+                "grey = no flow, pipe width = mass flow"
+                + (
+                    ", green line width = electric power (dashed = none)"
+                    if self._electricalData is not None
+                    else ""
+                )
+            )
         )
         colorLayout.addStretch()
 
@@ -350,19 +404,29 @@ class MassFlowVisualizer(_qtw.QDialog):
         # --- playback speed
         self._speedSpinBox = _qtw.QDoubleSpinBox()
         self._speedSpinBox.setDecimals(1)
-        self._speedSpinBox.setRange(0.1, 50.0)
-        self._speedSpinBox.setSingleStep(0.5)
+        self._speedSpinBox.setRange(0.1, _MAX_SPEED)
+        self._speedSpinBox.setSingleStep(1.0)
         self._speedSpinBox.setValue(self._framesPerSecond)
-        self._speedSpinBox.setToolTip("Images (time steps) shown per second")
+        self._speedSpinBox.setToolTip(
+            "Time steps shown per second (any value: above 50 the diagram is redrawn 50 times per second\n"
+            "and the steps in between are skipped). Each step moves by the value of 'Step'."
+        )
         self._speedSpinBox.valueChanged.connect(self._onSpeedChanged)
+
+        self._speedSpinBox.setFixedWidth(85)
 
         buttonLayout = _qtw.QHBoxLayout()
         buttonLayout.addStretch()
+        buttonLayout.addWidget(self.showMassCheckBox)
+        buttonLayout.addWidget(self.onlyMainComponentsCheckBox)
+        buttonLayout.addSpacing(24)
         buttonLayout.addWidget(self._timeStepIncreaseLabel)
         buttonLayout.addWidget(self._timeStepIncreaseLineEdit)
+        buttonLayout.addWidget(self._stepsPerHourLabel)
+        buttonLayout.addSpacing(24)
         buttonLayout.addWidget(_qtw.QLabel("Speed [images/s]"))
         buttonLayout.addWidget(self._speedSpinBox)
-        buttonLayout.addWidget(self.showMassButton)  # comment out
+        buttonLayout.addSpacing(24)
         buttonLayout.addWidget(self.togglePauseButton)
         buttonLayout.addWidget(self.cancelButton)
         layout = _qtw.QGridLayout()
@@ -377,9 +441,12 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         self.setLayout(layout)
 
-        self.showMassButton.clicked.connect(self.showMassBtn)  # comment out
+        self.showMassCheckBox.toggled.connect(self._setShowValues)
+        self.onlyMainComponentsCheckBox.toggled.connect(self._updateValueLabels)
         self.togglePauseButton.clicked.connect(self.togglePause)
         self.cancelButton.clicked.connect(self.cancel)
+
+        self._wasFrozen = self._setDiagramFrozen(True)
 
         self.advance()
 
@@ -421,18 +488,29 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.close()
         self.parent.editor.updateConnGrads()
 
-    # comment out
     def showMassBtn(self):
-        """
-        For showing the mass under the connections
-        -------
+        """Toggle the values (mass flow, temperature, electric power) on the connections."""
+        self.showMassCheckBox.setChecked(not self.showMass)
 
-        """
-        self.showMass = not self.showMass
+    def _setShowValues(self, isChecked: bool) -> None:
+        self.showMass = isChecked
+        self.onlyMainComponentsCheckBox.setEnabled(isChecked)
+        self._updateValueLabels()
 
+    def _updateValueLabels(self) -> None:
+        onlyMainComponents = self.onlyMainComponentsCheckBox.isChecked()
         for t in self.parent.editor.trnsysObj:
             if isinstance(t, _cb.ConnectionBase):
-                t.setMassFlowLabelVisible(self.showMass)
+                isShown = (
+                    self.showMass
+                    and self.dataFilePath is not None  # no pipe values with only the electrical file
+                    and (not onlyMainComponents or _isAtMainComponent(t))
+                )
+                t.setMassFlowLabelVisible(isShown)
+
+        if self._electricalData is not None:
+            for connection in self.parent.editor.electricalConnections:
+                connection.powerLabel.setVisible(self.showMass)
 
         self.logger.debug(
             "temperature scale: %s ... %s"
@@ -456,18 +534,23 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.tempLoadedFile = True
 
     def start(self):
-
+        self.started = True
         self.paused = False
-        self.qtm = _qtc.QTimer(self.parent)
-        self.qtm.timeout.connect(self.advance)
-        self.qtm.timeout.connect(self.increaseValue)
+        self._playClock.start()
+        self._dueSteps = 0.0
         self.qtm.start(self._getTimerIntervalInMs())
 
-    def advance(self):
-        if self.timeStep >= self._endRow:
-            self.logger.debug("reached end of data, returning")
-            self.qtm.stop()
+    def _getStepsPerHour(self) -> int:
+        """Rows of the printers per hour of simulation (e.g. 30 for dtSim = 2 min, 4 for 15 min)."""
+        if self.maxTimeStep < 2:
+            return 1
+        # row 0 holds the initial values: take the interval between later rows
+        timeStepInHours = float(self.getTime(2)) - float(self.getTime(1))
+        if timeStepInHours <= 0:
+            return 1
+        return max(1, round(1 / timeStepInHours))
 
+    def advance(self):
         if not self.loadedFile:
             return
 
@@ -575,6 +658,56 @@ class MassFlowVisualizer(_qtw.QDialog):
                 t.setPositionForMassFlowSolver(valvePosition)
                 t.posLabel.setPlainText(valvePosition)
 
+        self._advanceElectrical()
+
+    # --- electrical connections -----------------------------------------------------------
+    def _loadElectricalFile(self, pelFile) -> None:
+        self._electricalData = None
+        self._maxElectricalPower = 0.0
+        if pelFile is None:
+            return
+        data = _pd.read_csv(pelFile, sep="	").rename(
+            columns=lambda x: x.strip()
+        )
+        data = data.loc[:, ~data.columns.str.startswith("Unnamed")]
+        _truncateColumnNames(data)
+        self._electricalData = data
+        powers = data.iloc[:, 1:].abs().to_numpy(dtype=float)
+        if powers.size:
+            self._maxElectricalPower = float(_np.nanmax(powers))
+
+    def _getElectricalWidth(self, power: float) -> float:
+        if self._maxElectricalPower <= 0:
+            return _MIN_ELECTRICAL_WIDTH
+        fraction = min(abs(power) / self._maxElectricalPower, 1.0)
+        return _MIN_ELECTRICAL_WIDTH + fraction * (
+            _MAX_ELECTRICAL_WIDTH - _MIN_ELECTRICAL_WIDTH
+        )
+
+    def _advanceElectrical(self) -> None:
+        if self._electricalData is None:
+            return
+
+        # same printing interval as the hydraulic printers, but match the time to be safe
+        timeColumn = self._electricalData[
+            self._electricalData.columns[0]
+        ].to_numpy(dtype=float)
+        time = float(self.getTime(self.timeStep))
+        row = int(_np.searchsorted(timeColumn, time - 1e-9, side="left"))
+        rowExists = row < len(timeColumn) and abs(timeColumn[row] - time) < 1e-6
+
+        for connection in self.parent.editor.electricalConnections:
+            columnName = _truncateName(connection.variableName)
+            if not rowExists or columnName not in self._electricalData.columns:
+                connection.clearPower()
+                continue
+            power = float(self._electricalData[columnName].iloc[row])
+            connection.setPower(power, self._getElectricalWidth(power))
+
+    def _clearElectrical(self) -> None:
+        for connection in self.parent.editor.electricalConnections:
+            connection.clearPower()
+
     def _getMassFlow(self, mfrVariableName: str, timeStep: int) -> float:
         truncatedMfrVariableName = _truncateName(mfrVariableName)
         mass = self.massFlowData[truncatedMfrVariableName].iloc[timeStep]
@@ -595,11 +728,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.qtm.stop()
 
     def continueVis(self):
-        if self.started:
-            self.paused = False
-            self.qtm.start(self._getTimerIntervalInMs())
-        else:
-            self.start()
+        self.start()
 
     def setSlider(self):
         self.slider.setOrientation(1)
@@ -637,13 +766,28 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.timeStep = val
         self.advance()
 
-    def increaseValue(self):
+    def _playNextImage(self) -> None:
+        """Timer of the playback: moves by the time steps due since the last image (speed x elapsed time), so the
+        speed holds also when the timer fires late; above 50 time steps per second steps are skipped."""
+        elapsedInS = self._playClock.restart() / 1000
+        self._dueSteps += self._framesPerSecond * elapsedInS
+        nSteps = int(self._dueSteps)
+        if nSteps < 1:
+            return
+        self._dueSteps -= nSteps
+        self.increaseValue(nSteps)
+
+    def _getStepsPerImage(self) -> int:
+        intervalInS = self._getTimerIntervalInMs() / 1000
+        return max(1, round(self._framesPerSecond * intervalInS))
+
+    def increaseValue(self, nSteps: int = 1):
         """
         For automatic slider movement
 
         """
 
-        self.timeStep += self._timeStepIncrease
+        self.timeStep += self._timeStepIncrease * nSteps
         if self.timeStep > self._endRow:
             self.timeStep = self._startRow
         self.slider.setValue(self.timeStep)
@@ -715,6 +859,8 @@ class MassFlowVisualizer(_qtw.QDialog):
             round(abs(num)) for num in cleanedData
         ]  # get absolute value and round off
         noDuplicateData = list(dict.fromkeys(cleanedData))
+        if not noDuplicateData:  # no mass flows (only electrical results)
+            noDuplicateData = [0]
 
         self.medianValueMfr = _np.percentile(
             noDuplicateData, 50
@@ -789,11 +935,13 @@ class MassFlowVisualizer(_qtw.QDialog):
         self._onTemperatureRangeChanged()
 
     def _getTimerIntervalInMs(self) -> int:
-        return max(20, round(1000 / self._framesPerSecond))
+        return max(_MIN_TIMER_INTERVAL_MS, round(1000 / self._framesPerSecond))
 
     def _onSpeedChanged(self, framesPerSecond: float) -> None:
         self._framesPerSecond = framesPerSecond
-        if self.started and not self.paused:
+        self._playClock.restart()
+        self._dueSteps = 0.0
+        if not self.paused:
             self.qtm.setInterval(self._getTimerIntervalInMs())
 
     # Simulation hours are counted from 1 January of the first simulated year (8760 h per year).
@@ -900,7 +1048,20 @@ class MassFlowVisualizer(_qtw.QDialog):
 
     def closeEvent(self, a0):
         self.pauseVis()
+        self._clearElectrical()
+        self._setDiagramFrozen(self._wasFrozen)
         super().closeEvent(a0)
+
+    def _setDiagramFrozen(self, isFrozen: bool) -> bool:
+        """Freeze or unfreeze the diagram through the Edit menu entry (so it shows the state); returns the
+        previous state."""
+        wasFrozen = self.parent.editor.isFrozen
+        freezeAction = getattr(self.parent, "_freezeDiagramAction", None)
+        if freezeAction is not None:
+            freezeAction.setChecked(isFrozen)
+        else:
+            self.parent.editor.setFrozen(isFrozen)
+        return wasFrozen
 
     def keyPressEvent(self, e):
         if e.key() == _qtc.Qt.Key_Up:
@@ -931,6 +1092,12 @@ class MassFlowVisualizer(_qtw.QDialog):
         truncatedName = _truncateName(variableName)
         haveColumn = truncatedName in dataFrame.columns
         return haveColumn
+
+
+def _isAtMainComponent(connection: _cb.ConnectionBase) -> bool:
+    """At least one end of the pipe is a component other than a tee piece, pump, valve or connector."""
+    blocks = (connection.fromPort.parent, connection.toPort.parent)
+    return any(not isinstance(b, _DISTRIBUTION_BLOCKS) for b in blocks)
 
 
 def _truncateColumnNames(df: _pd.DataFrame) -> None:

@@ -187,15 +187,6 @@ WEATHER_SVG = _ia.createForPackageResource(
 CONTROL_SVG = _ia.createForPackageResource(
     _ia.SvgImageAccessor, "images/symbols/Control.svg"
 )
-ELECTRICITY_GRID_SVG = _ia.createForPackageResource(
-    _ia.SvgImageAccessor, "images/symbols/ElectricityGrid.svg"
-)
-ELECTRIC_CONSUMPTION_SVG = _ia.createForPackageResource(
-    _ia.SvgImageAccessor, "images/symbols/ElectricConsumption.svg"
-)
-BATTERY_SVG = _ia.createForPackageResource(
-    _ia.SvgImageAccessor, "images/symbols/Battery.svg"
-)
 ZOOM_0_PNG = _ia.createForPackageResource(
     _ia.PngImageAccessor, "images/zoom-0.png"
 )
