@@ -15,7 +15,7 @@ import trnsysGUI.runConfig as _rc
 import trnsysGUI.runConfig.sync as _sync
 
 _EXAMPLE_DIR_PATH = (
-    _pl.Path(__file__).parents[2] / "data" / "examples" / "solar_dhw_GUI"
+    _pl.Path(__file__).parent / "data" / "exampleDiagrams" / "solar_dhw_GUI"
 )
 
 _RUN_CONFIG = """\

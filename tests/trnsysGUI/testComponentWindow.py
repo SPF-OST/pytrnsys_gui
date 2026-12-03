@@ -12,7 +12,7 @@ import trnsysGUI.mainWindow as _mw
 import trnsysGUI.project as _prj
 
 _EXAMPLE_DIR_PATH = (
-    _pl.Path(__file__).parents[2] / "data" / "examples" / "solar_dhw_GUI"
+    _pl.Path(__file__).parent / "data" / "exampleDiagrams" / "solar_dhw_GUI"
 )
 
 _RUN_CONFIG = """\

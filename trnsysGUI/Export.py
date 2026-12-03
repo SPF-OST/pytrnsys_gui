@@ -13,6 +13,7 @@ import trnsysGUI.connection.names as _cnames
 import trnsysGUI.connection.singlePipeConnection as _spc
 import trnsysGUI.connection.singlePipeDefaultValues as _spdValues
 import trnsysGUI.globalNames as _gnames
+import trnsysGUI.hydraulicLoops.insulation as _lins
 import trnsysGUI.hydraulicLoops.model as _hlm
 import trnsysGUI.hydraulicLoops.names as _lnames
 import trnsysGUI.internalPiping as _ip
@@ -22,6 +23,8 @@ import trnsysGUI.massFlowSolver.names as _mnames
 import trnsysGUI.massFlowSolver.networkModel as _mfn
 import trnsysGUI.temperatures as _temps
 import trnsysGUI.temperatures.hydraulic as _thyd
+import trnsysGUI.pumpsAndTaps.pump as _pump
+import trnsysGUI.common as _com
 
 _UNUSED_INDEX = 0
 
@@ -135,10 +138,10 @@ dpLambdaGap = 1.44  ! Thermal conductivity of gap material in kJ/hr.m.K (gravel)
 dpGapThick = 0  ! Gap thickness in m
 
 ****** Fluid properties ******
-dpRhoFlu = 1000.0 ! Density of fluid, kg/m^3
-dpLambdaFl = LamWat*3.6  ! Thermal conductivity of fluid in kJ/hr.m.K
-dpCpFl = 4.19 ! Specific heat of fluid, kJ/kg.K
-dpViscFl = 3.078  ! Viscosity of fluid in kg/m.hr
+dpRhoFlu = FwaterRho ! Density of fluid, kg/m^3 (water of the diagram)
+dpLambdaFl = FwaterLambdaKJh  ! Thermal conductivity of fluid in kJ/hr.m.K
+dpCpFl = FwaterCp ! Specific heat of fluid, kJ/kg.K
+dpViscFl = FwaterMuKgmh  ! Viscosity of fluid in kg/m.hr
 
 ****** Initial conditions ******
 {_gnames.DoublePipes.INITIAL_HOT_TEMPERATURE} = 15  ! Initial fluid temperature - pipe 1 in degrees celsius
@@ -186,6 +189,44 @@ ddTcwOffset = 36 ! Days of minimum surface temperature
             f = "EQUATIONS " + str(equationNr) + "\n" + f + "\n"
 
         return f
+
+    def exportPumpConsumption(self) -> str:  # What the controller should give
+
+        pumps = [
+            ip for ip in self._hasInternalPipings if isinstance(ip, _pump.Pump)
+        ]
+
+        formattedSummedPumpConsumptionNames = " + ".join(
+            p.exportPumpConsumptionName() for p in pumps
+        )
+
+        result = f"""\
+*******************************************
+*** Energy Balance
+*******************************************
+EQUATIONS 1
+@energy(out, el, PuElTotal) = {formattedSummedPumpConsumptionNames}
+
+*******************************************
+*** Calculation of pump consumption
+*******************************************
+
+CONSTANTS 2
+dpmin_bar = 0.1 ! minimal pressure-drop of loop at nominal mass flow, bar
+dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
+
+"""
+        for pump in pumps:
+            connection = pump.inputPort.getConnection()
+            loop = _com.getSingle(
+                l
+                for l in self._hydraulicLoops
+                if l.containsConnection(connection)
+            )
+
+            result += pump.exportPumpPowerConsumption(loop)
+
+        return result
 
     def exportDivSetting(self, unit):
         """
@@ -681,7 +722,8 @@ INPUTS {len(allVariableNames)}
             valueOrVariable: float | _hlm.Variable, factor: float = 1
         ) -> float | str:
             if isinstance(valueOrVariable, float):
-                return valueOrVariable * factor
+                # rounded: 3816 J/(kg K) * 1e-3 gives 3.816, not 3.8160000000000003
+                return round(valueOrVariable * factor, 10)
 
             if isinstance(valueOrVariable, _hlm.Variable):
                 if factor == 1:
@@ -694,14 +736,23 @@ INPUTS {len(allVariableNames)}
             )
 
         template = """\
-** Fluids:
-EQUATIONS {{2 * fluids|length}}
+*******************************************************************************************
+** Fluids of the diagram (pytrnsys_gui: Project -> Fluids...). Constant properties, in the
+** units the Types need: use F<fluid><property> in the ddcks, L<loop>Rho / L<loop>Cp per loop.
+*******************************************************************************************
+CONSTANTS {{7 * fluids|length}}
 {% for fluid in fluids -%}
 ** {{fluid.name}}
 {% set rho = getValueOrVariableName(fluid.densityInKgPerM3) -%}
 {% set cp = getValueOrVariableName(fluid.specificHeatCapacityInJPerKgK, 1e-3) -%}
-F{{fluid.name}}Rho = {{rho}} ! [kg/m^3]
-F{{fluid.name}}Cp = {{cp}} ! [kJ/(kg*K)]
+{% set cpSI = getValueOrVariableName(fluid.specificHeatCapacityInJPerKgK) -%}
+F{{fluid.name}}Rho = {{rho}} ! [kg/m^3] density
+F{{fluid.name}}Cp = {{cp}} ! [kJ/(kg*K)] specific heat capacity
+F{{fluid.name}}CpSI = {{cpSI}} ! [J/(kg*K)]
+F{{fluid.name}}Lambda = {{fluid.thermalConductivityInWPerMK}} ! [W/(m*K)] thermal conductivity
+F{{fluid.name}}LambdaKJh = F{{fluid.name}}Lambda*3.6 ! [kJ/(h*m*K)]
+F{{fluid.name}}Mu = {{fluid.dynamicViscosityInPaS}} ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+F{{fluid.name}}MuKgmh = F{{fluid.name}}Mu*3600 ! [kg/(m*h)]
 {% endfor -%}
 """
         fluids = self._fluids
@@ -712,6 +763,17 @@ F{{fluid.name}}Cp = {{cp}} ! [kJ/(kg*K)]
         )
 
     def exportHydraulicLoops(self) -> str:
+        # For loops using loop-wide defaults the pipe diameter is sized with
+        # the economic optimum pipe diameter for turbulent flow,
+        #   D_opt [in] = 3.9 * q_f[ft^3/s]^0.45 * rho[lb/ft^3]^0.13,
+        # see M. S. Peters, K. D. Timmerhaus: "Plant Design and Economics
+        # for Chemical Engineers", McGraw-Hill (based on R. P. Genereaux,
+        # "Fluid-flow design methods", Ind. Eng. Chem. 29(4), 1937).
+        # Converted to SI units this reads
+        #   D_opt [m] = 0.343 * q_f[m^3/s]^0.45 * rho[kg/m^3]^0.13.
+        # The U-value of the pipes then follows from the minimum insulation
+        # thickness for the pipe's nominal diameter, see the `insulation`
+        # module.
         template = """\
 ** Hydraulic loops
 EQUATIONS {{nEquations}}
@@ -724,12 +786,30 @@ EQUATIONS {{nEquations}}
 {% set loopDia = names.getDefaultDiameterName(loopName) -%}
 {% set loopUVal = names.getDefaultUValueName(loopName) -%}
 {% set loopNPipes = names.getNumberOfPipesName(loopName) -%}
+{% set loopPNom = names.getNominalPowerName(loopName) -%}
+{% set loopDTNom = names.getNominalTemperatureDifferenceName(loopName) -%}
+{% set loopMfrNom = names.getNominalMassFlowRateName(loopName) -%}
+{% set loopVfrNom = names.getNominalVolumeFlowRateName(loopName) -%}
+{% set loopDN = names.getNominalDiameterName(loopName) -%}
+{% set loopLamIns = names.getInsulationThermalConductivityName(loopName) -%}
+{% set loopSIns = names.getInsulationThicknessName(loopName) -%}
+{% set loopULin = names.getLinearHeatLossCoefficientName(loopName) -%}
 ** {{loopName}}
 {% if hydraulicLoop.connectionsDefinitionMode.useLoopWideDefaults() -%}
 {{loopNPipes}} = {{hydraulicLoop.connections | length}}
 {{loopLen}} = {{values.DEFAULT_LENGTH_IN_M}} ! [m]
-{{loopDia}} = {{values.DEFAULT_DIAMETER_IN_CM / 100}} ! [m]
-{{loopUVal}} = {{values.DEFAULT_U_VALUE_IN_W_PER_M2_K * 60*60/1000}} ! [kJ/(h*m^2*K)] (= {{values.DEFAULT_U_VALUE_IN_W_PER_M2_K}} W/(m^2*K))
+** Pipe sizing: economic optimum diameter (Peters & Timmerhaus) D = 0.343 * q^0.45 * rho^0.13, D in [m], q in [m^3/s], rho in [kg/m^3]
+{{loopPNom}} = {{values.DEFAULT_NOMINAL_POWER_IN_KW}} ! [kW] nominal power
+{{loopDTNom}} = {{values.DEFAULT_NOMINAL_TEMPERATURE_DIFFERENCE_IN_K}} ! [K] nominal temperature difference
+{{loopMfrNom}} = {{loopPNom}}/({{loopCp}}*{{loopDTNom}})*3600 ! [kg/h] nominal mass flow rate
+{{loopVfrNom}} = {{loopMfrNom}}/{{loopRho}}/3600 ! [m^3/s] nominal volume flow rate
+{{loopDia}} = 0.343*{{loopVfrNom}}^0.45*{{loopRho}}^0.13 ! [m]
+** Pipe insulation: minimum thickness by DN and thermal conductivity (<= 0.03 or <= 0.05 W/(m*K))
+{{loopLamIns}} = {{values.DEFAULT_INSULATION_THERMAL_CONDUCTIVITY_IN_W_PER_M_K}} ! [W/(m*K)] thermal conductivity of insulation
+{{loopDN}} = {{loopDia}}*1000 ! [mm] nominal diameter (taken as inner diameter)
+{{loopSIns}} = {{insulation.getMinimumInsulationThicknessInMmExpression(loopDN, loopLamIns)}} ! [mm] insulation thickness
+{{loopULin}} = 2*PI*{{loopLamIns}}/LN(({{loopDia}}+2*{{loopSIns}}/1000)/{{loopDia}}) ! [W/(m*K)] heat loss coefficient per pipe length
+{{loopUVal}} = {{loopULin}}/(PI*{{loopDia}})*3.6 ! [kJ/(h*m^2*K)] U-value w.r.t. inner pipe surface
 {% endif -%}
 {{loopRho}} = F{{fluid.name}}Rho
 {{loopCp}} = F{{fluid.name}}Cp
@@ -739,7 +819,7 @@ EQUATIONS {{nEquations}}
         loops = self._hydraulicLoops
 
         nEquations = sum(
-            6 if l.connectionsDefinitionMode.useLoopWideDefaults() else 2
+            14 if l.connectionsDefinitionMode.useLoopWideDefaults() else 2
             for l in loops
         )
 
@@ -749,6 +829,7 @@ EQUATIONS {{nEquations}}
             nEquations=nEquations,
             names=_lnames,
             values=_spdValues,
+            insulation=_lins,
         )
 
     @staticmethod

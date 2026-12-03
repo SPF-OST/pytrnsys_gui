@@ -50,6 +50,8 @@ from trnsysGUI.teePieces.doublePipeTeePiece import DoublePipeTeePiece
 from trnsysGUI.teePieces.teePiece import TeePiece
 from trnsysGUI.water import Water
 
+import trnsysGUI.images as _img
+import trnsysGUI.electrical.terminals as _et
 import trnsysGUI.components.pluginComponent as _pcomp
 import trnsysGUI.components.plugin.factory as _pfactory
 
@@ -126,6 +128,18 @@ def createBlockItem(
     if componentTypeName == "GraphicalItem":
         return GraphicalItem(editor)
 
+    # Symbols without hydraulic connections: graphical items with a preset image
+    symbolImages = {
+        "Weather": _img.WEATHER_SVG,
+        "Control": _img.CONTROL_SVG,
+    }
+    if componentTypeName in symbolImages:
+        return GraphicalItem(
+            editor,
+            imageAccessor=symbolImages[componentTypeName],
+            size=(120, 120),
+        )
+
     if componentTypeName in blockItems:
         parts = blockItems[componentTypeName]
         clazz = parts["blockItem"]
@@ -141,6 +155,7 @@ def createBlockItem(
     )
 
     blockItem = clazz(componentTypeName, editor, displayName)
+    _et.addTerminals(blockItem)
 
     return blockItem
 

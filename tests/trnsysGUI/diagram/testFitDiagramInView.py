@@ -9,7 +9,7 @@ import pytrnsys.utils.log as _ulog
 import trnsysGUI.mainWindow as _mw
 import trnsysGUI.project as _prj
 
-_EXAMPLES_DIR_PATH = _pl.Path(__file__).parents[3] / "data" / "examples"
+_EXAMPLES_DIR_PATH = _pl.Path(__file__).parents[1] / "data" / "exampleDiagrams"
 
 _PROJECT_NAMES = ["solar_dhw_GUI", "SolarIceMfh"]
 
