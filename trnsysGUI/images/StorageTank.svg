@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="100mm" height="300mm" viewBox="0 0 100 300">
-<defs><linearGradient id="strat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8201a"/><stop offset="1" stop-color="#1a32e8"/></linearGradient><linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.25"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.18"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></linearGradient><linearGradient id="ins" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b0b0b0"/><stop offset="0.4" stop-color="#f2f2f2"/><stop offset="1" stop-color="#9a9a9a"/></linearGradient></defs>
+<defs><linearGradient id="strat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0533d"/><stop offset="1" stop-color="#3b7ddd"/></linearGradient><linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.25"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.18"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></linearGradient><linearGradient id="ins" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8b8b8"/><stop offset="0.4" stop-color="#f2f2f2"/><stop offset="1" stop-color="#b8b8b8"/></linearGradient></defs>
 <path d="M 1,9 V 291 A 49.0,9 0 0 0 99,291 V 9 Z" fill="url(#ins)"/>
-<ellipse cx="50.0" cy="9" rx="49.0" ry="8" fill="#e0e0e0" stroke="#000" stroke-width="1.2"/>
-<path d="M 1,9 V 291 A 49.0,9 0 0 0 99,291 V 9 Z" fill="none" stroke="#000" stroke-width="2"/>
+<ellipse cx="50.0" cy="9" rx="49.0" ry="8" fill="#e0e0e0" stroke="#000" stroke-width="1.5"/>
+<path d="M 1,9 V 291 A 49.0,9 0 0 0 99,291 V 9 A 49.0,8 0 0 0 1,9" stroke-linejoin="round" fill="none" stroke="#000" stroke-width="2"/>
 <path d="M 8,16 V 284 A 42.0,7 0 0 0 92,284 V 16 Z" fill="url(#strat)"/>
 <path d="M 8,16 V 284 A 42.0,7 0 0 0 92,284 V 16 Z" fill="url(#shade)"/>
-<ellipse cx="50.0" cy="16" rx="42.0" ry="7" fill="#f07a6e" stroke="#000" stroke-width="1"/>
+<ellipse cx="50.0" cy="16" rx="42.0" ry="7" fill="#ec8f81" stroke="#000" stroke-width="1.5"/>
 <path d="M 8,16 V 284 A 42.0,7 0 0 0 92,284 V 16" fill="none" stroke="#000" stroke-width="1"/>
 </svg>

@@ -3,16 +3,16 @@
 <defs><linearGradient id="mir" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a7fbf"/><stop offset="0.5" stop-color="#e8f0ff"/><stop offset="1" stop-color="#5a7fbf"/></linearGradient></defs>
 <path d="M 80,0 V 18 M 80,222 V 240" stroke="#000" stroke-width="3.53" stroke-linecap="butt" fill="none"/>
 <path d="M 22,18 H 138 M 22,222 H 138" stroke="#000" stroke-width="2.5" fill="none"/>
-<path d="M 17,26 Q 30,50 43,26 V 214 Q 30,238 17,214 Z" fill="url(#mir)" stroke="#000" stroke-width="1"/>
-<path d="M 22,18 V 222" stroke="#e8401a" stroke-width="2.2"/>
+<path d="M 17,26 Q 30,50 43,26 V 214 Q 30,238 17,214 Z" fill="#1C4882" stroke="#000" stroke-width="1.5"/>
+<path d="M 22,18 V 222" stroke="#e0533d" stroke-width="2.2"/>
 <line x1="22" y1="18" x2="22" y2="22" stroke="#000" stroke-width="2.2"/>
-<path d="M 50,26 Q 63,50 76,26 V 214 Q 63,238 50,214 Z" fill="url(#mir)" stroke="#000" stroke-width="1"/>
-<path d="M 55,18 V 222" stroke="#e8401a" stroke-width="2.2"/>
+<path d="M 50,26 Q 63,50 76,26 V 214 Q 63,238 50,214 Z" fill="#1C4882" stroke="#000" stroke-width="1.5"/>
+<path d="M 55,18 V 222" stroke="#e0533d" stroke-width="2.2"/>
 <line x1="55" y1="18" x2="55" y2="22" stroke="#000" stroke-width="2.2"/>
-<path d="M 83,26 Q 96,50 109,26 V 214 Q 96,238 83,214 Z" fill="url(#mir)" stroke="#000" stroke-width="1"/>
-<path d="M 88,18 V 222" stroke="#e8401a" stroke-width="2.2"/>
+<path d="M 83,26 Q 96,50 109,26 V 214 Q 96,238 83,214 Z" fill="#1C4882" stroke="#000" stroke-width="1.5"/>
+<path d="M 88,18 V 222" stroke="#e0533d" stroke-width="2.2"/>
 <line x1="88" y1="18" x2="88" y2="22" stroke="#000" stroke-width="2.2"/>
-<path d="M 116,26 Q 129,50 142,26 V 214 Q 129,238 116,214 Z" fill="url(#mir)" stroke="#000" stroke-width="1"/>
-<path d="M 121,18 V 222" stroke="#e8401a" stroke-width="2.2"/>
+<path d="M 116,26 Q 129,50 142,26 V 214 Q 129,238 116,214 Z" fill="#1C4882" stroke="#000" stroke-width="1.5"/>
+<path d="M 121,18 V 222" stroke="#e0533d" stroke-width="2.2"/>
 <line x1="121" y1="18" x2="121" y2="22" stroke="#000" stroke-width="2.2"/>
 </svg>
