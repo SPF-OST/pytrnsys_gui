@@ -192,18 +192,18 @@ class _Document(_qtw.QWidget):  # pylint: disable=too-many-instance-attributes
             )
         elif not self.inclusions:
             text = (
-                f"Not included in <code>{configName}</code>: validated as"
+                f"Not included in <code style='font-family: Consolas'>{configName}</code>: validated as"
                 f" component <b>{componentName}</b> ({visibility})."
             )
         elif len(self.inclusions) == 1:
             text = (
-                f"In <code>{configName}</code> as component"
+                f"In <code style='font-family: Consolas'>{configName}</code> as component"
                 f" <b>{componentName}</b> ({visibility})."
             )
         else:
             text = (
                 f"Included {len(self.inclusions)} times in"
-                f" <code>{configName}</code>. Validate as:"
+                f" <code style='font-family: Consolas'>{configName}</code>. Validate as:"
             )
         self._contextLabel.setText(text)
 
@@ -1192,7 +1192,7 @@ class _PlaceholderPanel(_qtw.QWidget):
         self, componentName: str, valuesByPort: _ph.ValuesByPort
     ) -> None:
         self._titleLabel.setText(
-            f"<b>Placeholders of <code>{componentName}</code></b>"
+            f"<b>Placeholders of <code style='font-family: Consolas'>{componentName}</code></b>"
             " (from the diagram)"
         )
         self._tree.clear()

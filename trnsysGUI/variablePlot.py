@@ -13,6 +13,7 @@ import numpy as _np
 import PyQt5.QtCore as _qtc
 import PyQt5.QtWidgets as _qtw
 import pandas as _pd
+import matplotlib as _mpl
 import matplotlib.collections as _mcoll
 import matplotlib.dates as _mdates
 from matplotlib.backends.backend_qt5agg import (
@@ -21,6 +22,7 @@ from matplotlib.backends.backend_qt5agg import (
 )
 from matplotlib.figure import Figure as _Figure
 
+import trnsysGUI.fonts as _fonts
 import trnsysGUI.images as _img
 import trnsysGUI.warningsAndErrors as _werrors
 
@@ -588,6 +590,27 @@ def _getPlotWindow(subWindow: _qtw.QMdiSubWindow) -> "_PlotWindow":
 _HOVER_PIXEL_RADIUS = 15
 
 
+_F = _tp.TypeVar("_F", bound=_tp.Callable[..., _tp.Any])
+
+
+def _withPlotFonts(function: _F) -> _F:
+    """Texts take their font when created: create them with the interface's font."""
+
+    def wrapper(*args: _tp.Any, **kwargs: _tp.Any) -> _tp.Any:
+        with _mpl.rc_context(_fonts.getMatplotlibRcParams()):
+            return function(*args, **kwargs)
+
+    return _tp.cast(_F, wrapper)
+
+
+class _FontedFigureCanvas(_FigureCanvas):
+    """Tick labels are created while drawing."""
+
+    @_withPlotFonts
+    def draw(self) -> None:
+        super().draw()
+
+
 class _PlotWindow(
     _qtw.QWidget
 ):  # pylint: disable=too-many-instance-attributes
@@ -615,6 +638,7 @@ class _PlotWindow(
     xLimitsChanged = _qtc.pyqtSignal(tuple)
     cursorXChanged = _qtc.pyqtSignal(object)
 
+    @_withPlotFonts
     def __init__(
         self,
         checkedVariableNamesByFilePath: _tp.Mapping[
@@ -636,7 +660,7 @@ class _PlotWindow(
         self._figure = _Figure()
         self._axes = self._figure.add_subplot(111)
         self._connectXLimitsCallback()
-        self._canvas = _FigureCanvas(self._figure)
+        self._canvas = _FontedFigureCanvas(self._figure)
         self._canvas.mpl_connect("motion_notify_event", self._onHover)
         self._canvas.mpl_connect("figure_leave_event", self._onMouseLeft)
         self._hoverAnnotation = self._createHoverAnnotation()
@@ -722,6 +746,7 @@ class _PlotWindow(
             xMin, xMax = axes.get_xlim()
             self.xLimitsChanged.emit((float(xMin), float(xMax)))
 
+    @_withPlotFonts
     def _plotSeries(self, series: _tp.Sequence[_PlotSeries]) -> None:
         self._resetAxes()
         for label, time, values in series:
@@ -758,6 +783,7 @@ class _PlotWindow(
             yMin, yMax = self._axes.get_ylim()
         return (float(xMin), float(xMax)), (float(yMin), float(yMax))
 
+    @_withPlotFonts
     def _resetAxes(self) -> None:
         # `Axes.clear()` wipes every artist, including our hover
         # annotation, so it has to be recreated on every reset.

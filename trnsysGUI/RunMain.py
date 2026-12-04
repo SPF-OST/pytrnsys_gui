@@ -9,6 +9,19 @@ import pytrnsys.rsim.runParallelTrnsys as runTrnsys
 import trnsysGUI.runConfig.sync as _sync
 
 
+class _RunParallelTrnsys(runTrnsys.RunParallelTrnsys):
+    """A relative `projectPath` (e.g. `string projectPath "."`) is relative to
+    the config's folder: pytrnsys needs the deck paths to be absolute."""
+
+    def readConfig(self, path, name, parseFileCreated=False):
+        super().readConfig(path, name, parseFileCreated=parseFileCreated)
+        projectPath = self.inputs.get("projectPath")
+        if projectPath and not os.path.isabs(projectPath):
+            self.inputs["projectPath"] = os.path.abspath(
+                os.path.join(path, projectPath)
+            )
+
+
 class RunMain:
     def runAction(self, logger, path, configFile="run.config"):
         """Runs the simulations of the run config `configFile` in the project
@@ -26,7 +39,7 @@ class RunMain:
         logger.info("Starting RunParallelTrnsys with " + fullPath)
         try:
             with _sync.workingDirectory(_pl.Path(path)):
-                runTrnsys.RunParallelTrnsys(path, configFile=configFile)
+                _RunParallelTrnsys(path, configFile=configFile)
             return False, ""
         except Exception as e:
             logger.error(

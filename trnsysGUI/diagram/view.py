@@ -19,6 +19,73 @@ if _tp.TYPE_CHECKING:
 _FIT_MARGIN_FRACTION = 0.03
 _MAX_FIT_SCALE = 2.0
 
+_GRID_SIZE = 20
+_MIN_DOT_SPACING_PIXELS = 7
+_DOT_COLOR = _qtg.QColor("#d6d6d6")
+_SNAP_DOT_COLOR = _qtg.QColor("#9a9a9a")
+_SELECTION_COLOR = _qtg.QColor("#3b7ddd")
+_HANDLE_SIZE_PIXELS = 6
+
+_ZOOM_OVERLAY_STYLE_SHEET = """
+#zoomOverlay { background: #ffffff; border: 1px solid #e0e0e0; border-radius: 7px; }
+#zoomOverlay QToolButton { border: none; padding: 3px 7px; color: #4d4d4d; border-radius: 4px; }
+#zoomOverlay QToolButton:hover { background: #f0f0f0; }
+#zoomOverlay QLabel { color: #4d4d4d; min-width: 44px; }
+"""
+
+
+class _ZoomOverlay(_qtw.QFrame):
+    """The "- 100% + Fit" box in the bottom right corner of the diagram."""
+
+    def __init__(self, view: "View") -> None:
+        super().__init__(view.viewport())
+        self._view = view
+        self.setObjectName("zoomOverlay")
+        self.setStyleSheet(_ZOOM_OVERLAY_STYLE_SHEET)
+
+        zoomOutButton = _qtw.QToolButton(self)
+        zoomOutButton.setText("−")
+        zoomOutButton.setToolTip("Zoom out")
+        zoomOutButton.clicked.connect(lambda: view.zoomBy(1 / 1.2))
+
+        self._label = _qtw.QLabel(self)
+        self._label.setAlignment(_qtc.Qt.AlignCenter)
+
+        zoomInButton = _qtw.QToolButton(self)
+        zoomInButton.setText("+")
+        zoomInButton.setToolTip("Zoom in")
+        zoomInButton.clicked.connect(lambda: view.zoomBy(1.2))
+
+        fitButton = _qtw.QToolButton(self)
+        fitButton.setText("Fit")
+        fitButton.setToolTip("Fit the diagram into the view")
+        fitButton.clicked.connect(view.fitDiagramInView)
+
+        layout = _qtw.QHBoxLayout(self)
+        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setSpacing(0)
+        for widget in [zoomOutButton, self._label, zoomInButton, fitButton]:
+            layout.addWidget(widget)
+
+        # The view is zoomed from several places (menu, wheel, ...): poll.
+        self._timer = _qtc.QTimer(self)
+        self._timer.setInterval(250)
+        self._timer.timeout.connect(self.updateLabel)
+        self._timer.start()
+        self.updateLabel()
+
+    def updateLabel(self) -> None:
+        self._label.setText(f"{self._view.zoomPercent()} %")
+
+    def place(self) -> None:
+        self.adjustSize()
+        viewport = self._view.viewport()
+        margin = 12
+        self.move(
+            viewport.width() - self.width() - margin,
+            viewport.height() - self.height() - margin,
+        )
+
 
 class View(_qtw.QGraphicsView):
     """
@@ -34,8 +101,104 @@ class View(_qtw.QGraphicsView):
 
         self.adjustSize()
         self.setRenderHint(_qtg.QPainter.Antialiasing)
+        self.setFrameShape(_qtw.QFrame.NoFrame)
 
         self._hasBeenShown = False
+
+        self.zoomOverlay = _ZoomOverlay(self)
+
+    def zoomPercent(self) -> int:
+        return round(self.transform().m11() * 100)
+
+    def zoomBy(self, factor: float) -> None:
+        self.scale(factor, factor)
+
+    def resizeEvent(self, event: _qtg.QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self.zoomOverlay.place()
+
+    def drawBackground(self, painter: _qtg.QPainter, rect: _qtc.QRectF) -> None:
+        # Only on screen: exported images go through the scene, which draws the snap grid itself.
+        painter.fillRect(rect, _qtc.Qt.white)
+
+        scale = self.transform().m11()
+        spacing = _GRID_SIZE
+        while spacing * scale < _MIN_DOT_SPACING_PIXELS:
+            spacing *= 2
+            if spacing > 10_000:
+                return
+
+        isSnapping = self._editor.snapGrid
+        pen = _qtg.QPen(_SNAP_DOT_COLOR if isSnapping else _DOT_COLOR)
+        pen.setWidthF(2 if isSnapping else 1.5)
+        pen.setCosmetic(True)
+        painter.save()
+        painter.setRenderHint(_qtg.QPainter.Antialiasing, False)
+        painter.setPen(pen)
+
+        left = int(rect.left()) - int(rect.left()) % spacing
+        top = int(rect.top()) - int(rect.top()) % spacing
+        right = int(rect.right()) + 1
+        bottom = int(rect.bottom()) + 1
+        points = _qtg.QPolygon(
+            [
+                _qtc.QPoint(x, y)
+                for x in range(left, right, spacing)
+                for y in range(top, bottom, spacing)
+            ]
+        )
+        painter.drawPoints(points)
+        painter.restore()
+
+    def drawForeground(self, painter: _qtg.QPainter, rect: _qtc.QRectF) -> None:
+        super().drawForeground(painter, rect)
+
+        # Avoid import cycles (BlockItem imports the editor's modules).
+        import trnsysGUI.BlockItem as _bi  # pylint: disable=import-outside-toplevel
+
+        selectedBlocks = [
+            o
+            for o in self._editor.trnsysObj
+            if isinstance(o, _bi.BlockItem) and o.isSelected is True
+        ]
+        if not selectedBlocks:
+            return
+
+        scale = self.transform().m11() or 1
+        padding = 4 / scale
+        handle = _HANDLE_SIZE_PIXELS / scale
+
+        painter.save()
+        selectionPen = _qtg.QPen(_SELECTION_COLOR)
+        selectionPen.setWidthF(1.25)
+        selectionPen.setCosmetic(True)
+        selectionPen.setStyle(_qtc.Qt.DashLine)
+        handlePen = _qtg.QPen(_SELECTION_COLOR)
+        handlePen.setWidthF(1.25)
+        handlePen.setCosmetic(True)
+        for block in selectedBlocks:
+            blockRect = block.mapRectToScene(block.boundingRect())
+            blockRect.adjust(-padding, -padding, padding, padding)
+            painter.setPen(selectionPen)
+            painter.setBrush(_qtc.Qt.NoBrush)
+            painter.drawRect(blockRect)
+            painter.setPen(handlePen)
+            painter.setBrush(_qtc.Qt.white)
+            for corner in [
+                blockRect.topLeft(),
+                blockRect.topRight(),
+                blockRect.bottomLeft(),
+                blockRect.bottomRight(),
+            ]:
+                painter.drawRect(
+                    _qtc.QRectF(
+                        corner.x() - handle / 2,
+                        corner.y() - handle / 2,
+                        handle,
+                        handle,
+                    )
+                )
+        painter.restore()
 
     def showEvent(self, event: _qtg.QShowEvent) -> None:
         super().showEvent(event)

@@ -33,6 +33,12 @@ class Scene(_qtw.QGraphicsScene):
         super().mouseReleaseEvent(mouseEvent)
         self._editor.moveDirectPorts = False
 
+        propertiesPanel = getattr(self._editor, "propertiesPanel", None)
+        if propertiesPanel is not None:
+            _qtc.QTimer.singleShot(0, propertiesPanel.refresh)
+        for view in self.views():
+            view.viewport().update()
+
     def drawBackground(self, painter, rect):
         super().drawBackground(painter, rect)
 

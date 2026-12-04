@@ -150,7 +150,7 @@ class _DayMonthPicker(_qtw.QFrame):
             button.setFixedSize(30, 24)
             button.setEnabled(self._first <= date <= self._last)
             if date == current:
-                button.setStyleSheet("font-weight: bold")
+                button.setStyleSheet("font-weight: 600")
             button.clicked.connect(lambda _=False, d=date: self._pick(d))
             self._daysLayout.addWidget(button, (day - 1) // 7, (day - 1) % 7)  # 7 per row, no weekdays
 

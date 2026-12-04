@@ -59,8 +59,8 @@ def _getHardCodedComponents() -> _cabc.Sequence[Component]:
         Component("powerBlock", _img.STEAM_POWER_BLOCK_SVG.icon()),
         Component("coldSaltTank", _img.SALT_TANK_COLD_SVG.icon()),
         Component("hotSaltTank", _img.SALT_TANK_HOT_SVG.icon()),
-        Component("GenericBlock", _img.GENERIC_BLOCK_PNG.icon()),
-        Component("GraphicalItem", _img.GENERIC_ITEM_PNG.icon()),
+        Component("GenericBlock", _img.LIBRARY_GENERIC_BLOCK_SVG.icon()),
+        Component("GraphicalItem", _img.LIBRARY_GENERIC_ITEM_SVG.icon()),
         Component("Weather", _img.WEATHER_SVG.icon()),
         Component("Control", _img.CONTROL_SVG.icon()),
     ]

@@ -43,34 +43,15 @@ from trnsysGUI.ProcessMain import ProcessMain
 from trnsysGUI.RunMain import RunMain
 from trnsysGUI.common import cancelled as _ccl
 from trnsysGUI.diagram import Editor as _de
+from trnsysGUI.diagram import statusBar as _dsb
+import trnsysGUI.runConfig.scriptRun as _scr
+import trnsysGUI.appHeader as _ah
+import trnsysGUI.fonts as _fonts
 from trnsysGUI.menus.hydraulicModesMenu import hydraulicModes as hm
 from trnsysGUI.messageBox import MessageBox
 from trnsysGUI.recentProjectsHandler import RecentProjectsHandler
 from trnsysGUI.storageTank.widget import StorageTank
 from trnsysGUI.variablePlot import VariablePlotTab
-
-# Only applied to the main tab bar (Diagram / Plots / ddck Editor).
-_MAIN_TAB_BAR_STYLE_SHEET = """
-QTabBar::tab {
-    padding: 7px 18px;
-    margin-right: 2px;
-    border: 1px solid #c8c8c8;
-    border-bottom: none;
-    border-top-left-radius: 4px;
-    border-top-right-radius: 4px;
-    background: #ececec;
-    color: #555555;
-}
-QTabBar::tab:hover {
-    background: #f5f5f5;
-}
-QTabBar::tab:selected {
-    background: #ffffff;
-    color: #1a1a1a;
-    font-weight: bold;
-    border-top: 3px solid #1f77b4;
-}
-"""
 
 _MAIN_TAB_ICON_SIZE = 20
 
@@ -83,6 +64,7 @@ class MainWindow(_qtw.QMainWindow):
         self.ddckEditorTab: _dde.DdckEditorTab | None = None
         self._editorActions: _dea.EditorActions | None = None
         self._centralTabWidget: _qtw.QTabWidget | None = None
+        self._scriptRun: _scr.ScriptRun | None = None
 
         # ==================================
         # When we change to a different project the mainWindow should also be updated with that project
@@ -110,12 +92,17 @@ class MainWindow(_qtw.QMainWindow):
             self, lambda: self._projectDirPath, self.getTrnsysExePath
         )
         self._runConfigs.syncAction.setIcon(_img.TOOLBAR_UPDATE_CONFIG_SVG.icon())
+        self._runConfigs.exportAction.setIcon(
+            _img.TOOLBAR_EXPORT_CONFIG_SVG.icon()
+        )
         # After the controller's own handler, which activates the config.
         self._runConfigs.comboBox.activated.connect(
             self._onActiveConfigChanged
         )
 
-        projectDdcksAction = _qtw.QAction("Project ddcks...", self)
+        projectDdcksAction = _qtw.QAction(
+            _img.TOOLBAR_PROJECT_DDCKS_SVG.icon(), "Project ddcks...", self
+        )
         projectDdcksAction.setToolTip(
             "The ddcks of the active config without component (head,"
             " control, weather, ..., end) and the order of all ddcks. Also by"
@@ -127,6 +114,7 @@ class MainWindow(_qtw.QMainWindow):
             _img.TOOLBAR_RUN_SIMULATION_SVG.icon(), "Run simulation", self
         )
         runSimulationAction.triggered.connect(self.runSimulation)
+        self._runSimulationAction = runSimulationAction
 
         processSimulationAction = _qtw.QAction(
             _img.TOOLBAR_PROCESS_SVG.icon(), "Process data", self
@@ -142,11 +130,13 @@ class MainWindow(_qtw.QMainWindow):
             _img.TOOLBAR_ZOOM_IN_SVG.icon(), "Zoom in", self
         )
         zoomInAction.triggered.connect(self.setZoomIn)
+        zoomInAction.setShortcuts(["Ctrl++", "Ctrl+="])
 
         zoomOutAction = _qtw.QAction(
             _img.TOOLBAR_ZOOM_OUT_SVG.icon(), "Zoom out", self
         )
         zoomOutAction.triggered.connect(self.setZoomOut)
+        zoomOutAction.setShortcut("Ctrl+-")
 
         zoomToFitAction = _qtw.QAction(
             _img.TOOLBAR_FIT_SVG.icon(), "Zoom to fit (Ctrl+0)", self
@@ -244,45 +234,6 @@ class MainWindow(_qtw.QMainWindow):
             self.exportDdckPlaceHolderValuesJson
         )
 
-        # Tool bar: groups file | view | hydraulics | exports | simulation | delete
-        tb = self.addToolBar("Main Toolbar...")
-        tb.setObjectName("Toolbar")
-        toolbarGroups = [
-            [loadDiaAction, saveDiaAction],
-            [
-                zoomInAction,
-                zoomOutAction,
-                zoomToFitAction,
-                toggleConnLabels,
-                self._freezeDiagramAction,
-            ],
-            [fluidsAction, runMassflowSolverAction, openVisualizerAction],
-            [
-                exportHydraulicsAction,
-                exportElectricalAction,
-                exportHydCtrlAction,
-                exportPlaceholdersAction,
-            ],
-            [
-                _qtw.QLabel(" Config: "),
-                self._runConfigs.comboBox,
-                projectDdcksAction,
-                self._runConfigs.exportAction,
-                self._runConfigs.syncAction,
-                exportDckAction,
-            ],
-            [runSimulationAction, processSimulationAction],
-            [deleteDiaAction],
-        ]
-        for i, group in enumerate(toolbarGroups):
-            if i:
-                tb.addSeparator()
-            for item in group:
-                if isinstance(item, _qtw.QWidget):
-                    tb.addWidget(item)
-                else:
-                    tb.addAction(item)
-
         # Menu bar actions
         self.fileMenu = _qtw.QMenu("File")
 
@@ -300,7 +251,7 @@ class MainWindow(_qtw.QMainWindow):
         # ===============================================================================
         # Must be monospaced font to ensure paths align nicely.
         self.recentProjectsMenu.setFont(
-            _qtg.QFont(constants.DEFAULT_MONOSPACED_FONT)
+            _fonts.monospacedFont()
         )
         # ===============================================================================
         self.recentProjectsMenu.triggered.connect(self.openRecentFile)
@@ -415,17 +366,54 @@ class MainWindow(_qtw.QMainWindow):
         self.helpMenu = _qtw.QMenu("Help")
         self.helpMenu.addAction(pytrnsysOnlineDocAction)
 
-        # Menu bar
-        self.mb = self.menuBar()
+        self.viewMenu = _qtw.QMenu("View")
+        self.viewMenu.addAction(zoomInAction)
+        self.viewMenu.addAction(zoomOutAction)
+        self.viewMenu.addAction(zoomToFitAction)
+        self.viewMenu.addSeparator()
+        self.viewMenu.addAction(toggleConnLabels)
+
+        # Menu bar: shown in the header, not as the window's own menu bar
+        self.mb = _qtw.QMenuBar()
         self.mb.addMenu(self.fileMenu)
+        self.mb.addMenu(self.editMenu)
+        self.mb.addMenu(self.viewMenu)
         self.mb.addMenu(self.projectMenu)
         self.mb.addMenu(hm.getHydraulicModesMenu(self))
-        self.mb.addMenu(self.editMenu)
         self.mb.addMenu(self.helpMenu)
-        self.mb.addSeparator()
+
+        # Header: project, menus, views, run config and "Run simulation";
+        # below it the diagram's tools.
+        self._appHeader = _ah.AppHeader(
+            menuBar=self.mb,
+            saveAction=saveDiaAction,
+            runConfigComboBox=self._runConfigs.comboBox,
+            runSimulationAction=runSimulationAction,
+            processAction=processSimulationAction,
+            diagramToolGroups=[
+                [loadDiaAction],
+                [toggleConnLabels, self._freezeDiagramAction],
+                [fluidsAction, runMassflowSolverAction, openVisualizerAction],
+                [
+                    exportHydraulicsAction,
+                    exportElectricalAction,
+                    exportHydCtrlAction,
+                    exportPlaceholdersAction,
+                ],
+                [
+                    projectDdcksAction,
+                    self._runConfigs.exportAction,
+                    self._runConfigs.syncAction,
+                    exportDckAction,
+                ],
+            ],
+            deleteDiagramAction=deleteDiaAction,
+        )
+        self.setMenuWidget(self._appHeader)
 
         # Status bar
         self.sb = self.statusBar()
+        self._diagramStatus = _dsb.DiagramStatus(self.sb, lambda: self.editor)
 
         # QUndo framework
         self.undoStack = _qtw.QUndoStack(self)
@@ -649,6 +637,15 @@ class MainWindow(_qtw.QMainWindow):
         if not self._runConfigs.prepareForRun():
             return
 
+        #   A config with a script of its own (`run_x.config` and `run_x.py`)
+        #   is run by its script.
+        scriptFilePath = _scr.getScriptFilePath(
+            self._runConfigs.activeConfigFilePath
+        )
+        if scriptFilePath:
+            self._startScriptRun(scriptFilePath)
+            return
+
         #   Start simulation
         runApp = RunMain()
         executionFailed, errorStatement = runApp.runAction(
@@ -662,6 +659,34 @@ class MainWindow(_qtw.QMainWindow):
             _werrors.showMessageBox(errorMessage)
 
         return
+
+    def _startScriptRun(self, scriptFilePath: _pl.Path) -> None:
+        if self._scriptRun and self._scriptRun.isRunning():
+            _werrors.showMessageBox(
+                f"{self._scriptRun.scriptFilePath.name} is still running."
+            )
+            return
+
+        scriptRun = _scr.ScriptRun(scriptFilePath, self.logger, self)
+        scriptRun.finished.connect(self._onScriptRunFinished)
+        self._scriptRun = scriptRun
+
+        self._runSimulationAction.setEnabled(False)
+        self.editor.messagesPanel.setUnfolded(True)
+        self.sb.showMessage(f"Running {scriptFilePath.name}…")
+        scriptRun.start()
+
+    def _onScriptRunFinished(self, succeeded: bool, lastLines: str) -> None:
+        self._runSimulationAction.setEnabled(True)
+        assert self._scriptRun
+        name = self._scriptRun.scriptFilePath.name
+        if succeeded:
+            self.sb.showMessage(f"{name} finished.", 15000)
+            return
+        self.sb.clearMessage()
+        _werrors.showMessageBox(
+            f"{name} failed. Its last lines of output:\n\n{lastLines}"
+        )
 
     def processSimulation(self):
         processPath = os.path.join(self.projectFolder, "process.config")
@@ -825,7 +850,6 @@ class MainWindow(_qtw.QMainWindow):
         tabWidget.setIconSize(
             _qtc.QSize(_MAIN_TAB_ICON_SIZE, _MAIN_TAB_ICON_SIZE)
         )
-        tabWidget.tabBar().setStyleSheet(_MAIN_TAB_BAR_STYLE_SHEET)
         tabWidget.addTab(self.editor, _img.TAB_DIAGRAM_SVG.icon(), "Diagram")
         self.variablePlotTab = VariablePlotTab(self)
         tabWidget.addTab(
@@ -840,6 +864,8 @@ class MainWindow(_qtw.QMainWindow):
         )
         self.setCentralWidget(tabWidget)
         self._centralTabWidget = tabWidget
+        self._appHeader.setTabWidget(tabWidget)
+        self._appHeader.setProjectName(self._projectDirPath.name)
 
         if self._editorActions:
             self._editorActions.deleteLater()

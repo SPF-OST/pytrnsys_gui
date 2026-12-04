@@ -78,7 +78,7 @@ class SyncDialog(_qtw.QDialog):
 
         if report.addedSettings:
             settings = "<br>".join(
-                f"<code>{_html.escape(s)}</code>" for s in report.addedSettings
+                f"<code style='font-family: Consolas'>{_html.escape(s)}</code>" for s in report.addedSettings
             )
             parts.append(f"Added missing settings:<br>{settings}")
         else:
@@ -86,7 +86,7 @@ class SyncDialog(_qtw.QDialog):
 
         if report.brokenIncludes:
             broken = "<br>".join(
-                f"<code>{_html.escape(b.line)}</code>: {_html.escape(b.reason)}"
+                f"<code style='font-family: Consolas'>{_html.escape(b.line)}</code>: {_html.escape(b.reason)}"
                 for b in report.brokenIncludes
             )
             parts.append(

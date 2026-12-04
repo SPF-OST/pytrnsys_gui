@@ -94,7 +94,7 @@ class ProjectDdckWindow(
         buttonBox.rejected.connect(self.reject)
 
         header = _qtw.QLabel(
-            f"Config: <code>{configName}</code> &nbsp; • &nbsp; the"
+            f"Config: <code style='font-family: Consolas'>{configName}</code> &nbsp; • &nbsp; the"
             " order below is the order of the ddcks in the deck."
         )
         header.setToolTip(str(config.filePath))

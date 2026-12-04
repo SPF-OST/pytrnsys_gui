@@ -4,6 +4,9 @@
 from PyQt5.QtCore import QMimeData, Qt
 from PyQt5.QtGui import QStandardItemModel
 
+# Items may show a readable label: the component type then goes in this role.
+COMPONENT_NAME_ROLE = Qt.UserRole + 1
+
 
 class LibraryModel(QStandardItemModel):
     def __init__(self, parent=None):
@@ -16,7 +19,9 @@ class LibraryModel(QStandardItemModel):
         mimedata = QMimeData()
         for idx in idxs:
             if idx.isValid():
-                txt = self.data(idx, Qt.DisplayRole)
+                txt = self.data(idx, COMPONENT_NAME_ROLE) or self.data(
+                    idx, Qt.DisplayRole
+                )
                 txt2 = bytearray()
                 txt2.extend(map(ord, txt))
                 mimedata.setData("component/name", txt2)

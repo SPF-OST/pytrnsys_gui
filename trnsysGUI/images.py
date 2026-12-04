@@ -227,6 +227,20 @@ ZOOM_OUT_PNG = _ia.createForPackageResource(
     _ia.PngImageAccessor, "images/zoom-out.png"
 )
 
+# library and context menu icons in the toolbar's line style
+LIBRARY_GENERIC_BLOCK_SVG = _ia.createForPackageResource(
+    _ia.SvgImageAccessor, "images/toolbar/GenericBlock.svg"
+)
+LIBRARY_GENERIC_ITEM_SVG = _ia.createForPackageResource(
+    _ia.SvgImageAccessor, "images/toolbar/GenericItem.svg"
+)
+ROTATE_LEFT_SVG = _ia.createForPackageResource(
+    _ia.SvgImageAccessor, "images/toolbar/rotateLeft.svg"
+)
+ROTATE_RIGHT_SVG = _ia.createForPackageResource(
+    _ia.SvgImageAccessor, "images/toolbar/rotateRight.svg"
+)
+
 # toolbar (one line style, grouped by topic)
 TOOLBAR_OPEN_SVG = _ia.createForPackageResource(
     _ia.SvgImageAccessor, "images/toolbar/open.svg"
@@ -269,6 +283,12 @@ TOOLBAR_EXPORT_CONTROL_SVG = _ia.createForPackageResource(
 )
 TOOLBAR_EXPORT_PLACEHOLDERS_SVG = _ia.createForPackageResource(
     _ia.SvgImageAccessor, "images/toolbar/exportPlaceholders.svg"
+)
+TOOLBAR_PROJECT_DDCKS_SVG = _ia.createForPackageResource(
+    _ia.SvgImageAccessor, "images/toolbar/projectDdcks.svg"
+)
+TOOLBAR_EXPORT_CONFIG_SVG = _ia.createForPackageResource(
+    _ia.SvgImageAccessor, "images/toolbar/exportConfig.svg"
 )
 TOOLBAR_UPDATE_CONFIG_SVG = _ia.createForPackageResource(
     _ia.SvgImageAccessor, "images/toolbar/updateConfig.svg"

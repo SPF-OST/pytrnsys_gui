@@ -82,6 +82,7 @@ setuptools.setup(
             "images/symbols/*.svg",
             "images/toolbar/*.svg",
             "images/iconSets/classic/*.svg",
+            "images/iconSets/classic/toolbar/*.svg",
             "images/iconSets/classic/plugins/*.svg",
             "templates/run.config",
             "templates/generic/*.ddck",

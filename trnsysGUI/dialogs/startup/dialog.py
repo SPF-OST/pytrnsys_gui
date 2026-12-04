@@ -1,11 +1,11 @@
 import pathlib as _pl
 
 import PyQt5.QtCore as _qtc
-import PyQt5.QtGui as _qtg
 import PyQt5.QtWidgets as _qtw
 
 import trnsysGUI.common.cancelled as _ccl
 import trnsysGUI.constants as _consts
+import trnsysGUI.fonts as _fonts
 import trnsysGUI.dialogs as _dlgs
 import trnsysGUI.recentProjectsHandler as _rph
 
@@ -28,7 +28,7 @@ class StartupDialog(_qtw.QDialog, _gen.Ui_startupDialog):
 
         # ===============================================================================
         # Must be monospaced font to ensure paths align nicely.
-        self.listWidget.setFont(_qtg.QFont(_consts.DEFAULT_MONOSPACED_FONT))
+        self.listWidget.setFont(_fonts.monospacedFont())
         # ===============================================================================
 
         _rph.RecentProjectsHandler.initWithExistingRecentProjects()

@@ -56,7 +56,7 @@ class ConfigTree(_qtw.QWidget):
             return
 
         self._titleLabel.setText(
-            f"<b>Active config</b><br><code>{context.configName}</code>"
+            f"<b>Active config</b><br><code style='font-family: Consolas'>{context.configName}</code>"
         )
         self._titleLabel.setToolTip(str(context.config.filePath))
 

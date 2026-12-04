@@ -4,6 +4,8 @@ import PyQt5.QtCore as _qtc
 import PyQt5.QtGui as _qtg
 import PyQt5.QtWidgets as _qtw
 
+import trnsysGUI.fonts as _fonts
+
 from . import placeholders as _ph
 
 _CURRENT_LINE_COLOR = "#f2f6fc"
@@ -41,9 +43,7 @@ class CodeEditor(_qtw.QPlainTextEdit):
         self._valuesByPort: _ph.ValuesByPort | None = None
         self._zoomSteps = 0
 
-        font = _qtg.QFont("Consolas", 10)
-        font.setStyleHint(_qtg.QFont.Monospace)
-        font.setFixedPitch(True)
+        font = _fonts.monospacedFont(_fonts.MONOSPACED_POINT_SIZE + 1)
         self.setFont(font)
         self.setTabStopDistance(
             _qtg.QFontMetricsF(font).horizontalAdvance(" ")

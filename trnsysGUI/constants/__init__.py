@@ -31,7 +31,7 @@ SUCCESS_RUNNING_MODES = "Successfully ran all modes"
 
 
 # Config
-DEFAULT_MONOSPACED_FONT = "Courier New"
+DEFAULT_MONOSPACED_FONT = "Consolas"
 MODES_TEMPLATE_FILE_NAME = "modes_template.csv"
 
 

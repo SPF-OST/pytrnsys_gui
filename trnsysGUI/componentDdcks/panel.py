@@ -139,7 +139,7 @@ class ComponentDdckPanel(
         configName = (
             self._config.filePath.name if self._config.filePath else "?"
         )
-        label = _qtw.QLabel(f"Config: <code>{configName}</code>")
+        label = _qtw.QLabel(f"Config: <code style='font-family: Consolas'>{configName}</code>")
         label.setToolTip(str(self._config.filePath))
         return label
 
@@ -485,12 +485,12 @@ class ComponentDdckPanel(
             return
 
         lines = "<br>".join(
-            f"<code>{a.entry.include.toLine()}</code>" for a in adoptables
+            f"<code style='font-family: Consolas'>{a.entry.include.toLine()}</code>" for a in adoptables
         )
         self._adoptionLabel.setText(
             f"The config has {len(adoptables)} ddck(s) outside of component"
             f" blocks that belong to <b>{self._componentName}</b> (by their"
-            f" <code>as</code> or folder):<br>{lines}"
+            f" <code style='font-family: Consolas'>as</code> or folder):<br>{lines}"
         )
         self._adoptionBanner.show()
 

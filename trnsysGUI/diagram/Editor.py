@@ -20,6 +20,7 @@ import trnsysGUI.components.factory as _cfactory
 import trnsysGUI.connection.connectors.doublePipeConnectorBase as _dctor
 import trnsysGUI.connection.names as _cnames
 import trnsysGUI.console as _con
+import trnsysGUI.fonts as _fonts
 import trnsysGUI.diagram.Encoder as _enc
 import trnsysGUI.hydraulicLoops.edit as _hledit
 import trnsysGUI.hydraulicLoops.migration as _hlmig
@@ -37,7 +38,6 @@ from trnsysGUI.BlockItem import BlockItem
 from trnsysGUI.Export import Export
 from trnsysGUI.GenericPortPairDlg import GenericPortPairDlg
 from trnsysGUI.GraphicalItem import GraphicalItem
-from trnsysGUI.LibraryModel import LibraryModel
 from trnsysGUI.PortItemBase import PortItemBase
 from trnsysGUI.TVentil import TVentil
 from trnsysGUI.TVentilDlg import TVentilDlg
@@ -67,7 +67,24 @@ import trnsysGUI.electrical.connection as _econn
 import trnsysGUI.electrical.export as _eexp
 from . import _sizes
 from . import fileSystemTreeView as _fst
+from . import libraryPanel as _lp
+from . import messagesPanel as _mp
+from . import propertiesPanel as _pp
 from ..recentProjectsHandler import RecentProjectsHandler
+
+
+_SIDE_TABS_STYLE_SHEET = """
+QTabWidget#sidePanelTabs::pane { border: none; background: #ffffff; }
+QTabWidget#sidePanelTabs QTabBar { background: #ffffff; }
+QTabWidget#sidePanelTabs QTabBar::tab {
+    background: #ffffff; color: #808080; padding: 9px 12px 7px 12px; border: none;
+    border-bottom: 2px solid transparent;
+}
+QTabWidget#sidePanelTabs QTabBar::tab:selected {
+    color: #1f1f1f; border-bottom: 2px solid #3b7ddd;
+}
+QTabWidget#sidePanelTabs QTabBar::tab:hover { color: #1f1f1f; }
+"""
 
 
 class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
@@ -129,6 +146,7 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
 
         self.loggingTextEdit = _qtw.QPlainTextEdit()
         self.loggingTextEdit.setReadOnly(True)
+        self.loggingTextEdit.setFont(_fonts.monospacedFont())
 
         self._setupWidgetHierarchy()
 
@@ -205,78 +223,64 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         self.pipeCrossingsOverlay.recompute()
 
     def _setupWidgetHierarchy(self):
-        libraryBrowserView = self._createLibraryBrowserView()
-        self.contextInfoList = _qtw.QListWidget()
-
-        libraryBrowserAndContextInfoSplitter = _qtw.QSplitter(
-            _qtc.Qt.Orientation.Vertical
-        )
-        libraryBrowserAndContextInfoSplitter.addWidget(libraryBrowserView)
-        libraryBrowserAndContextInfoSplitter.addWidget(self.contextInfoList)
-        _sizes.setRelativeSizes(
-            libraryBrowserAndContextInfoSplitter,
-            [libraryBrowserView, self.contextInfoList],
-            [3, 1],
-        )
-
-        self._consoleWidget = _con.QtConsoleWidget()
-
-        logAndConsoleTabs = _qtw.QTabWidget()
-        logAndConsoleTabs.addTab(self.loggingTextEdit, "Logging")
-        logAndConsoleTabs.addTab(self._consoleWidget, "IPython console")
-
-        diagramAndTabsSplitter = _qtw.QSplitter(_qtc.Qt.Orientation.Vertical)
-        diagramAndTabsSplitter.addWidget(self.diagramView)
-        diagramAndTabsSplitter.addWidget(logAndConsoleTabs)
-        _sizes.setRelativeSizes(
-            diagramAndTabsSplitter,
-            [self.diagramView, logAndConsoleTabs],
-            [3, 1],
-        )
+        # left: the component library and the project files, as tabs
+        self.libraryPanel = self._createLibraryPanel()
 
         fileBrowserWidget = _qtw.QWidget()
         fileBrowserWidget.setLayout(self.fileBrowserLayout)
+        self.fileBrowserLayout.setContentsMargins(8, 8, 8, 8)
 
-        mainSplitter = _qtw.QSplitter(_qtc.Qt.Orientation.Horizontal)
-        mainSplitter.addWidget(libraryBrowserAndContextInfoSplitter)
-        mainSplitter.addWidget(diagramAndTabsSplitter)
-        mainSplitter.addWidget(fileBrowserWidget)
-        _sizes.setRelativeSizes(
-            mainSplitter,
-            [
-                libraryBrowserAndContextInfoSplitter,
-                diagramAndTabsSplitter,
-                fileBrowserWidget,
-            ],
-            [1, 5, 1],
+        self.sidePanelTabs = _qtw.QTabWidget()
+        self.sidePanelTabs.setDocumentMode(True)
+        self.sidePanelTabs.setObjectName("sidePanelTabs")
+        self.sidePanelTabs.setStyleSheet(_SIDE_TABS_STYLE_SHEET)
+        self.sidePanelTabs.addTab(self.libraryPanel, "Components")
+        self.sidePanelTabs.addTab(fileBrowserWidget, "Project files")
+        self.sidePanelTabs.setMinimumWidth(200)
+
+        # middle: the diagram with the folded log and console under it
+        self._consoleWidget = _con.QtConsoleWidget()
+        self.messagesPanel = _mp.MessagesPanel(
+            self.loggingTextEdit, self._consoleWidget
         )
 
+        diagramAndTabsSplitter = _qtw.QSplitter(_qtc.Qt.Orientation.Vertical)
+        diagramAndTabsSplitter.setChildrenCollapsible(False)
+        diagramAndTabsSplitter.setHandleWidth(1)
+        diagramAndTabsSplitter.addWidget(self.diagramView)
+        diagramAndTabsSplitter.addWidget(self.messagesPanel)
+        diagramAndTabsSplitter.setStretchFactor(0, 1)
+        diagramAndTabsSplitter.setStretchFactor(1, 0)
+        self.messagesPanel.attachToSplitter(diagramAndTabsSplitter)
+
+        # right: what is selected
+        self.contextInfoList = _qtw.QListWidget()
+        self.propertiesPanel = _pp.PropertiesPanel(self, self.contextInfoList)
+
+        mainSplitter = _qtw.QSplitter(_qtc.Qt.Orientation.Horizontal)
+        mainSplitter.setHandleWidth(1)
+        mainSplitter.setStyleSheet(
+            "QSplitter::handle { background: #e0e0e0; }"
+        )
+        mainSplitter.addWidget(self.sidePanelTabs)
+        mainSplitter.addWidget(diagramAndTabsSplitter)
+        mainSplitter.addWidget(self.propertiesPanel)
+        mainSplitter.setStretchFactor(0, 0)
+        mainSplitter.setStretchFactor(1, 1)
+        mainSplitter.setStretchFactor(2, 0)
+        mainSplitter.setSizes([316, 1000, 300])
+
         topLevelLayout = _qtw.QGridLayout(self)
+        topLevelLayout.setContentsMargins(0, 0, 0, 0)
         topLevelLayout.addWidget(mainSplitter)
 
     @staticmethod
-    def _createLibraryBrowserView():
-        libraryModel = LibraryModel()
-        libraryModel.setColumnCount(0)
-
+    def _createLibraryPanel() -> _lp.LibraryPanel:
         componentsWithWarnings = _cfactory.getComponents()
         if componentsWithWarnings.hasWarnings():
             warningMessage = componentsWithWarnings.toWarningMessage()
             _werrs.showMessageBox(warningMessage, _werrs.Title.WARNING)
-        components = componentsWithWarnings.value
-
-        for component in components:
-            item = _qtg.QStandardItem(component.icon, component.name)
-            item.setEditable(False)
-            libraryModel.appendRow(item)
-
-        libraryBrowserView = _qtw.QListView()
-        libraryBrowserView.setGridSize(_qtc.QSize(65, 65))
-        libraryBrowserView.setResizeMode(_qtw.QListView.Adjust)
-        libraryBrowserView.setModel(libraryModel)
-        libraryBrowserView.setViewMode(libraryBrowserView.IconMode)
-        libraryBrowserView.setDragDropMode(libraryBrowserView.DragOnly)
-        return libraryBrowserView
+        return _lp.LibraryPanel(componentsWithWarnings.value)
 
     def isRunning(self):
         return self._consoleWidget.isRunning()

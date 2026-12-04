@@ -110,12 +110,12 @@ class BlockItem(
         menu = _qtw.QMenu()
 
         rotateCwAction = menu.addAction(
-            _img.ROTATE_TO_RIGHT_PNG.icon(), "Rotate Block clockwise"
+            _img.ROTATE_RIGHT_SVG.icon(), "Rotate Block clockwise"
         )
         rotateCwAction.triggered.connect(self.rotateBlockCW)
 
         rotateCcwAction = menu.addAction(
-            _img.ROTATE_LEFT_PNG.icon(), "Rotate Block counter-clockwise"
+            _img.ROTATE_LEFT_SVG.icon(), "Rotate Block counter-clockwise"
         )
         rotateCcwAction.triggered.connect(self.rotateBlockCCW)
 

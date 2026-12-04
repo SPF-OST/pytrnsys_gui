@@ -7,6 +7,8 @@ import qtconsole.client as _qtcc
 import qtconsole.manager as _qtcm
 import qtconsole.rich_jupyter_widget as _qtcjw
 
+import trnsysGUI.fonts as _fonts
+
 
 class QtConsoleWidget(
     _qtcjw.RichJupyterWidget
@@ -14,7 +16,10 @@ class QtConsoleWidget(
     _KERNEL = "python3"
 
     def __init__(self) -> None:
-        super().__init__()
+        super().__init__(
+            font_family=_fonts.MONOSPACED_FAMILY,
+            font_size=_fonts.MONOSPACED_POINT_SIZE,
+        )
         # pylint: disable=invalid-name # NOSONAR
         self.kernel_manager: _tp.Optional[_qtcm.KernelManager] = None
         # pylint: disable=invalid-name # NOSONAR

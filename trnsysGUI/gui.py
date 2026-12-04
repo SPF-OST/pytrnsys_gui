@@ -10,6 +10,7 @@ import PyQt5.QtWidgets as _qtw
 import pytrnsys.utils.log as _ulog
 import pytrnsys.utils.result as _res
 import trnsysGUI.arguments as _args
+import trnsysGUI.fonts as _fonts
 import trnsysGUI.setup as _setup
 import trnsysGUI.warningsAndErrors as _werrors
 
@@ -34,6 +35,7 @@ def main() -> None:
 
     app = _qtw.QApplication(_sys.argv)
     app.setApplicationName("Diagram Creator")
+    _fonts.applyApplicationFonts(app)
 
     if errorMessage:
         _werrors.showMessageBox(errorMessage, title="Missing requirements")
