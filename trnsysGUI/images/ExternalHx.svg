@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="80mm" height="120mm" viewBox="0 0 80 120">
-<defs></defs>
+<defs><linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0533d"/><stop offset="1" stop-color="#ec8f81"/></linearGradient><linearGradient id="h2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3b7ddd"/><stop offset="1" stop-color="#8fb3ea"/></linearGradient><linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ec9283"/><stop offset="1" stop-color="#f9dcd6"/></linearGradient><linearGradient id="f2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8fb3ea"/><stop offset="1" stop-color="#dce8f8"/></linearGradient><linearGradient id="cas" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2f2f2"/><stop offset="1" stop-color="#e0e0e0"/></linearGradient><linearGradient id="end" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0e0e0"/><stop offset="1" stop-color="#b8b8b8"/></linearGradient></defs>
 <path d="M 0,20 H 16 M 0,100 H 16 M 64,20 H 80 M 64,100 H 80" stroke="#000" stroke-width="3.53" stroke-linecap="butt" fill="none"/>
-<polygon points="4.5,16 11.5,20 4.5,24" fill="#000"/>
-<polygon points="11.5,96 4.5,100 11.5,104" fill="#000"/>
-<polygon points="75.5,96 68.5,100 75.5,104" fill="#000"/>
-<polygon points="68.5,16 75.5,20 68.5,24" fill="#000"/>
-<rect x="28.5" y="14" width="3" height="92" fill="#fff" stroke="#000" stroke-width="0.9"/>
-<rect x="33.5" y="14" width="3" height="92" fill="#fff" stroke="#000" stroke-width="0.9"/>
-<rect x="38.5" y="14" width="3" height="92" fill="#fff" stroke="#000" stroke-width="0.9"/>
-<rect x="43.5" y="14" width="3" height="92" fill="#fff" stroke="#000" stroke-width="0.9"/>
-<rect x="48.5" y="14" width="3" height="92" fill="#fff" stroke="#000" stroke-width="0.9"/>
-<rect x="16" y="8" width="10" height="104" rx="1" fill="#d9d9d9" stroke="#000" stroke-width="1.3"/>
-<rect x="54" y="8" width="10" height="104" rx="1" fill="#d9d9d9" stroke="#000" stroke-width="1.3"/>
-<text x="21" y="63" font-family="Arial" font-weight="bold" font-size="9" text-anchor="middle">1</text><text x="59" y="63" font-family="Arial" font-weight="bold" font-size="9" text-anchor="middle">2</text>
+<polygon points="4.5,16 11.5,20 4.5,24" fill="#000"/><polygon points="11.5,96 4.5,100 11.5,104" fill="#000"/><polygon points="75.5,96 68.5,100 75.5,104" fill="#000"/><polygon points="68.5,16 75.5,20 68.5,24" fill="#000"/>
+<rect x="28.5" y="14" width="3" height="92" fill="#EA8272" stroke="#000" stroke-width="0.8"/>
+<rect x="33.5" y="14" width="3" height="92" fill="#77A6E8" stroke="#000" stroke-width="0.8"/>
+<rect x="38.5" y="14" width="3" height="92" fill="#EA8272" stroke="#000" stroke-width="0.8"/>
+<rect x="43.5" y="14" width="3" height="92" fill="#77A6E8" stroke="#000" stroke-width="0.8"/>
+<rect x="48.5" y="14" width="3" height="92" fill="#EA8272" stroke="#000" stroke-width="0.8"/>
+<rect x="16" y="8" width="10" height="104" rx="1" fill="#b8b8b8" stroke="#000" stroke-width="1.5"/><rect x="54" y="8" width="10" height="104" rx="1" fill="#b8b8b8" stroke="#000" stroke-width="1.5"/>
 </svg>

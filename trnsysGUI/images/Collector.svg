@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="120mm" height="120mm" viewBox="0 0 120 120">
-<defs><linearGradient id="glz" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d6cb5"/><stop offset="1" stop-color="#0c2550"/></linearGradient><linearGradient id="frm" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#e6e6e6"/><stop offset="1" stop-color="#a6a6a6"/></linearGradient></defs>
-<polygon points="6.00,24.00 104.00,2.00 104.00,118.00 6.00,96.00" fill="url(#frm)" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="7.85,26.50 97.09,8.07 97.09,111.93 7.85,93.50" fill="url(#glz)" stroke="#000" stroke-width="0.6"/>
+<defs><linearGradient id="glz" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d6cb5"/><stop offset="1" stop-color="#0c2550"/></linearGradient><linearGradient id="frm" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#e0e0e0"/><stop offset="1" stop-color="#b8b8b8"/></linearGradient></defs>
+<polygon points="6.00,24.00 104.00,2.00 104.00,118.00 6.00,96.00" fill="#b8b8b8" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="7.85,26.50 97.09,8.07 97.09,111.93 7.85,93.50" fill="#1C4882" stroke="#000" stroke-width="0.8"/>
 <line x1="12.79" y1="28.48" x2="12.79" y2="91.52" stroke="#7fb0e6" stroke-width="0.8"/>
 <line x1="18.04" y1="27.49" x2="18.04" y2="92.51" stroke="#7fb0e6" stroke-width="0.8"/>
 <line x1="23.64" y1="26.43" x2="23.64" y2="93.57" stroke="#7fb0e6" stroke-width="0.8"/>

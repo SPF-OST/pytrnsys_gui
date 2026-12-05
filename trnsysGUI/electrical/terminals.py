@@ -13,7 +13,8 @@ if _tp.TYPE_CHECKING:
     import trnsysGUI.BlockItem as _bi
     import trnsysGUI.electrical.connection as _econn
 
-GREEN = _qtg.QColor(26, 158, 58)
+# purple of the electrical badges and lines in the component symbols (#6A1B9A)
+PURPLE = _qtg.QColor(106, 27, 154)
 
 TerminalSpec = _smodel.ElectricalTerminal
 
@@ -57,7 +58,7 @@ def getTerminals(
 
 
 class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
-    """Green empty dot on the edge of a component. Drag from one terminal to another to connect them."""
+    """Purple empty dot on the edge of a component. Drag from one terminal to another to connect them."""
 
     RADIUS = 3.5
 
@@ -71,7 +72,7 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
         self.connections: list[_econn.ElectricalConnection] = []
 
         self.setPos(*spec.position)
-        self.setPen(_qtg.QPen(GREEN, 1.3))
+        self.setPen(_qtg.QPen(PURPLE, 1.3))
         self.setBrush(_qtg.QBrush(_qtc.Qt.white))
         self.setFlag(self.ItemSendsScenePositionChanges, True)
         self.setAcceptHoverEvents(True)
@@ -125,7 +126,7 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
         return super().itemChange(change, value)
 
     def hoverEnterEvent(self, event):
-        self.setBrush(_qtg.QBrush(GREEN.lighter(170)))
+        self.setBrush(_qtg.QBrush(PURPLE.lighter(170)))
         super().hoverEnterEvent(event)
 
     def hoverLeaveEvent(self, event):
@@ -139,7 +140,7 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
 
         start = self.scenePos()
         self._dragLine = _qtw.QGraphicsLineItem(_qtc.QLineF(start, start))
-        pen = _qtg.QPen(GREEN, 2, _qtc.Qt.DashLine)
+        pen = _qtg.QPen(PURPLE, 2, _qtc.Qt.DashLine)
         self._dragLine.setPen(pen)
         self.scene().addItem(self._dragLine)
         event.accept()

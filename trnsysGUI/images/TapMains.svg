@@ -2,6 +2,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="40mm" height="40mm" viewBox="0 0 40 40">
 <defs></defs>
 <path d="M 0,20 H 13" stroke="#000" stroke-width="3.53" stroke-linecap="butt" fill="none"/>
-<path d="M 38,15 H 24 V 9 L 12,20 L 24,31 V 25 H 38 Z" fill="#9a9a9a" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
-<line x1="22" y1="2" x2="22" y2="38" stroke="#000" stroke-width="1" stroke-dasharray="3,2"/>
+<path d="M 38,15 H 24 V 9 L 12,20 L 24,31 V 25 H 38 Z" fill="#b8b8b8" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="240mm" height="160mm" viewBox="0 0 240 160">
-<defs><linearGradient id="strat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8201a"/><stop offset="1" stop-color="#1a32e8"/></linearGradient><linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c3a0"/><stop offset="1" stop-color="#a98a62"/></linearGradient><linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0b0"/><stop offset="1" stop-color="#a9c47f"/></linearGradient><linearGradient id="cov" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient></defs>
-<polygon points="0,46 240,46 240,70 0,70" fill="url(#grass)"/>
-<rect x="0" y="70" width="240" height="90" fill="url(#soil)"/>
-<polygon points="16,70 224,70 204,49 36,49" fill="url(#cov)" stroke="#000" stroke-width="1"/>
-<polygon points="16,70 224,70 176,148 64,148" fill="#4a4a4a"/>
+<defs><linearGradient id="strat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0533d"/><stop offset="1" stop-color="#3b7ddd"/></linearGradient><linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c3a0"/><stop offset="1" stop-color="#a98a62"/></linearGradient><linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0b0"/><stop offset="1" stop-color="#a9c47f"/></linearGradient><linearGradient id="cov" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8b8b8"/><stop offset="1" stop-color="#4d4d4d"/></linearGradient></defs>
+<polygon points="0,46 240,46 240,70 0,70" fill="#BCD298"/>
+<rect x="0" y="70" width="240" height="90" fill="#C0A681"/>
+<polygon points="16,70 224,70 204,49 36,49" fill="#808080" stroke="#000" stroke-width="1.5"/>
+<polygon points="16,70 224,70 176,148 64,148" fill="#4d4d4d"/>
 <polygon points="22,72 218,72 173,145 67,145" fill="url(#strat)"/>
-<rect x="14" y="67" width="212" height="5" fill="#2e2e2e" stroke="#000" stroke-width="0.8"/>
+<rect x="14" y="67" width="212" height="5" fill="#4d4d4d" stroke="#000" stroke-width="0.8"/>
 <line x1="0" y1="70" x2="16" y2="70" stroke="#000" stroke-width="1.2"/>
 <line x1="224" y1="70" x2="240" y2="70" stroke="#000" stroke-width="1.2"/>
 <line x1="-6" y1="76" x2="0" y2="70" stroke="#5a4630" stroke-width="0.7"/>
@@ -16,8 +16,8 @@
 <line x1="226" y1="76" x2="232" y2="70" stroke="#5a4630" stroke-width="0.7"/>
 <line x1="232" y1="76" x2="238" y2="70" stroke="#5a4630" stroke-width="0.7"/>
 <line x1="238" y1="76" x2="244" y2="70" stroke="#5a4630" stroke-width="0.7"/>
-<line x1="80" y1="0" x2="80" y2="67" stroke="#1a32e8" stroke-width="2.5"/>
-<line x1="80" y1="72" x2="80" y2="140" stroke="#fff" stroke-width="2.5"/>
-<line x1="160" y1="0" x2="160" y2="67" stroke="#e8201a" stroke-width="2.5"/>
-<line x1="160" y1="72" x2="160" y2="82" stroke="#fff" stroke-width="2.5"/>
+<line x1="80" y1="0" x2="80" y2="67" stroke="#3b7ddd" stroke-width="3.53"/>
+<line x1="80" y1="72" x2="80" y2="140" stroke="#fff" stroke-width="3.53"/>
+<line x1="160" y1="0" x2="160" y2="67" stroke="#e0533d" stroke-width="3.53"/>
+<line x1="160" y1="72" x2="160" y2="82" stroke="#fff" stroke-width="3.53"/>
 </svg>

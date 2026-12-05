@@ -45,7 +45,7 @@ class ElectricalConnection(
         self.setCursor(_qtg.QCursor(_qtc.Qt.PointingHandCursor))
 
         self.label = _qtw.QGraphicsSimpleTextItem(name, self)
-        self.label.setBrush(_qtg.QBrush(_et.GREEN.darker(150)))
+        self.label.setBrush(_qtg.QBrush(_et.PURPLE))
         font = self.label.font()
         font.setPointSizeF(7)
         self.label.setFont(font)
@@ -53,7 +53,7 @@ class ElectricalConnection(
 
         # power shown by the flow visualizer (None: normal drawing)
         self.powerLabel = _qtw.QGraphicsSimpleTextItem(_NO_POWER_TEXT, self)
-        self.powerLabel.setBrush(_qtg.QBrush(_et.GREEN.darker(150)))
+        self.powerLabel.setBrush(_qtg.QBrush(_et.PURPLE))
         self.powerLabel.setFont(font)
         self.powerLabel.setVisible(False)
         self._power: float | None = None
@@ -169,7 +169,7 @@ class ElectricalConnection(
     ):  # pylint: disable=unused-argument
         painter.setRenderHint(_qtg.QPainter.Antialiasing)
         arrow = self._arrow
-        pen = _qtg.QPen(_et.GREEN, 3.0 if self.isSelected() else 1.8)
+        pen = _qtg.QPen(_et.PURPLE, 3.0 if self.isSelected() else 1.8)
         if self._power is not None:
             pen.setWidthF(self._powerWidth)
             if abs(self._power) < _NO_POWER_KW:
@@ -181,8 +181,8 @@ class ElectricalConnection(
         painter.setPen(pen)
         painter.setBrush(_qtc.Qt.NoBrush)
         painter.drawPath(self.path())
-        painter.setPen(_qtg.QPen(_et.GREEN, 1))
-        painter.setBrush(_qtg.QBrush(_et.GREEN))
+        painter.setPen(_qtg.QPen(_et.PURPLE, 1))
+        painter.setBrush(_qtg.QBrush(_et.PURPLE))
         painter.drawPolygon(arrow)
 
     # --- interaction ------------------------------------------------------------------
