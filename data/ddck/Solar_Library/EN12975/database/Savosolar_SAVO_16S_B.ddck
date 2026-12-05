@@ -1,0 +1,49 @@
+******************************
+**BEGIN Savosolar_SAVO_16S_B_Constants.ddck
+*******************************
+
+*****************************************
+** Contact person : Ignasi Gurruchaga
+** Creation date  : 03.12.2026
+** Last changes   : 03.12.2026, IG: values from the SPF factsheet
+*****************************************
+
+***************************************************************************
+** Description:
+** Savosolar SAVO 16S B flat-plate collector (2.591 x 6.158 m, on stand).
+** Source: SPF Solar Collector Factsheet C1883 (25.03.2022), performance and quality test EN 12975, Solar Keymark,
+** test date 02.2022 (no licence number on the factsheet).
+** All coefficients are referred to the GROSS area (15.96 m2).
+** Steady-state test: no wind (c3), sky (c4) or c6 coefficients, they are set to 0.
+** Solar field (NbModTot, NbModSr, flows) is not defined here: defaults in the collector Type ddck, values in the run config.
+***************************************************************************
+
+CONSTANTS #
+!Parameters
+AMod          = 15.96       ! 1: Collector Module Area [m^2], gross area (factsheet; aperture 14.81, absorber 14.79)
+NbTrsvAng     = 9           ! 6: Number of Transverse Angles [-] ([1,100])
+NbLgtdAng     = 9           ! 7: Number of Longitudinal Angles [-] ([1,100])
+LgwRadMode    = 2           ! 8: Long wave Radiation Mode [-] ([1,4])
+c0            = 0.828       ! 9:  eta0, gross [-] (factsheet; aperture 0.892, absorber 0.893)
+c1            = 3.63*3.6    ! 10: a1, gross [kJ/hr.m^2.K] (3.63 W/m2K, factsheet)
+c2            = 0.0030*3.6  ! 11: a2, gross [kJ/hr.m^2.K^2] (0.0030 W/m2K2, factsheet)
+c3            = 0           ! 12: wind dependence [kJ/m^3.K] (not given, steady-state test)
+c4            = 0           ! 13: sky temperature dependence [-] (not given)
+c5            = 10.81       ! 14: effective heat capacity [kJ/m^2.K]: (73.0 kJ/K dry + 26.1 l x 1.03 kg/l x 3.7 kJ/kgK glycol) / 15.96 m2
+c6            = 0           ! 15: wind dependence of eta0 [s/m] (not given)
+Kd            = 0.91        ! 16: diffuse IAM [-], hemispherical integral of the mean of the IAMT and IAML curves (0.906)
+InitArrayTemp = 20          ! 17: Initial Array Temperature [C] ([-Inf,+Inf])
+NbNodes       = 50          ! 18: Number of Nodes per Collector [-] ([1,1000])
+
+! Bi-axial incidence angle modifier (IAM) data file for this collector:
+! IAMT x IAML read from the factsheet curves at 10 deg steps, +-0.02 reading accuracy
+! IAMT 1.00 1.00 0.99 0.98 0.96 0.90 0.79 0.50 0 (K1 = 0.96 at 50 deg)
+! IAML 1.00 1.00 0.99 0.98 0.95 0.88 0.76 0.48 0 (K2 = 0.95 at 50 deg)
+CONSTANTS 1
+unitReadIAM = 26
+ASSIGN PATH$\Solar_Library\EN12975\database\Savosolar_SAVO_16S_B_IAM.txt unitReadIAM
+
+
+*******************************
+**END Savosolar_SAVO_16S_B_Constants.ddck
+*******************************

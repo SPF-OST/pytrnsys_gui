@@ -9,6 +9,9 @@
 **                  19.11.2026, IG: tracking surfaces (second Type 16 unit), per-surface switch TrackSurfUser_k,
 **                  actual slope and azimuth of the user surfaces (slopeActSurfUser_k, aziActSurfUser_k)
 **                  19.11.2026, IG: azimuth convention in the southern hemisphere documented (no change of the model)
+**                  03.12.2026, IG: ground temperature at depthGround (Type 77, Kusuda), output Tground, for buried pipes
+**                  03.12.2026, IG: Tamb and pAmb not interpolated: the average-preserving interpolation of Type 9 was
+**                  unstable (Bad Rappenau 2025-26: step values -40...+61 degC for hourly means -8...+39 degC)
 *****************************************
 
 ***************************************************************************
@@ -118,14 +121,14 @@ PARAMETERS 50
 11                 ! 3: number of values
 1                  ! 4: time interval of the data [h]
 -1 1 0 1           ! hour: no interpolation, instantaneous
-1 1 0 0            ! Tamb: interpolated average
+-1 1 0 0           ! Tamb: not interpolated (interpolating averages oscillates: +-40 K within the hour)
 -1 1 0 0           ! RH: not interpolated (interpolating averages can overshoot)
 -1 3.6 0 0         ! GHI: W/m2 -> kJ/hm2, not interpolated (Type 16 processes the interval)
 -1 3.6 0 0         ! DHI
 -1 3.6 0 0         ! DNI
 -1 1 0 0           ! vWind: not interpolated (interpolating averages can give negative speeds)
 -1 1 0 0           ! dirWind
-1 1 0 0            ! pAmb [Pa]
+-1 1 0 0           ! pAmb [Pa], not interpolated
 -1 3.6 0 0         ! GPOAmeas: W/m2 -> kJ/hm2 (-9999 = not available)
 -1 1 0 0           ! flag
 myUnitWeatherData  ! logical unit
@@ -332,6 +335,32 @@ tAmbDewPoint = [33,8]     ! dew point temp. [degC]
 RHamb_100 = [33,6]        ! Relative humidity [0..100]
 tAmb = Tamb_Met           ! Psychrometrics: dry bulb temperature
 RHamb_1 = RHamb_100/100
+
+** Ground temperature (Type 77, Kusuda & Achenbach 1965: annual sine of the surface temperature damped and delayed
+** with the depth). Surface temperature = air temperature: mean TambAvg, amplitude dTambAmpl, minimum at tTambShift
+** (site ddck, hours -> days). Soil: moist sandy / loamy soil (VDI 4640 order of magnitude), change with
+** deck weatherkSoil / weatherrhoSoil / weathercpSoil / weatherdepthGround. Output Tground (degC), used e.g. as the
+** ambient temperature of buried pipes ($weatherTground).
+CONSTANTS #
+depthGround = 1.0        ! m, depth of the ground temperature (buried pipes: about 1 m)
+kSoil = 1.5*3.6          ! kJ/h.m.K (1.5 W/m.K)
+rhoSoil = 1800           ! kg/m3
+cpSoil = 1.0             ! kJ/kg.K
+dayTambMin = tTambShift/24   ! d, day of the minimum surface temperature
+
+UNIT 28 TYPE 77     ! Simple ground temperature model
+PARAMETERS 8
+1                ! 1: number of depths
+TambAvg          ! 2: mean surface temperature, degC
+dTambAmpl        ! 3: amplitude of the surface temperature, K
+dayTambMin       ! 4: day of the minimum surface temperature, d
+kSoil            ! 5: thermal conductivity of the soil, kJ/h.m.K
+rhoSoil          ! 6: density of the soil, kg/m3
+cpSoil           ! 7: specific heat of the soil, kJ/kg.K
+depthGround      ! 8: depth, m
+
+EQUATIONS 1
+Tground = [28,1]   ! ground temperature at depthGround, degC
 
 UNIT 29 TYPE 69     ! Sky temperature
 PARAMETERS 2

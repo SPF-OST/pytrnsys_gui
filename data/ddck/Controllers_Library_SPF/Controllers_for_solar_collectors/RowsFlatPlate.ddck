@@ -1,6 +1,7 @@
 *******************************
 ** BEGIN Type30a.ddck
 *******************************
+** Last changes   : 03.12.2026, IG: option SkyDiffAniso (anisotropic sky diffuse on the shaded rows), totals as sums
 
 ************************************************************************************************************************
 ** Description: 
@@ -41,6 +42,12 @@ NRow = 10
 
 CONSTANTS 1
 RowsOn = 1       ! 1: row shading on, 0: off, outputs = masked radiation (overwritten by "deck ShadingRowsOn" in the config)
+CONSTANTS 1
+SkyDiffAniso = 0 ! sky diffuse of the shaded rows: 0 = Type 30 (horizontal diffuse x view factor of the rows, isotropic
+                 ! sky), 1 = anisotropic sky diffuse of the plane (Perez, Type 16 / measured plane irradiance) x the view
+                 ! factor ratio of the rows (Type 30 sky diffuse / isotropic unshaded sky diffuse). With 0 the shading
+                 ! also contains the difference Perez - isotropic (e.g. Bad Rappenau: sky diffuse -11...-19 % instead of
+                 ! the geometric -4 %), with 1 only the rows. Beam and ground reflected radiation: Type 30 in both cases.
 
 ***********************************
 ** Begin TYPE
@@ -77,11 +84,13 @@ $weathergroundRef      ! 8: Ground reflectance [-] ([0.0,1.0])
 0.2 ! 8: Ground reflectance  initial value
 
 EQUATIONS #
-$ITShaded_surfUser_1 = RowsOn*[1, 1] + NOT(RowsOn)*$ITMasked_surfUser_1   ! Total shaded radiation [kJ/hr.m^2] ([-Inf,+Inf])
+fSkyRows = GT($IDMasked_H, 1)*MIN(1, [1, 4]/MAX($IDMasked_H*(1+COS(Slope))/2, 0.001)) + LE($IDMasked_H, 1)  ! sky view ratio of the rows [-]
+IDSRows = NOT(SkyDiffAniso)*[1, 4] + SkyDiffAniso*fSkyRows*$IDSMasked_surfUser_1   ! sky diffuse on the shaded rows [kJ/hr.m^2]
 $IBShaded_surfUser_1 = RowsOn*[1, 2] + NOT(RowsOn)*$IBMasked_surfUser_1   ! Shaded beam radiation [kJ/hr.m^2] ([-Inf,+Inf])
-$IDShaded_surfUser_1 = RowsOn*[1, 3] + NOT(RowsOn)*$IDMasked_surfUser_1   ! Shaded diffuse radiation [kJ/hr.m^2] ([-Inf,+Inf])
-$IDSShaded_surfUser_1 = RowsOn*[1, 4] + NOT(RowsOn)*$IDSMasked_surfUser_1  ! Shaded diffuse radiation: sky portion [kJ/hr.m^2] ([-Inf,+Inf])
+$IDSShaded_surfUser_1 = RowsOn*IDSRows + NOT(RowsOn)*$IDSMasked_surfUser_1  ! Shaded diffuse radiation: sky portion [kJ/hr.m^2] ([-Inf,+Inf])
 $IDGShaded_surfUser_1 = RowsOn*MAX([1, 5], 0) + NOT(RowsOn)*$IDGMasked_surfUser_1  ! Shaded diffuse radiation: ground reflected portion [kJ/hr.m^2] ([-Inf,+Inf])
+$IDShaded_surfUser_1 = $IDSShaded_surfUser_1 + $IDGShaded_surfUser_1   ! Shaded diffuse radiation [kJ/hr.m^2] (= Type 30 output 3 with SkyDiffAniso 0)
+$ITShaded_surfUser_1 = $IBShaded_surfUser_1 + $IDShaded_surfUser_1     ! Total shaded radiation [kJ/hr.m^2] (= Type 30 output 1 with SkyDiffAniso 0)
 
 
 

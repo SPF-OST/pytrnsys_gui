@@ -10,6 +10,8 @@
 **                  19.11.2026, IG: sky emissivity limited to 0..1; C_tilt and AziAg as equations (tracked aperture
 **                  of weather_data_base_type9: deck CollC_tilt weatherslopeActSurfUser_1, deck CollAziAg
 **                  weatheraziActSurfUser_1)
+**                  04.12.2026, IG: solar gain c0*Kd*G in the night cooling model (night cooling that goes on after
+**                  sunrise, NightCooling.ddck GNightCoolEnd); zero at night, so no change for night-only operation
 *****************************************
 
 ************************************************************************************************************************
@@ -222,12 +224,14 @@ c2Night        = NightConvOn*c2                         ! [kJ/hr.m^2.K^2]
 ELw_kJhm2      = E_Longwave_W_m2*3.6                    ! [kJ/hr.m^2]
 mCpNight       = MfrIn*Cp                               ! [kJ/hr.K]
 BNight         = 2*mCpNight + ACollAp*aLinNight
-CNight         = 2*mCpNight*dTInAmbNight + ACollAp*ELw_kJhm2
+ESolNight_kJhm2 = c0*Kd*IT_Coll_kJhm2                   ! [kJ/hr.m^2] solar gain (diffuse IAM) when night cooling goes on after sunrise
+CNight         = 2*mCpNight*dTInAmbNight + ACollAp*(ELw_kJhm2 + ESolNight_kJhm2)
 DNight         = MAX(BNight**2 + 4*ACollAp*c2Night*CNight, 0)
 dTmAmbNight    = GT(BNight,0)*2*CNight/(BNight + DNight**0.5 + 1e-30)   ! BNight = 0 only without flow and without c1-c3 losses: Tm undefined, set to Tamb
 TmNight        = tAmb + dTmAmbNight
 PNightConv_kW  = -ACollAp*(aLinNight*dTmAmbNight + c2Night*dTmAmbNight**2)/3600   ! losses driven by Tm-Tamb (c1, c2, c3: radiation + conduction + convection)
-PNight_kW      = PNightConv_kW + E_Longwave_kW                                ! total night cooling power
+PNightSol_kW   = ACollAp*ESolNight_kJhm2/3600                                 ! solar gain during night cooling (0 at night)
+PNight_kW      = PNightConv_kW + E_Longwave_kW + PNightSol_kW                 ! total night cooling power
 
 ! kW -> kJ/h handled above (MfrIn in kg/h, Cp in kJ/kg.K); no temperature change without flow
 TOutNight = TIn + GT(MfrIn,0)*2*(dTmAmbNight - dTInAmbNight)
