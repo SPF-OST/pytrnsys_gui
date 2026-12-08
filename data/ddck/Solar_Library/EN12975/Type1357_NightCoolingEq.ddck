@@ -12,6 +12,11 @@
 **                  weatheraziActSurfUser_1)
 **                  04.12.2026, IG: solar gain c0*Kd*G in the night cooling model (night cooling that goes on after
 **                  sunrise, NightCooling.ddck GNightCoolEnd); zero at night, so no change for night-only operation
+**                  06.12.2026, IG: night loss model M2-N as an option (NightModel 1: a1 and the sky coefficient a4 from
+**                  the cover network of the certificate at the wind of the collector); anti-freeze circulation through
+**                  the night model as an option (NightAntiFreezeOn). Defaults keep the previous model (NightModel 0)
+**                  06.12.2026, IG: M2-N with latent heat on the cover (NightQLatCoverIn) and a frost layer on the cover
+**                  (NightFrostMIn), both inputs from a frost model, default 0 (no change)
 *****************************************
 
 ************************************************************************************************************************
@@ -19,7 +24,10 @@
 ** Solar Collector Tested to the EN12975 Standard with Bi-Axial IAMS.
 ** Variant of Type1357.ddck: during night cooling ($SolarControlNightCooling = 1) Type1357 gets no flow and the
 ** outlet temperature is computed with the analytical EN12975 loss equation (see "Night cooling model"), which
-** additionally includes the longwave sky term with c4_night. Type1357.ddck does night cooling with the Type itself.
+** additionally includes the longwave sky term. Type1357.ddck does night cooling with the Type itself.
+** Two night loss models (NightModel, see "Night cooling model" for the physics): 0 = certificate a1 + c3*u with a
+** fixed sky coefficient c4_night (default), 1 = M2-N of the report "Night cooling of solar thermal collectors"
+** (I. Gurruchaga, 05.11.2026, section 4.4, Eqs. 41-43).
 ** Needs a collector database ddck (Solar_Library/EN12975/database/...) included with the same "as <Name>": it holds
 ** only the collector data (AMod, c0..c6, Kd, IAM file). The solar field (NbModTot, NbModSr, flows) is defined in
 ** this ddck with neutral defaults and must be set per project with "deck <Name>NbModTot ..." in the run config.
@@ -80,7 +88,10 @@ tAmbDewPoint   = $weathertAmbDewPoint
 tSky           = $weatherTsky
 tAmb           = $weatherTamb
 TSetColl       = $TSetColl			! Outlet temperature setpoint, C
-SolarControlNightCooling = $SolarControlNightCooling	! 1: night cooling active, 0: normal operation
+NightCoolingIn = $SolarControlNightCooling		! 1: night cooling active, 0: normal operation
+AntiFreezeIn   = 0						! anti-freeze circulation signal of the project (e.g. "deck CollAntiFreezeIn AntiFreeze"), used with NightAntiFreezeOn 1
+NightQLatCoverIn = 0						! W/m2, latent heat released on the cover (deposition / condensation - melting) from a frost model, NightModel 1
+NightFrostMIn  = 0						! kg/m2, frost on the cover from a frost model, NightModel 1
 
 ***********************************
 ** CONSTANTS
@@ -193,45 +204,116 @@ Eff            = P_kW_calc/(IT_kW+1e-30)   ! Collector efficiency: radiation / t
 ***********************************
 ** Night cooling model
 ***********************************
+** Physics. At night the collector field is a heat exchanger between the fluid and the surroundings. With the mean
+** fluid temperature Tm = (TIn + TOut)/2 and dTm = Tm - Tamb, the steady state of each time step is
+**   MfrIn*Cp*(TOut - TIn) = ACollAp*( -aLin*dTm - c2*dTm**2 + c4N*(EL - Sigma*Tamb**4) + c0*Kd*G )
+**   - aLin*dTm + c2*dTm**2: heat from the absorber through the air gap and the glass cover to the outdoor air, plus the
+**     back and edge losses (convection + long-wave exchange inside the collector, convection outside);
+**   - c4N*(EL - Sigma*Tamb**4): long-wave exchange of the cover with the sky. EL is the long-wave radiation reaching
+**     the collector plane (sky + ground), Sigma*Tamb**4 that of a black body at air temperature. At night the clear sky
+**     is 10-30 K colder than the air, so EL - Sigma*Tamb**4 < 0 (-40 ... -100 W/m2): the sky cools the cover below the
+**     air and the absorber loses more heat than a1*dTm alone;
+**   - c0*Kd*G: solar gain (diffuse IAM) when night cooling goes on after sunrise, 0 at night.
+** The capacitance term (c5) is neglected (steady state per time step).
+**
+** NightModel 0 (certificate): aLin = c1 + c3*u and c4N = c4_night = 0.1 (fixed). With certificates from a steady-state
+**   test (c3 = c4 = 0) aLin is the a1 of the test at the test wind (~3 m/s) for every wind, and the sky term is small.
+**
+** NightModel 1 (M2-N, report Eqs. 41-43): the glass cover is a node between two thermal resistances:
+**   absorber --Ucin-- cover --Uco-- outdoor air (and sky by radiation); back and edges: absorber --Ub-- air.
+**   Uco(u) = 4*NightEpsC*Sigma*T**3 + 2.8 + 3.0*u      outer conductance of the cover: linearised long-wave exchange
+**                                                       + wind convection (McAdams type), T ~ Tamb
+**   Ucin = 1/(1/(a1 - NightUb) - 1/Uco(NightUTest))    inner conductance absorber-cover (gap convection + radiation),
+**                                                       fixed by the certificate a1, measured at the test wind
+**   a1Night = NightUb + Ucin*Uco/(Ucin + Uco)            loss coefficient absorber-air at the actual wind
+**   a4Night = NightEpsC*Ucin/(Ucin + Uco)                share of the sky deficit that reaches the absorber: the cover
+**                                                       radiates to the sky and is warmed from the absorber (Ucin) and
+**                                                       the air (Uco); the absorber feels a fraction Ucin/(Ucin+Uco)
+**   uc = NightKu * station wind                          wind at the collector: interior rows of a large field are
+**                                                       sheltered (report Eq. 35, ku 0.3-0.4)
+** Latent heat and frost layer (NightModel 1, inputs from a frost model of the cover, default 0):
+**   - qLat = NightQLatCoverIn [W/m2]: heat released on the cover by deposition of frost (or condensation) minus the heat
+**     taken by melting. It is a heat source on the cover node like the sky term, so the absorber feels the share
+**     Ucin/(Ucin + Uco): loss of the absorber reduced by NightFf*Ucin/(Ucin+Uco)*qLat. Zero in night cooling (cover
+**     far above the dew point); it matters near the air temperature (frost protection), where the cover is
+**     below the frost point.
+**   - frost layer of mass M = NightFrostMIn [kg/m2] on the outside of the glass: conduction resistance
+**     M/(NightRhoFrost*NightKFrost) in series with the outer conductance Uco, and the long-wave emittance of the
+**     outer surface from the glass (NightEpsC) towards frost (NightEpsFrost) up to the mass NightMFrostEps.
+** Effects compared with model 0: at low wind (night, sheltered rows) Uco is small, so the convective loss a1Night falls
+** below the certificate a1 (SAVO 16S B: 3.63 -> ~3.2 W/m2K at uc 0.6 m/s), while the sky coefficient rises to
+** ~0.25 (model 0: 0.1); with wind both move back towards the certificate. The net loss per K is lower in calm, clear
+** nights and higher in windy nights than with a fixed a1. NightFf scales all losses (field factor of the report,
+** 1.0: none). c2 is kept from the certificate.
+** Solved for dTm: ACollAp*c2Night*dTm**2 + BNight*dTm - CNight = 0 (numerically stable root, also valid for c2 = 0),
+** then TOut = TIn + 2*(dTm - dTIn).
 
 CONSTANTS #
 Sigma = 5.67e-08 !3.6*5.67e-08
 EmSkyNight = 1
-c4_night = 0.1
+c4_night = 0.1     ! sky coefficient of NightModel 0
 
 CONSTANTS 1
 NightConvOn = 1    ! 1: losses driven by Tm-Tamb (c1, c2, c3) included. 0: longwave term only (overwritten by "deck CollNightConvOn" in the config)
 
+CONSTANTS #
+NightModel = 0          ! night loss model: 0 = certificate (c1 + c3*u, c4_night), 1 = M2-N (cover network, see above)
+NightKu    = 0.35       ! M2-N: wind at the collector / station wind [-] (report Eq. 35, interior rows of a large field)
+NightUb    = 0.45       ! M2-N: back and edge loss coefficient [W/m2K] (report: calibrated field, typical 0.4-0.6)
+NightEpsC  = 0.88       ! M2-N: long-wave emittance of the glass cover [-]
+NightTTest = 25         ! M2-N: cover temperature at the collector test [degC]
+NightUTest = 3          ! M2-N: wind of the collector test [m/s] (EN 12975 / ISO 9806: 3 +- 1 m/s)
+NightFf    = 1.0        ! M2-N: factor on all night losses [-] (report: field factor; 1.0 = none)
+NightAntiFreezeOn = 0   ! 1: anti-freeze circulation (AntiFreezeIn = 1) through the night model instead of the Type
+NightRhoFrost = 100     ! kg/m3, density of hoar frost on the cover (50-200)
+NightKFrost = 0.1       ! W/mK, thermal conductivity of hoar frost (0.05-0.2 at 100 kg/m3)
+NightEpsFrost = 0.98    ! -, long-wave emittance of frost / ice
+NightMFrostEps = 0.02   ! kg/m2, frost mass above which the outer surface radiates as frost (~0.2 mm)
+
 EQUATIONS #
+! night model active: night cooling, or anti-freeze circulation with NightAntiFreezeOn 1
+SolarControlNightCooling = GT(NightCoolingIn + NightAntiFreezeOn*AntiFreezeIn, 0)
 TAmb_K = tAmb+273.15
 TSky_K = tSky+273.15
 FSky = (1.+COS(C_tilt))/2
 FGnd = 1.-FSky
+EIncident_Longwave = FSky*EmSkyNight*Sigma*TSky_K**4 + FGnd*EmGnd*Sigma*TAmb_K**4   ! EL [W/m2]
+dELw_W_m2 = EIncident_Longwave-Sigma*TAmb_K**4                                       ! EL - Sigma*Tamb**4 [W/m2], < 0 at night
 
-EIncident_Longwave = FSky*EmSkyNight*Sigma*TSky_K**4 + FGnd*EmGnd*Sigma*TAmb_K**4
-E_Longwave_W_m2 = c4_night*(EIncident_Longwave-Sigma*TAmb_K**4)
+! M2-N cover network [W/m2K]
+a1CertNight = c1/3.6
+UcoTestNight = 4*NightEpsC*Sigma*(NightTTest+273.15)**3 + 2.8 + 3.0*NightUTest
+UcinNight = 1/(1/MAX(a1CertNight-NightUb,0.01) - 1/UcoTestNight)
+ucNight = NightKu*vWind
+epsCovNight = NightEpsC + (NightEpsFrost-NightEpsC)*MIN(MAX(NightFrostMIn,0)/NightMFrostEps,1)   ! outer surface: glass -> frost
+UcoNight = 1/(1/(4*epsCovNight*Sigma*TAmb_K**3 + 2.8 + 3.0*ucNight) + MAX(NightFrostMIn,0)/(NightRhoFrost*NightKFrost))   ! outer conductance incl. the frost layer
+fCovNight = UcinNight/(UcinNight+UcoNight)               ! share of a heat source on the cover that reaches the absorber
+a1Night = NightUb + UcinNight*UcoNight/(UcinNight+UcoNight)
+a4Night = epsCovNight*fCovNight
+
+! coefficients of the selected model
+M2NOn = EQL(NightModel,1)
+c4N = NOT(M2NOn)*c4_night + M2NOn*NightFf*a4Night                     ! sky coefficient [-]
+E_Longwave_W_m2 = c4N*dELw_W_m2
 E_Longwave_kW = E_Longwave_W_m2 * ACollAp/1000
-
-** Full EN12975 quasi-steady loss equation without irradiance (c5 capacitance term neglected), all in kJ/hr:
-**   MfrIn*Cp*(TOut-TIn) = ACollAp*(-(c1+c3*u)*dTm - c2*dTm**2 + c4_night*(EL-Sigma*Tamb**4))
-** with dTm = Tm-Tamb and Tm = (TIn+TOut)/2. Substituting TOut = TIn + 2*(dTm-dTIn) gives
-**   ACollAp*c2*dTm**2 + BNight*dTm - CNight = 0, solved in the numerically stable form (also valid for c2 = 0).
 
 EQUATIONS #
 dTInAmbNight   = TIn - tAmb
-aLinNight      = NightConvOn*(c1 + c3*vWind)           ! [kJ/hr.m^2.K]
-c2Night        = NightConvOn*c2                         ! [kJ/hr.m^2.K^2]
+aLinNight      = NightConvOn*(NOT(M2NOn)*(c1 + c3*vWind) + M2NOn*NightFf*a1Night*3.6)   ! [kJ/hr.m^2.K]
+c2Night        = NightConvOn*(NOT(M2NOn) + M2NOn*NightFf)*c2                            ! [kJ/hr.m^2.K^2]
 ELw_kJhm2      = E_Longwave_W_m2*3.6                    ! [kJ/hr.m^2]
+QLatNight_W_m2 = M2NOn*NightFf*fCovNight*NightQLatCoverIn  ! [W/m2] latent heat on the cover felt by the absorber (gain > 0)
 mCpNight       = MfrIn*Cp                               ! [kJ/hr.K]
 BNight         = 2*mCpNight + ACollAp*aLinNight
 ESolNight_kJhm2 = c0*Kd*IT_Coll_kJhm2                   ! [kJ/hr.m^2] solar gain (diffuse IAM) when night cooling goes on after sunrise
-CNight         = 2*mCpNight*dTInAmbNight + ACollAp*(ELw_kJhm2 + ESolNight_kJhm2)
+CNight         = 2*mCpNight*dTInAmbNight + ACollAp*(ELw_kJhm2 + ESolNight_kJhm2 + QLatNight_W_m2*3.6)
 DNight         = MAX(BNight**2 + 4*ACollAp*c2Night*CNight, 0)
 dTmAmbNight    = GT(BNight,0)*2*CNight/(BNight + DNight**0.5 + 1e-30)   ! BNight = 0 only without flow and without c1-c3 losses: Tm undefined, set to Tamb
 TmNight        = tAmb + dTmAmbNight
 PNightConv_kW  = -ACollAp*(aLinNight*dTmAmbNight + c2Night*dTmAmbNight**2)/3600   ! losses driven by Tm-Tamb (c1, c2, c3: radiation + conduction + convection)
 PNightSol_kW   = ACollAp*ESolNight_kJhm2/3600                                 ! solar gain during night cooling (0 at night)
-PNight_kW      = PNightConv_kW + E_Longwave_kW + PNightSol_kW                 ! total night cooling power
+PNightLat_kW   = ACollAp*QLatNight_W_m2/1000                                  ! latent heat on the cover (frost deposition - melting)
+PNight_kW      = PNightConv_kW + E_Longwave_kW + PNightSol_kW + PNightLat_kW  ! total night cooling power
 
 ! kW -> kJ/h handled above (MfrIn in kg/h, Cp in kJ/kg.K); no temperature change without flow
 TOutNight = TIn + GT(MfrIn,0)*2*(dTmAmbNight - dTInAmbNight)
@@ -271,8 +353,8 @@ unitHourlyColl   	! 1: Logical unit number, -
 !2             		! 6: Output number to avoid integration
 !2             		! 7: Output number to avoid integration
 INPUTS #
-Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act
-Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW
 
 ***********************************
 ** Online Plotter
