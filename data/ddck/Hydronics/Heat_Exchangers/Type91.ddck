@@ -1,0 +1,149 @@
+*******************************
+**BEGIN Type91.ddck
+*******************************
+    
+*****************************************
+** Contact person : Mikel Arenas
+** Creation date  : 01.12.2019   
+** Last changes   : 18.05.2022
+*****************************************
+
+***********************************
+** HX with constant efficiency used for cooling loop
+** Side1 corresponds to building, Side2 to Ice Storage loop.
+***********************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS 4
+TSide1In = @temp(Side1In, TPiHXCoolBriIn)
+MfrSide1In = ABS(@mfr(Side1In, MfrPiHXCoolBriIn))
+TSide2In = @temp(Side2In, TPiHXCoolWatIn)
+MfrSide2In = ABS(@mfr(Side2In, MfrPiHxCoolWatIn))
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS 2
+@temp(Side1Out, TSide1Out) = TSide1Out		!Side1 outlet temperature	C
+@temp(Side2Out, TSide2Out) = TSide2Out		!Side2 outlet temperature	C
+
+******************************************************************************************
+** outputs to energy balance in kWh and ABSOLUTE value
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+
+***********************************
+** Dependencies with other ddck
+***********************************
+CONSTANTS 1
+Eff = 0.95
+
+UNIT 500 TYPE 91		! Heat Exchanger with Constant Effectiveness
+PARAMETERS 3
+Eff		            ! 1: HX Efficiency [-]
+@cp(Side1In)		! 2: Specific heat of Side1 side fluid [kJ/kgK]
+@cp(Side2In)     	! 3: Specific heat of Side2 side fluid [kJ/kgK]
+INPUTS 4
+TSide1In		! Side1 side inlet temperature	C
+MfrSide1In		! Side1 side flow rate	kg/hr
+TSide2In			! Side2 side inlet temperature	C
+MfrSide2In		! Side2 side flow rate	kg/hr
+TSide1In MfrSide1In TSide2In MfrSide2In
+
+EQUATIONS 4
+TSide1Out = [500,1]
+MfrSide1 = [500,2]		! Side1 side flow rate	kg/hr
+TSide2Out = [500,3]
+MfrSide2 = [500,4]		! Side2 side flow rate	kg/hr
+HTR = [500,5]		! Heat transfer rate	kJ/hr
+OHTC = [500,6]		! Overall heat transfer coefficient	kJ/hr.K
+
+!UNIT 501 TYPE 65		! Online Plotter HX
+!PARAMETERS 12
+!2					! 1: Nb. of left-axis variables
+!4					! 2: Nb. of right-axis variables
+!0					! 3: Left axis minimum
+!6000				! 4: Left axis maximum
+!0					! 5: Right axis minimum
+!60					! 6: Right axis maximum
+!nPlotsPerSim		! 7: Number of plots per simulation
+!12					! 8: X-axis gridpoints
+!1					! 9: Shut off Online w/o removing
+!-1					! 10: Logical unit for output file
+!0					! 11: Output file units
+!0					! 12: Output file delimiter
+!INPUTS 6
+!MfrSide1In	MfrSide2In TSide1In TSide2In TSide1Out CoolingOn
+!MfrSide1In	MfrSide2In TSide1In TSide2In TSide1Out CoolingOn
+!LABELS  3
+!MassFlows
+!Temperatures
+!HX
+!
+
+***********************************
+** Calculations
+***********************************
+EQUATIONS #
+checkM = NEWARN(AND(GE(MfrSide1,0),GE(MfrSide2,0)), 1, 2)
+on = GT(MfrSide1,0)*GT(MfrSide2,0)*GT(TSide1In,TSide2Out)*GT(TSide1Out,TSide2In)
+
+ignoreValue = 999999
+
+TDeltaA = on*(TSide1In-TSide2Out) + NOT(on)*ignoreValue
+TDeltaB = on*(TSide1Out-TSide2In) + NOT(on)*ignoreValue
+EqTDelta = LT(ABS(TDeltaA-TDeltaB), 1e-3)
+
+LogTDeltaDelta = NOT(EqTDelta)*(LN(TDeltaA) - LN(TDeltaB)) + EqTDelta*ignoreValue
+
+LMTD = on*(TDeltaA-TDeltaB)/LogTDeltaDelta
+
+EQUATIONS 3
+QSide1_kW = ABS(MfrSide1*(TSide1In-@temp(Side1Out, TSide1Out))*@cp(Side1In)/3600)
+QSide2_kW = ABS(MfrSide2*(@temp(Side2Out, TSide2Out)-TSide2In)*@cp(Side2In)/3600)
+Q_dev_kW = ABS(QSide1_kW - QSide2_kW)
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitPrintMo = 31
+
+ASSIGN temp\HX_MO.Prt unitPrintMo
+
+UNIT 32 TYPE 46
+PARAMETERS 6
+unitPrintMo		! 1: Logical unit number, -
+-1           		! 2: Logical unit for monthly summaries, -
+1            		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1           		! 4: Printing & integrating interval, h. -1 for monthly integration
+1            		! 5: Number of inputs to avoid integration, -
+1            		! 6: Output number to avoid integration
+INPUTS 4
+$Time  QSide1_kW  QSide2_kW  Q_dev_kW
+**
+$Time  QSide1_kW  QSide2_kW  Q_dev_kW
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitPrintHo = 33
+
+ASSIGN temp\HX_HO.prt unitPrintHo
+UNIT 34 TYPE 46		! Printegrator Monthly Values for System
+PARAMETERS 5
+unitPrintHo      ! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+0             		! 5: Number of inputs to avoid integration, -
+INPUTS 3
+QSide1_kW QSide2_kW Q_dev_kW
+QSide1_kW QSide2_kW Q_dev_kW
+
+*******************************
+**END Type91.ddck
+*******************************
