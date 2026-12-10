@@ -1,17 +1,21 @@
 *******************************
-** BEGIN Type5b.ddck
+** BEGIN Type5.ddck
 *******************************
 
 ************************************************************************************************************************
-** Description: 
-** Heat Exchanger: Counter Flow
+** Description:
+** Heat Exchanger: Type 5 family (parallel flow, counter flow, cross flow and shell and tube)
 ************************************************************************************************************************
 
 ************************************************************************************************************************
-** Details: 
-** A zero capacitance sensible heat exchanger is modeled in various configurations. In this instance, a counter flow
-** heat exchanger is modeled. Given the hot and cold side inlet temperatures and flow rates, the effectiveness is
-** calculated for a given fixed value of the overall heat transfer coefficient.
+** Details:
+** A zero capacitance sensible heat exchanger is modeled in various configurations.
+** UA is given as an input.
+** The configuration is selected with the constant Mode (TRNSYS Type5a ... Type5g):
+**   1 Parallel flow (5a), 2 Counter flow (5b), 3 Cross flow cold side mixed (5c), 4 Cross flow hot side mixed (5d),
+**   5 Cross flow both unmixed (5e), 6 Cross flow both mixed (5f), 7 Shell and tube (5g, uses nShellPasses)
+** Given the hot and cold side inlet temperatures and flow rates, the effectiveness is calculated for a given fixed
+** value of the overall heat transfer coefficient. Side1 is assumed to be the hot side for the LMTD calculation.
 ************************************************************************************************************************
 
 ***********************************
@@ -53,20 +57,21 @@ QNom = 1000 ! [kW]
 ** Begin CONSTANTS
 ***********************************
 EQUATIONS #
-Mode = 2.0
+Mode = 2.0 !1 Parallel flow, 2 Counter flow mode, 3 Cold side mixed, 4 Hot side mixed, 5 Both unmixed, 6 Both mixed, 7 Shell and tube
 LMTDNom = 5 ! [K]
 UA_kW_K = QNom / LMTDNom ! [kW/K]
 UA = UA_kW_K*3600 ! [kJ/hr.K]
+nShellPasses = 1 ! Number of shell passes [-]. Only used when Mode = 7.0 (shell and tube)
 
 ***********************************
 ** Begin TYPE
 ***********************************
 UNIT 1 TYPE 5
 PARAMETERS 4
-Mode    ! 1: 1 Parallel flow, 2 Counter flow mode, 3 Cold side mixed, 4 Hot side mixed, 5 Both unmixed, 6 Both mixed  [-] ([2,2]).
+Mode    ! 1: 1 Parallel flow, 2 Counter flow mode, 3 Cold side mixed, 4 Hot side mixed, 5 Both unmixed, 6 Both mixed, 7 Shell and tube  [-] ([1,7]).
 CpSide1 ! 2: Specific heat of source side fluid [kJ/kg.K] ([0,+Inf])
 CpSide2 ! 3: Specific heat of load side fluid [kJ/kg.K] ([0,+Inf])
-UA      ! 4: Not used [-] ([0,+Inf])
+nShellPasses      ! 4: Number of shell passes. Only used when Mode = 7.0 (shell and tube) [-] ([1,+Inf])
 
 INPUTS 5
 TSide1In ! 1: Source side inlet temperature [C] ([-Inf,+Inf])
@@ -96,12 +101,19 @@ Eff         = [1, 6] ! Effectiveness [-] ([-Inf,+Inf])
 ***********************************
 EQUATIONS #
 checkM = NEWARN(AND(GE(MSide1,0),GE(MSide2,0)), 1, 2)
-on = GT(MSide1,0)*GT(MSide2,0)*GT(TSide1In,TSide2Out)*GT(TSide1Out,TSide2In)
+
+** LMTD: parallel flow (Mode = 1) uses the parallel flow temperature differences. All other modes use the
+** counter flow LMTD, which is the usual reference for cross flow and shell and tube.
+isParallel = EQL(Mode,1)
+TDeltaARaw = isParallel*(TSide1In-TSide2In) + NOT(isParallel)*(TSide1In-TSide2Out)
+TDeltaBRaw = isParallel*(TSide1Out-TSide2Out) + NOT(isParallel)*(TSide1Out-TSide2In)
+
+on = GT(MSide1,0)*GT(MSide2,0)*GT(TDeltaARaw,0)*GT(TDeltaBRaw,0)
 
 ignoreValue = 999999
 
-TDeltaA = on*(TSide1In-TSide2Out) + NOT(on)*ignoreValue
-TDeltaB = on*(TSide1Out-TSide2In) + NOT(on)*ignoreValue
+TDeltaA = on*TDeltaARaw + NOT(on)*ignoreValue
+TDeltaB = on*TDeltaBRaw + NOT(on)*ignoreValue
 EqTDelta = LT(ABS(TDeltaA-TDeltaB), 1e-3)
 
 LogTDeltaDelta = NOT(EqTDelta)*(LN(TDeltaA) - LN(TDeltaB)) + EqTDelta*ignoreValue
