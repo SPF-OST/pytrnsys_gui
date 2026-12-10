@@ -1,0 +1,183 @@
+*******************************
+**BEGIN type600.ddck
+*******************************
+
+*****************************************
+** Contact person : Mikel Arenas
+** Creation date  : 10.12.2026
+** Last changes   : 10.12.2026
+*****************************************
+
+***************************************************************************
+** Description: 2-pipe fan coil, mass flow based (TESS Type 600). Heats or cools the room air with the liquid of the
+** hydraulic loop. The fan runs at fanControl times the nominal air flow (0 off, 1 full speed).
+** Coil model with a bypass fraction: (1 - FracBypass) of the air leaves the coil saturated at the average liquid temperature.
+** Fan power: PFan = PFanNom*(a0 + a1*g + a2*g^2 + a3*g^3), g = fanControl (default: cubic law).
+** fanControl and the room air (TAirIn, RHAirIn) come from other ddcks: set them in the config,
+** e.g. "deck FcfanControl CtrlFanCoil" and "deck FcTAirIn BuiTRoom" (Fc = name given with "as" in the config).
+** Parameter / input / output order as in the TRNSYS 18 proforma "HVAC Library (TESS)\2-Pipe Fan Coil\Mass Flow Based".
+***************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+TIn = @temp(In)					! Fluid inlet temperature, deg C
+MfrIn = ABS(@mfr(In))				! Fluid mass flow rate, kg/h
+Cp = @cp(In)					! Fluid specific heat, kJ/kgK
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(Out) = TOut				! Fluid outlet temperature, deg C
+
+******************************************************************************************
+** outputs to energy balance in kWh
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+EQUATIONS #
+@energy(out, heat, :, Heat) = QHeat_kW		! Heat delivered to the air (heating mode), kW
+@energy(in, heat, :, Cool) = QCool_kW		! Heat removed from the air (cooling mode, incl. latent), kW
+@energy(in, el, :, Fan) = PFan_kW		! Fan electricity, kW
+@energy(out, heat, :, Loss) = QLossEnv_kW	! Fan heat loss to the environment, kW
+
+***********************************
+** Dependencies with other ddck
+***********************************
+EQUATIONS #
+TAirIn = 24					! Return (room) air temperature, deg C
+RHAirIn = 50					! Return air relative humidity (only used with HumMode = 2), %
+fanControl = 1					! Fan control: 0 off, 0..1 fraction of the nominal air flow, -
+
+***********************************
+** Constants
+***********************************
+CONSTANTS #
+HumMode = 2					! Humidity mode: 1 humidity ratio inputs, 2 relative humidity inputs
+MfrAirNom = 800					! Nominal (dry) air flow rate, kg/h
+PFanNom = 671.1				! Nominal fan power, kJ/h
+EffMotor = 0					! Motor efficiency (0: all fan power becomes motor heat loss), -
+FracLossMotor = 0				! Fraction of the motor heat loss going to the air stream (0: motor outside the air stream), -
+a0 = 0						! Fan power coefficient a0, -
+a1 = 0						! Fan power coefficient a1, -
+a2 = 0						! Fan power coefficient a2, -
+a3 = 1						! Fan power coefficient a3, -
+HrAirIn = 0.008					! Return air humidity ratio (only used with HumMode = 1), -
+PrAirIn = 1					! Return air pressure, atm
+dPrFan = 0					! Fan pressure rise, atm
+dPrCoil = 0					! Coil pressure drop, atm
+TFreshAir = 20					! Fresh air temperature, deg C
+HrFreshAir = 0.008				! Fresh air humidity ratio, -
+RHFreshAir = 50					! Fresh air relative humidity, %
+Damper = 0					! Damper position (0: only return air, 1: only fresh air), -
+FracBypass = 0.1				! Coil bypass fraction, -
+
+***********************************
+** Begin TYPE
+***********************************
+UNIT 92 TYPE 600
+PARAMETERS 11
+Cp				! 1 Fluid specific heat
+HumMode				! 2 Humidity mode
+MfrAirNom			! 3 Nominal air flow rate
+PFanNom			! 4 Nominal fan power
+EffMotor			! 5 Motor efficiency
+FracLossMotor			! 6 Motor heat loss fraction
+4				! 7 Number of power coefficients
+a0				! 8 Power coefficient a0
+a1				! 9 Power coefficient a1
+a2				! 10 Power coefficient a2
+a3				! 11 Power coefficient a3
+INPUTS 14
+TIn				! 1 Inlet fluid temperature
+MfrIn				! 2 Inlet fluid flow rate
+TAirIn				! 3 Return air temperature
+HrAirIn				! 4 Return air humidity ratio
+RHAirIn				! 5 Return air relative humidity
+PrAirIn				! 6 Return air pressure
+fanControl			! 7 Fan control signal
+dPrFan				! 8 Fan pressure rise
+dPrCoil				! 9 Coil pressure drop
+TFreshAir			! 10 Fresh air temperature
+HrFreshAir			! 11 Fresh air humidity ratio
+RHFreshAir			! 12 Fresh air relative humidity
+Damper				! 13 Damper position
+FracBypass			! 14 Coil bypass fraction
+*** INITIAL INPUT VALUES
+20 0 24 0.008 50 1 1 0 0 20 0.008 50 0 0.1
+
+***********************************
+** OUTPUTS of type 600
+***********************************
+EQUATIONS #
+TOut = [92,1]					! Fluid outlet temperature, deg C
+MfrOut = [92,2]					! Outlet fluid flow rate, kg/h
+TAirOut = [92,3]				! Outlet air temperature, deg C
+HrAirOut = [92,4]				! Outlet air humidity ratio, -
+RHAirOut = [92,5]				! Outlet air relative humidity, %
+MfrAirOut = [92,6]				! Outlet air flow rate, kg/h
+PrAirOut = [92,7]				! Outlet air pressure, atm
+PFan = [92,8]					! Fan power, kJ/h
+QLossAir = [92,9]				! Fan heat loss to the air, kJ/h
+QLossEnv = [92,10]				! Fan heat loss to the environment, kJ/h
+Q = [92,11]					! Total heat transfer from the air (positive cooling, negative heating), kJ/h
+QHeat = [92,12]					! Heat transfer to the air in heating mode, kJ/h
+QCool = [92,13]					! Heat transfer from the air in cooling mode (positive), kJ/h
+TCond = [92,14]					! Condensate temperature, deg C
+MfrCond = [92,15]				! Condensate flow rate, kg/h
+
+EQUATIONS #
+Q_kW = Q/3600					! Total heat transfer from the air, kW
+QHeat_kW = QHeat/3600				! Heating delivered to the air, kW
+QCool_kW = QCool/3600				! Cooling delivered to the air (incl. latent), kW
+QLat_kW = MfrCond*2257/3600			! Latent heat of the condensate, kW
+QFluid_kW = MfrIn/3600*Cp*(TIn - TOut)		! Heat released by the fluid (negative in cooling mode), kW
+PFan_kW = PFan/3600				! Fan power, kW
+QLossAir_kW = QLossAir/3600			! Fan heat loss to the air, kW
+QLossEnv_kW = QLossEnv/3600			! Fan heat loss to the environment, kW
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitMoPrintFc = 31
+
+ASSIGN    temp\FANCOIL_MO.Prt    unitMoPrintFc
+
+UNIT 32 TYPE 46		! Printegrator Monthly Values for System
+PARAMETERS #
+unitMoPrintFc		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+1             		! 5: Number of inputs to avoid integration, -
+1             		! 6: Output number to avoid integration
+INPUTS #
+$Time QHeat_kW QCool_kW QLat_kW QFluid_kW PFan_kW QLossEnv_kW
+**
+$Time QHeat_kW QCool_kW QLat_kW QFluid_kW PFan_kW QLossEnv_kW
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitHoPrintFc = 33
+
+ASSIGN    temp\FANCOIL_HR.Prt    unitHoPrintFc
+
+UNIT 34 TYPE 46		! Printegrator Hourly Values for System
+PARAMETERS #
+unitHoPrintFc		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+0             		! 5: Number of inputs to avoid integration, -
+INPUTS #
+TIn TOut MfrIn TAirIn TAirOut MfrAirOut fanControl QHeat_kW QCool_kW QLat_kW QFluid_kW PFan_kW
+**
+TIn TOut MfrIn TAirIn TAirOut MfrAirOut fanControl QHeat_kW QCool_kW QLat_kW QFluid_kW PFan_kW
+
+*******************************
+**END type600.ddck
+*******************************

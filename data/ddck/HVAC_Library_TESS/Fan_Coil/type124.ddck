@@ -1,0 +1,168 @@
+*******************************
+**BEGIN type124.ddck
+*******************************
+
+*****************************************
+** Contact person : Mikel Arenas
+** Creation date  : 10.12.2026
+** Last changes   : 10.12.2026
+*****************************************
+
+***************************************************************************
+** Description: Cooling coil (e.g. of a 2-pipe fan coil) with partially wet calculations (standard TRNSYS Type 124).
+** Cooling only, no fan. The coil is described with one rating point from the manufacturer's data sheet (ASHRAE
+** Secondary Toolkit method). Type 124 iterates to find the wet fraction of the coil; Type 123 is the faster variant
+** that assumes the coil is either all dry or all wet.
+** The air flow is fanControl times the nominal air flow (0 off, 1 nominal flow).
+** fanControl and the room air (TAirIn, RHAirIn) come from other ddcks: set them in the config,
+** e.g. "deck CcfanControl CtrlFanCoil" and "deck CcTAirIn BuiTRoom" (Cc = name given with "as" in the config).
+** Default rating point: Galletti ESTRO 7M fan coil, medium speed (3.33 kW total, 2.31 kW sensible, 573 kg/h water at
+** 7 deg C, 450 m3/h air at 27 deg C and 47 % relative humidity).
+** Parameter / input / output order as in the TRNSYS 18 proforma "HVAC\Cooling Coils\Simple\Partially Wet Calcs".
+***************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+TIn = @temp(In)					! Fluid inlet temperature, deg C
+MfrIn = ABS(@mfr(In))				! Fluid mass flow rate, kg/h
+Cp = @cp(In)					! Fluid specific heat, kJ/kgK
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(Out) = TOut				! Fluid outlet temperature, deg C
+
+******************************************************************************************
+** outputs to energy balance in kWh
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+EQUATIONS #
+@energy(in, heat, :, Cool) = QCool_kW		! Heat removed from the air (incl. latent), kW
+@energy(out, heat, :, Heat) = QHeat_kW		! Heat delivered to the air (fluid warmer than the air), kW
+
+***********************************
+** Dependencies with other ddck
+***********************************
+EQUATIONS #
+TAirIn = 24					! Inlet (room) air temperature, deg C
+RHAirIn = 50					! Inlet air relative humidity (only used with HumMode = 2), %
+fanControl = 1					! Fan control: 0 off, 0..1 fraction of the nominal air flow, -
+
+***********************************
+** Constants
+***********************************
+CONSTANTS #
+HumMode = 2					! Humidity mode: 1 humidity ratio input, 2 relative humidity input
+TInNom = 7					! Nominal inlet fluid temperature, deg C
+MfrNom = 573					! Nominal fluid flow rate, kg/h
+TAirInNom = 27				! Nominal inlet air temperature, deg C
+HrAirInNom = 0.622*0.47*26.739/(760-0.47*26.739)	! Nominal inlet air humidity ratio (47 % at 27 deg C, psat = 26.739 mmHg), -
+MfrAirNom = 450*1.16				! Nominal air flow rate (450 m3/h, moist air density 1.16 kg/m3), kg/h
+QNom_kW = 3.33				! Nominal total cooling capacity, kW
+QSensNom_kW = 2.31				! Nominal sensible cooling capacity, kW
+Mode = 1					! Coil configuration: 1 counterflow, 2 parallel flow, 3 crossflow both unmixed,
+						! 4 crossflow both mixed, 5 crossflow Cmin unmixed, 6 crossflow Cmax unmixed
+HrAirIn = 0.008					! Inlet air humidity ratio (only used with HumMode = 1), -
+PrAirIn = 1					! Inlet air pressure, atm
+
+EQUATIONS #
+MfrAirIn = MfrAirNom*fanControl			! Inlet air flow rate, kg/h
+QNom = QNom_kW*3600			! Nominal total cooling capacity, kJ/h
+QSensNom = QSensNom_kW*3600		! Nominal sensible cooling capacity, kJ/h
+
+***********************************
+** Begin TYPE
+***********************************
+UNIT 93 TYPE 124
+PARAMETERS 10
+HumMode				! 1 Humidity mode
+TInNom			! 2 Inlet fluid temperature - nominal
+MfrNom				! 3 Inlet fluid flow rate - nominal
+TAirInNom			! 4 Inlet air temperature - nominal
+HrAirInNom			! 5 Inlet air humidity ratio - nominal
+MfrAirNom			! 6 Inlet air flow rate - nominal
+QNom				! 7 Total cooling capacity - nominal
+QSensNom			! 8 Sensible cooling capacity - nominal
+Cp				! 9 Fluid specific heat
+Mode				! 10 Heat exchanger configuration
+INPUTS 7
+TIn				! 1 Inlet fluid temperature
+MfrIn				! 2 Inlet fluid flow rate
+TAirIn				! 3 Inlet air temperature
+HrAirIn				! 4 Inlet air humidity ratio
+RHAirIn				! 5 Inlet air relative humidity
+MfrAirIn			! 6 Inlet air flow rate
+PrAirIn				! 7 Inlet air pressure
+*** INITIAL INPUT VALUES
+7 573 24 0.008 50 522 1
+
+***********************************
+** OUTPUTS of type 124
+***********************************
+EQUATIONS #
+TOut = [93,1]					! Fluid outlet temperature, deg C
+MfrOut = [93,2]					! Outlet fluid flow rate, kg/h
+TAirOut = [93,3]				! Outlet air temperature, deg C
+HrAirOut = [93,4]				! Outlet air humidity ratio, -
+RHAirOut = [93,5]				! Outlet air relative humidity, %
+MfrAirOut = [93,6]				! Outlet air flow rate, kg/h
+PrAirOut = [93,7]				! Outlet air pressure, atm
+Q = [93,8]					! Total cooling (positive: heat removed from the air), kJ/h
+QSens = [93,9]					! Sensible cooling, kJ/h
+FracWet = [93,10]				! Wet fraction of the coil, -
+
+EQUATIONS #
+Q_kW = Q/3600					! Total cooling, kW
+QSens_kW = QSens/3600				! Sensible cooling, kW
+QLat_kW = Q_kW - QSens_kW			! Latent cooling, kW
+QCool_kW = MAX(Q_kW,0)				! Cooling delivered to the air, kW
+QHeat_kW = MAX(-Q_kW,0)				! Heating delivered to the air, kW
+QFluid_kW = MfrIn/3600*Cp*(TOut - TIn)		! Heat taken up by the fluid, kW
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitMoPrintCc = 31
+
+ASSIGN    temp\FANCOIL_MO.Prt    unitMoPrintCc
+
+UNIT 32 TYPE 46		! Printegrator Monthly Values for System
+PARAMETERS #
+unitMoPrintCc		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+1             		! 5: Number of inputs to avoid integration, -
+1             		! 6: Output number to avoid integration
+INPUTS #
+$Time QCool_kW QHeat_kW QSens_kW QLat_kW QFluid_kW
+**
+$Time QCool_kW QHeat_kW QSens_kW QLat_kW QFluid_kW
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitHoPrintCc = 33
+
+ASSIGN    temp\FANCOIL_HR.Prt    unitHoPrintCc
+
+UNIT 34 TYPE 46		! Printegrator Hourly Values for System
+PARAMETERS #
+unitHoPrintCc		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+0             		! 5: Number of inputs to avoid integration, -
+INPUTS #
+TIn TOut MfrIn TAirIn TAirOut RHAirOut MfrAirIn fanControl FracWet Q_kW QSens_kW QLat_kW QFluid_kW
+**
+TIn TOut MfrIn TAirIn TAirOut RHAirOut MfrAirIn fanControl FracWet Q_kW QSens_kW QLat_kW QFluid_kW
+
+*******************************
+**END type124.ddck
+*******************************
