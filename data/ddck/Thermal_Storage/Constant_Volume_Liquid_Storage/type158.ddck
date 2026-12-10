@@ -1,0 +1,280 @@
+*******************************
+** BEGIN type158.ddck
+*******************************
+
+*****************************************
+** Contact person : Mikel Arenas
+** Creation date  : 14.04.2026
+** Last changes   : 10.12.2026
+*****************************************
+
+************************************************************************************************************************
+** Description:
+** Cylindrical storage tank with constant volume (TRNSYS Type 158), stratified with NumTN fully mixed nodes.
+** Two independent flow loops:
+**   Side1 = port 1 (charge):     inlet at height HFIn1, outlet at height HFOut1 (default: in at the top, out at the bottom)
+**   Side2 = port 2 (discharge):  inlet at height HFIn2, outlet at height HFOut2 (default: in at the bottom, out at the top)
+** Default values: Newton tank of BestStorage (0.3 m3, loss coefficients calibrated with lab measurements).
+** Node 1 is the top of the tank.
+** NOTE: the number of nodes NumTN = 50 is also fixed by the DERIVATIVES block (one initial temperature per node)
+** and by the nodal temperature outputs TN1 ... TN50. Changing NumTN requires updating both.
+************************************************************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+TSide1In = @temp(Side1In)                ! Charge loop inlet temperature [C]
+MfrSide1In = ABS(@mfr(Side1In))          ! Charge loop mass flow rate [kg/h]
+TSide2In = @temp(Side2In)                ! Discharge loop inlet temperature [C]
+MfrSide2In = ABS(@mfr(Side2In))          ! Discharge loop mass flow rate [kg/h]
+
+cpFl   = @cp(Side1In)   ! Fluid specific heat [kJ/kg.K] (fluid of the loops connected to the tank)
+rhoFl  = @rho(Side1In)  ! Fluid density [kg/m3] (fluid of the loops connected to the tank)
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(Side1Out) = TSide1Out              ! Charge loop outlet temperature [C]
+@temp(Side2Out) = TSide2Out              ! Discharge loop outlet temperature [C]
+
+******************************************************************************************
+** outputs to energy balance in kWh and ABSOLUTE value
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+EQUATIONS #
+@energy(out, heat, TesLoss) = QLossTot     ! Heat losses [kW]
+@energy(out, heat, TesAcum) = QStorRate    ! Storage rate (increase of stored energy) [kW]
+
+***********************************
+** Dependencies with other ddck
+***********************************
+EQUATIONS #
+TopLT  = $Tamb          ! Top loss temperature [C]
+EdgeLT = $Tamb          ! Edge loss temperature [C]
+BotLT  = $Tamb          ! Bottom loss temperature [C]
+
+
+***********************************
+** Constants
+***********************************
+CONSTANTS #
+Vol    = 0.300          ! Tank volume [m3]
+H      = 1.47           ! Tank height [m]
+NumTN  = 50             ! Number of tank nodes [-] (see NOTE in the description)
+TopLC  = 0.0036*100     ! Top loss coefficient [kJ/hr.m2.K]
+EdgeLC = 0.0036*300     ! Edge loss coefficient [kJ/hr.m2.K]
+BotLC  = 3.6*3          ! Bottom loss coefficient [kJ/hr.m2.K]
+kFl    = $LAMWAT*3.6    ! Fluid thermal conductivity [kJ/hr.m.K]
+HFIn1  = 0.966          ! Height fraction of inlet 1 [-] (0 = bottom, 1 = top)
+HFOut1 = 0.00680        ! Height fraction of outlet 1 [-]
+HFIn2  = 0.00680        ! Height fraction of inlet 2 [-]
+HFOut2 = 0.966          ! Height fraction of outlet 2 [-]
+NumTS  = 0              ! Number of thermostats [-]
+NumAux = 0              ! Number of auxiliary heat inputs [-]
+TInit  = 20             ! Initial temperature of all nodes [C]
+
+***********************************
+** Begin TYPE
+***********************************
+UNIT 29 TYPE 158
+PARAMETERS 15
+Vol             ! 1: Tank volume [m3]
+H               ! 2: Tank height [m]
+NumTN           ! 3: Number of tank nodes [-]
+TopLC           ! 4: Top loss coefficient [kJ/hr.m2.K]
+EdgeLC          ! 5: Edge loss coefficient [kJ/hr.m2.K]
+BotLC           ! 6: Bottom loss coefficient [kJ/hr.m2.K]
+cpFl            ! 7: Fluid specific heat [kJ/kg.K]
+rhoFl           ! 8: Fluid density [kg/m3]
+kFl             ! 9: Fluid thermal conductivity [kJ/hr.m.K]
+HFIn1           ! 10: Height fraction of inlet 1 [-]
+HFOut1          ! 11: Height fraction of outlet 1 [-]
+HFIn2           ! 12: Height fraction of inlet 2 [-]
+HFOut2          ! 13: Height fraction of outlet 2 [-]
+NumTS           ! 14: Number of thermostats [-]
+NumAux          ! 15: Number of auxiliary heat inputs [-]
+INPUTS 7
+TSide1In        ! 1: Inlet temperature port 1 [C]
+MfrSide1In      ! 2: Inlet flow rate port 1 [kg/h]
+TSide2In        ! 3: Inlet temperature port 2 [C]
+MfrSide2In      ! 4: Inlet flow rate port 2 [kg/h]
+TopLT           ! 5: Top loss temperature [C]
+EdgeLT          ! 6: Edge loss temperature [C]
+BotLT           ! 7: Bottom loss temperature [C]
+*** INITIAL INPUT VALUES
+TInit 0 TInit 0 20 20 20
+DERIVATIVES 50
+TInit           ! 1: Initial temperature of node 1 [C]
+TInit           ! 2: Initial temperature of node 2 [C]
+TInit           ! 3: Initial temperature of node 3 [C]
+TInit           ! 4: Initial temperature of node 4 [C]
+TInit           ! 5: Initial temperature of node 5 [C]
+TInit           ! 6: Initial temperature of node 6 [C]
+TInit           ! 7: Initial temperature of node 7 [C]
+TInit           ! 8: Initial temperature of node 8 [C]
+TInit           ! 9: Initial temperature of node 9 [C]
+TInit           ! 10: Initial temperature of node 10 [C]
+TInit           ! 11: Initial temperature of node 11 [C]
+TInit           ! 12: Initial temperature of node 12 [C]
+TInit           ! 13: Initial temperature of node 13 [C]
+TInit           ! 14: Initial temperature of node 14 [C]
+TInit           ! 15: Initial temperature of node 15 [C]
+TInit           ! 16: Initial temperature of node 16 [C]
+TInit           ! 17: Initial temperature of node 17 [C]
+TInit           ! 18: Initial temperature of node 18 [C]
+TInit           ! 19: Initial temperature of node 19 [C]
+TInit           ! 20: Initial temperature of node 20 [C]
+TInit           ! 21: Initial temperature of node 21 [C]
+TInit           ! 22: Initial temperature of node 22 [C]
+TInit           ! 23: Initial temperature of node 23 [C]
+TInit           ! 24: Initial temperature of node 24 [C]
+TInit           ! 25: Initial temperature of node 25 [C]
+TInit           ! 26: Initial temperature of node 26 [C]
+TInit           ! 27: Initial temperature of node 27 [C]
+TInit           ! 28: Initial temperature of node 28 [C]
+TInit           ! 29: Initial temperature of node 29 [C]
+TInit           ! 30: Initial temperature of node 30 [C]
+TInit           ! 31: Initial temperature of node 31 [C]
+TInit           ! 32: Initial temperature of node 32 [C]
+TInit           ! 33: Initial temperature of node 33 [C]
+TInit           ! 34: Initial temperature of node 34 [C]
+TInit           ! 35: Initial temperature of node 35 [C]
+TInit           ! 36: Initial temperature of node 36 [C]
+TInit           ! 37: Initial temperature of node 37 [C]
+TInit           ! 38: Initial temperature of node 38 [C]
+TInit           ! 39: Initial temperature of node 39 [C]
+TInit           ! 40: Initial temperature of node 40 [C]
+TInit           ! 41: Initial temperature of node 41 [C]
+TInit           ! 42: Initial temperature of node 42 [C]
+TInit           ! 43: Initial temperature of node 43 [C]
+TInit           ! 44: Initial temperature of node 44 [C]
+TInit           ! 45: Initial temperature of node 45 [C]
+TInit           ! 46: Initial temperature of node 46 [C]
+TInit           ! 47: Initial temperature of node 47 [C]
+TInit           ! 48: Initial temperature of node 48 [C]
+TInit           ! 49: Initial temperature of node 49 [C]
+TInit           ! 50: Initial temperature of node 50 [C]
+
+EQUATIONS #
+TSide1Out  = [29,1]       ! Temperature at outlet 1 [C]
+MfrSide1   = [29,2]       ! Outlet flow rate 1 [kg/h]
+TSide2Out  = [29,3]       ! Temperature at outlet 2 [C]
+MfrSide2   = [29,4]       ! Outlet flow rate 2 [kg/h]
+TAvg       = [29,5]       ! Average tank temperature [C]
+QDel1      = [29,6]/3600  ! Energy delivered via port 1 [kW]
+QDel2      = [29,7]/3600  ! Energy delivered via port 2 [kW]
+TopLoss    = [29,8]/3600  ! Top losses [kW]
+EdgeLoss   = [29,9]/3600  ! Edge losses [kW]
+BotLoss    = [29,10]/3600 ! Bottom losses [kW]
+QStorRate  = [29,12]/3600 ! Tank energy storage rate [kW]
+EnErr      = [29,13]      ! Tank energy balance error [%]
+TN1        = [29,14] ! [C] Tank nodal temperature 1 (1 = top)
+TN2        = [29,15] ! [C] Tank nodal temperature 2 (1 = top)
+TN3        = [29,16] ! [C] Tank nodal temperature 3 (1 = top)
+TN4        = [29,17] ! [C] Tank nodal temperature 4 (1 = top)
+TN5        = [29,18] ! [C] Tank nodal temperature 5 (1 = top)
+TN6        = [29,19] ! [C] Tank nodal temperature 6 (1 = top)
+TN7        = [29,20] ! [C] Tank nodal temperature 7 (1 = top)
+TN8        = [29,21] ! [C] Tank nodal temperature 8 (1 = top)
+TN9        = [29,22] ! [C] Tank nodal temperature 9 (1 = top)
+TN10       = [29,23] ! [C] Tank nodal temperature 10 (1 = top)
+TN11       = [29,24] ! [C] Tank nodal temperature 11 (1 = top)
+TN12       = [29,25] ! [C] Tank nodal temperature 12 (1 = top)
+TN13       = [29,26] ! [C] Tank nodal temperature 13 (1 = top)
+TN14       = [29,27] ! [C] Tank nodal temperature 14 (1 = top)
+TN15       = [29,28] ! [C] Tank nodal temperature 15 (1 = top)
+TN16       = [29,29] ! [C] Tank nodal temperature 16 (1 = top)
+TN17       = [29,30] ! [C] Tank nodal temperature 17 (1 = top)
+TN18       = [29,31] ! [C] Tank nodal temperature 18 (1 = top)
+TN19       = [29,32] ! [C] Tank nodal temperature 19 (1 = top)
+TN20       = [29,33] ! [C] Tank nodal temperature 20 (1 = top)
+TN21       = [29,34] ! [C] Tank nodal temperature 21 (1 = top)
+TN22       = [29,35] ! [C] Tank nodal temperature 22 (1 = top)
+TN23       = [29,36] ! [C] Tank nodal temperature 23 (1 = top)
+TN24       = [29,37] ! [C] Tank nodal temperature 24 (1 = top)
+TN25       = [29,38] ! [C] Tank nodal temperature 25 (1 = top)
+TN26       = [29,39] ! [C] Tank nodal temperature 26 (1 = top)
+TN27       = [29,40] ! [C] Tank nodal temperature 27 (1 = top)
+TN28       = [29,41] ! [C] Tank nodal temperature 28 (1 = top)
+TN29       = [29,42] ! [C] Tank nodal temperature 29 (1 = top)
+TN30       = [29,43] ! [C] Tank nodal temperature 30 (1 = top)
+TN31       = [29,44] ! [C] Tank nodal temperature 31 (1 = top)
+TN32       = [29,45] ! [C] Tank nodal temperature 32 (1 = top)
+TN33       = [29,46] ! [C] Tank nodal temperature 33 (1 = top)
+TN34       = [29,47] ! [C] Tank nodal temperature 34 (1 = top)
+TN35       = [29,48] ! [C] Tank nodal temperature 35 (1 = top)
+TN36       = [29,49] ! [C] Tank nodal temperature 36 (1 = top)
+TN37       = [29,50] ! [C] Tank nodal temperature 37 (1 = top)
+TN38       = [29,51] ! [C] Tank nodal temperature 38 (1 = top)
+TN39       = [29,52] ! [C] Tank nodal temperature 39 (1 = top)
+TN40       = [29,53] ! [C] Tank nodal temperature 40 (1 = top)
+TN41       = [29,54] ! [C] Tank nodal temperature 41 (1 = top)
+TN42       = [29,55] ! [C] Tank nodal temperature 42 (1 = top)
+TN43       = [29,56] ! [C] Tank nodal temperature 43 (1 = top)
+TN44       = [29,57] ! [C] Tank nodal temperature 44 (1 = top)
+TN45       = [29,58] ! [C] Tank nodal temperature 45 (1 = top)
+TN46       = [29,59] ! [C] Tank nodal temperature 46 (1 = top)
+TN47       = [29,60] ! [C] Tank nodal temperature 47 (1 = top)
+TN48       = [29,61] ! [C] Tank nodal temperature 48 (1 = top)
+TN49       = [29,62] ! [C] Tank nodal temperature 49 (1 = top)
+TN50       = [29,63] ! [C] Tank nodal temperature 50 (1 = top)
+
+***********************************
+** Calculations
+***********************************
+EQUATIONS #
+QSide1_kW  = MfrSide1/3600*cpFl*(TSide1In - TSide1Out)    ! Heat into the tank through port 1 (charge) [kW]
+QSide2_kW  = MfrSide2/3600*cpFl*(TSide2In - TSide2Out)    ! Heat into the tank through port 2 (negative when discharging) [kW]
+QLossTot   = TopLoss + EdgeLoss + BotLoss                 ! Total heat losses [kW]
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitPrintTesMo = 31
+
+ASSIGN temp\TES_MO.Prt unitPrintTesMo
+
+UNIT 32 TYPE 46
+PARAMETERS 7
+unitPrintTesMo      ! 1: Logical unit number, -
+-1                  ! 2: Logical unit for monthly summaries, -
+1                   ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1                  ! 4: Printing & integrating interval, h. -1 for monthly integration
+2                   ! 5: Number of inputs to avoid integration, -
+1                   ! 6: Output number to avoid integration
+6                   ! 7: Output number to avoid integration
+INPUTS 6
+$Time  QSide1_kW  QSide2_kW  QLossTot  QStorRate  TAvg
+**
+$Time  QSide1_kW  QSide2_kW  QLossTot  QStorRate  TAvg
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitPrintTesHo = 33
+
+ASSIGN temp\TES_HR.Prt unitPrintTesHo
+
+UNIT 34 TYPE 46     ! Printegrator Hourly Values for System
+PARAMETERS #
+unitPrintTesHo      ! 1: Logical unit number, -
+-1                  ! 2: Logical unit for monthly summaries, -
+1                   ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1                   ! 4: Printing & integrating interval, h. -1 for monthly integration
+5                   ! 5: Number of inputs to avoid integration, -
+6                   ! 6: Output number to avoid integration
+7                   ! 7: Output number to avoid integration
+8                   ! 8: Output number to avoid integration
+9                   ! 9: Output number to avoid integration
+10                  ! 10: Output number to avoid integration
+INPUTS #
+QSide1_kW  QSide2_kW  QLossTot  QStorRate  EnErr  TAvg  TN1  TN25  TN50  TSide1Out  TSide2Out
+QSide1_kW  QSide2_kW  QLossTot  QStorRate  EnErr  TAvg  TN1  TN25  TN50  TSide1Out  TSide2Out
+
+*******************************
+** END type158.ddck
+*******************************
