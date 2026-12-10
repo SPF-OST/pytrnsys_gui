@@ -1,0 +1,188 @@
+******************************************************************************************
+** BEGIN tank.ddck
+******************************************************************************************
+ 
+******************************************************************************************
+** Contact person : M. Neugebauer  
+** Creation date  : 29.07.2022 
+** Last changes   : 
+******************************************************************************************
+
+******************************************************************************************
+** Description: 
+**  salt storage based on type1261 of High Temperature Solar (TESS)
+******************************************************************************************
+
+******************************************************************************************
+** inputs from hydraulic solver
+******************************************************************************************
+EQUATIONS 3
+TIn = @temp(InIn, TPiTankIn)			! 1: Inlet fluid temperature, deg C
+MfrTIn = @mfr(InIn, MfrPiTankIn)    	! 2: Inlet mass flow rate, kg/h
+!MfrTOut = equation !@mfr(RightIn)
+Ignore = @revtemp(OutOut)
+
+
+******************************************************************************************
+** outputs to hydraulic solver
+******************************************************************************************
+EQUATIONS 1
+@temp(OutOut, TTOut) = TOut				! 1: Outlet fluid temperature, deg C
+
+******************************************************************************************
+** outputs to energy balance in kWh
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+EQUATIONS 1
+qSysOut_QLossT = [2,2]*1000				! 3: Tank thermal losses; Type 2262 gives MW, energy balance needs kW
+
+*************************************************************************************************
+** Dependencies with other types
+** If only one dependency defined here. 
+** If a variable is used more than once, redefine it here, e.g. varUsedInside=varFromAnotherDeck
+*************************************************************************************************
+EQUATIONS 1
+tAmbT = $tAmbDry					! in 3: Ambient temperature, deg C, from weather_base_csp.ddck
+
+*************************************************************************************************
+** outputs to other ddck
+*************************************************************************************************
+
+
+*************************************************************************************************
+** type2262
+*************************************************************************************************
+
+UNIT 2 TYPE 2262
+PARAMETERS 10
+TVol			! 1: Tank volume, m^3
+TSurfA			! 2: Tank surface area, m^2
+TUVal			! 3: Tank U-value, W/(m2*K)
+TInitT			! 4: Initial temperature, deg C
+TInitVol		! 5: Initial fluid volume, m^3
+TDens_r0		! 6: Fluid density coefficient r0, kg/m3
+TDens_r1		! 7: Fluid density coefficient r1, kg/m3*K
+TDens_r2		! 8: Fluid density coefficient r2, kg/m3*K2
+TCp_c0			! 9: Fluid heat capacity coefficient c0, J/kg*K
+TCp_c1			! 10: Fluid heat capacity coefficient c1, J/kg*K2
+INPUTS 4
+TIn		    	! 1: Inlet fluid temperature, deg C
+MfrTIn			! 2: Inlet mass flow rate, kg/h
+MfrTOut	        ! 3: Outlet mass flow rate, kg/h
+tAmbT			! 4: Ambient temperature, deg C
+*** INITIAL INPUT VALUES
+293.0 0. 10.0 0.
+
+*************************************************************************************************
+** remaining outputs
+*************************************************************************************************
+EQUATIONS 3
+TOut = [2,1]                 ! 1: outlet temperature , °C
+VolRatioT = [2,3] 		! 3: volumetric ratio
+massT_kg = [2,4]		! 4: fluid mass in tank, kg
+
+EQUATIONS 4
+MfrTIn_t_h = MfrTIn/1000
+MfrTOut_t_h = MfrTOut/1000
+massT_t = massT_kg/1000
+MfrDelta = MfrTIn-MfrTOut
+
+
+
+***********************************
+** Time step printer
+***********************************
+CONSTANTS 1
+unitTimeStepTank = 258
+ASSIGN temp\TANK_DT.prt unitTimeStepTank
+UNIT 91 TYPE 25        !Changed automatically
+PARAMETERS 10
+$dtSim                   ! 1 Printing interval
+$START                   ! 2 Start time
+$STOP                    ! 3 Stop time
+unitTimeStepTank        ! 4 Logical unit
+0                       ! 5 Units printing mode
+0                       ! 6 Relative or absolute start time
+-1                      ! 7 Overwrite or Append
+-1                      ! 8 Print header
+0                       ! 9 Delimiter
+1                       ! 10 Print labels
+INPUTS 7
+$TIME MfrTOut MfrTIn MfrDelta $MfrHotW $MfrPumpSec $MfrPumpAdChHigh
+***
+$TIME MfrTOut MfrTIn MfrDelta MfrHotW MfrPumpSec MfrPumpAdChHigh
+
+
+******************************************************************************************
+** Monthly printer tank 
+******************************************************************************************
+CONSTANTS 1
+unitPrintTank = 31
+ASSIGN temp\TANK_MO.Prt unitPrintTank
+UNIT 32 TYPE 46      
+PARAMETERS 9   
+unitPrintTank		! 1: Logical unit number, -
+-1				! 2: Logical unit for monthly summaries, -
+1				! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1				! 4: Printing & integrating interval, h. -1 for monthly integration
+4				! 5: Number of inputs to avoid integration, -
+1				! 6: Output number to avoid integration
+3				! 7: Output number to avoid integration
+4				! 8: Output number to avoid integration
+5				! 9: Output number to avoid integration
+INPUTS 5
+$Time  qSysOut_QLossT massT_t  TOut  VolRatioT
+**
+$Time  qSysOut_QLossT massT_t  TOut  VolRatioT
+
+******************************************************************************************
+** Hourly printer tank 
+******************************************************************************************
+CONSTANTS 1
+unitHourlyTank = 33
+ASSIGN    temp\TANK_HR.Prt    unitHourlyTank
+UNIT 34 TYPE 46		! Printegrator Monthly Values for System
+PARAMETERS #
+unitHourlyTank		! 1: Logical unit number, -
+-1					! 2: Logical unit for monthly summaries, -
+1					! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1					! 4: Printing & integrating interval, h. -1 for monthly integration
+4					! 5: Number of inputs to avoid integration, -
+1					! 6: Output number to avoid integration
+3					! 7: Output number to avoid integration
+4					! 8: Output number to avoid integration
+5					! 9: Output number to avoid integration
+INPUTS #
+$Time  qSysOut_QLossT massT_t  TOut TIn MfrTIn MfrTOut MfrDelta $MfrHotW VolRatioT massT_kg
+**
+$Time  qSysOut_QLossT massT_t  TOut TIn MfrTIn MfrTOut MfrDelta MfrHotW VolRatioT massT_kg
+
+*************************************************************************************************
+** online plotter tank.ddck
+*************************************************************************************************
+UNIT 89 TYPE 65
+PARAMETERS 12
+3    			! 1: Nb. of left-axis variables
+2    			! 2: Nb. of right-axis variables
+0   			! 3: Left axis minimum
+20000    	    ! 4: Left axis maximum
+-10			    ! 5: Right axis minimum
+90   			! 6: Right axis maximum
+$nPlotsPerSim 	! 7: Number of plots per simulation
+12    			! 8: X-axis gridpoints
+1     			! 9: Shut off Online w/o removing
+-1    			! 10: Logical unit for output file
+0     			! 11: Output file units
+0     			! 12: Output file delimiter
+INPUTS 5
+massT_t MfrTIn MfrTOut TOut TIn
+massT_t MfrTIn MfrTOut TOut TIn
+**
+LABELS 3
+mass
+temperature
+TK1
+
+******************************************************************************************
+** END tank.ddck
+******************************************************************************************
