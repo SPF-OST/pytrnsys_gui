@@ -56,7 +56,7 @@ TWanted = TSet		! wanted load outlet temperature, degC
 ***********************************
 ** Definition of the heat pump (set from the config)
 ***********************************
-CONSTANTS 15
+CONSTANTS #
 mode = 1				! 1: cooling (load on the evaporator), 2: heating (load on the condenser)
 useMassFlowIn = 1		! 1: load from the load side mass flow, 0: from QWanted
 TSet = 7				! degC, wanted load outlet temperature
