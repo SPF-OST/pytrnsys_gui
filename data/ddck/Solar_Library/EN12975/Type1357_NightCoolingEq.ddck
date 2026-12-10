@@ -17,6 +17,7 @@
 **                  the night model as an option (NightAntiFreezeOn). Defaults keep the previous model (NightModel 0)
 **                  06.12.2026, IG: M2-N with latent heat on the cover (NightQLatCoverIn) and a frost layer on the cover
 **                  (NightFrostMIn), both inputs from a frost model, default 0 (no change)
+**                  10.12.2026, IG: section "outputs to energy sources balances" (QES_SOLAR, QES_SOLART)
 *****************************************
 
 ************************************************************************************************************************
@@ -66,6 +67,15 @@ TOut = TOutType*NOT(SolarControlNightCooling) + TOutNight*SolarControlNightCooli
 ******************************************************************************************
 ** outputs to energy balance in kWh and ABSOLUTE value
 ******************************************************************************************
+
+
+***********************************
+** outputs to energy sources balances (kW, ABSOLUTE value; energy source acronyms of the DigiSolar naming
+** convention, section 9: ES_SOLAR, ES_SOLART, ES_SOLARPV, ES_GRIDIMP, ..., fuels with QESf / nESf)
+***********************************
+EQUATIONS 2
+QES_SOLAR = IT_kW              ! kW, solar radiation on the field area NbModTot*AMod (gross or aperture as AMod of the database)
+QES_SOLART = P_kW_calc_pos     ! kW, solar heat delivered (positive part; night cooling not counted)
 
 
 ***********************************

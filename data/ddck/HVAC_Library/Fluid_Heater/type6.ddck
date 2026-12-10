@@ -9,6 +9,7 @@
 **                : 14.10.2026 M. Arenas: copied from systems/common/ddck/Bolr/type6.ddck into the library.
 **                  Set temperature and rated capacity as local values (overwritten from the config with
 **                  "deck <name>Tset ..." and "deck <name>PBoiNom_kW ..."), local weather name, input 5 comment
+**                  10.12.2026, IG: section "outputs to energy sources balances" (QESf, nESf)
 *****************************************
 
 ***************************************************************************
@@ -37,6 +38,23 @@ EQUATIONS #
 ******************************************************************************************
 EQUATIONS #
 @energy(in, heat, :) = POut_kW 
+
+***********************************
+** outputs to energy sources balances (kW, ABSOLUTE value; energy source acronyms of the DigiSolar naming
+** convention, section 9: ES_SOLAR, ES_SOLART, ES_SOLARPV, ES_GRIDIMP, ..., fuels with QESf / nESf)
+***********************************
+** Energy source of the fuel nESf, set in the run config ("deck <name>nESf ..."). Fuels available:
+**    3 ES_NG natural gas        4 ES_OIL heating oil       5 ES_LPG liquefied petroleum gas
+**    6 ES_COAL hard coal        7 ES_LIGNITE lignite       8 ES_WOODCHIP wood (chips, logs)
+**    9 ES_PELLET wood pellets  10 ES_BIOGAS biogas        11 ES_BIOOIL bio oil
+**   12 ES_H2 hydrogen          20... ES_<NAME> project-specific
+**   -1 not set (default): QESf is not counted in any source.
+** Electricity is not a fuel (no nESf): an electric heater gives its electricity at an electrical terminal and the
+** grid ddck writes it at the boundary as ES_GRIDIMP; with nESf -1 it is not counted twice.
+CONSTANTS 1
+nESf = -1          ! -, energy source of the fuel (list above), -1 = not set
+EQUATIONS 1
+QESf = PIn_kW      ! kW, fuel (energy input of the heater, PIn = POut/efficiency + losses), energy source nESf
 
 ***********************************
 ** Dependencies with other ddck
