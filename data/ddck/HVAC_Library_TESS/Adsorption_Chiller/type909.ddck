@@ -1,0 +1,202 @@
+*******************************
+**BEGIN type909.ddck
+*******************************
+
+*****************************************
+** Contact person : Mikel Arenas
+** Creation date  : 08.07.2024
+** Last changes   : 10.12.2026
+*****************************************
+
+***************************************************************************
+** Description:  Adsorption chiller (TESS Type 909)
+** Cold   = chilled water (evaporator)
+** Medium = cooling water (adsorber / condenser, heat rejection)
+** Hot    = hot water (desorber, driving heat)
+** Capacity and COP are read from a normalized performance data file (database\).
+** The default file (ad_chiller_coeff_cnr.dat) has 4 hot x 4 cooling x 4 chilled water conditions.
+** For another data file, update the ASSIGN line and parameters 4-6.
+***************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+
+EQUATIONS 6
+TColdIn = @temp(ColdIn)					! Chilled water inlet temperature, deg C
+MfrColdIn = ABS(@mfr(ColdIn)) 			! Chilled water mass flow rate, kg/h
+
+TMediumIn = @temp(MediumIn)				! Cooling water inlet temperature, deg C
+MfrMediumIn = ABS(@mfr(MediumIn)) 		! Cooling water mass flow rate, kg/h
+
+THotIn = @temp(HotIn)					! Hot water inlet temperature, deg C
+MfrHotIn = ABS(@mfr(HotIn)) 			! Hot water mass flow rate, kg/h
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS 3
+@temp(ColdOut) =  [5,1]		! Chilled water outlet temperature, deg C
+@temp(MediumOut) = [5,3]	! Cooling water outlet temperature, deg C
+@temp(HotOut) = [5,5]		! Hot water outlet temperature, deg C
+
+
+******************************************************************************************
+** outputs to energy balance in kWh
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+EQUATIONS 3
+!elSysIn_Q_HpCompD  = PelHpComp_kW
+!elSysOut_noQ = MAX(0,PelHpTot_kW - PelHpComp_kW) ! IGG additional electrical consumption (not for compressor, which is assumed to be be 100% transformed in Heat)
+!
+
+@energy(out, heat, AdChCold) =  Qcold_kW
+@energy(in, heat, AdChMedium) =  Qmedium_kW
+@energy(out, heat, AdChHot) =  Qhot_kW
+
+***********************************
+** Dependencies with other ddck
+***********************************
+CONSTANTS #
+sizeHpNom_kW = 30					! Rated cooling capacity of the reference machine, kW
+sizeHpUsed_kW = sizeHpNom_kW		! Rated cooling capacity used, kW
+hpScalingRatio = sizeHpUsed_kW/sizeHpNom_kW	! Can be used to scale the nominal flow rates of the pumps
+copNom = 0.36						! Rated (thermal) COP, -
+setPoint = 6						! Chilled water setpoint temperature, deg C
+chillerOn = 1						! Chiller control signal (0 = off, 1 = on)
+
+EQUATIONS 1
+sizeHpUsed = sizeHpUsed_kW*3600		! Rated cooling capacity used, kJ/h
+
+** Data files in database\ (parameters 4, 5, 6 = number of hot, cooling and chilled water conditions):
+**   ad_chiller_coeff_cnr.dat               4, 4, 4  CNR adsorption chiller, hot water 85-100 C (complete table, default)
+**   ad_chiller_coeff_cnr_original.dat      4, 4, 4  CNR original data, hot water 65-80 C. Incomplete (45 of 64 rows): not usable by Type 909 as is
+**   Sample_Adsorption.dat                  7, 6, 8  TESS sample adsorption chiller
+**   ab_hp_coeff_tecnalia.dat               9, 3, 3  Tecnalia absorption machine (complete table)
+**   ab_hp_coeff_tecnalia_original.dat      9, 3, 3  Tecnalia original data. Incomplete (65 of 81 rows): not usable by Type 909 as is
+CONSTANTS 1
+unitReadAdChiller = 30
+ASSIGN PATH$\HVAC_Library_TESS\Adsorption_Chiller\database\ad_chiller_coeff_cnr.dat unitReadAdChiller
+
+
+UNIT 5 TYPE 909
+PARAMETERS 10
+sizeHpUsed				! 1 Rated Capacity
+copNom		            ! 2 Rated C.O.P.
+unitReadAdChiller		! 3 Logical Unit for Data File
+4		                ! 4 Number of Hot Water Inlet Conditions in the Data File
+4		                ! 5 Number of Cooling Water Inlet Conditions in the Data File
+4		                ! 6 Number of Chilled Water Setpoint Conditions in the Data File
+@cp(HotIn)	            ! 7 Specific Heat of the Hot Water Stream
+@cp(MediumIn)	        ! 8 Specific Heat of the Cooling Water Stream
+@cp(ColdIn)		    	! 9 Specific Heat of the Chilled Water Stream
+0.0		                ! 10 Auxiliary Electrical Power
+INPUTS 8
+TColdIn		            ! 1 Chilled Water Inlet Temperature
+MfrColdIn		        ! 2 Chilled Water Flowrate
+TMediumIn		        ! 3 Cooling Water Inlet Temperature
+MfrMediumIn	            ! 4 Cooling Water Flowrate
+THotIn		            ! 5 Hot Water Inlet Temperature
+MfrHotIn		        ! 6 Hot Water Flowrate
+setPoint	            ! 7 Chilled Water Setpoint Temperature
+chillerOn		        ! 8 Chiller Control Signal
+*** INITIAL INPUT VALUES
+12.22 23200 30 279000.0 142.0 58000 -10 1.0
+
+
+***********************************
+** OUTPUTS of type 909
+***********************************
+EQUATIONS 8
+TColdOut    = [5,1]
+TMediumOut  = [5,3]
+THotOut     = [5,5]
+
+
+Qcold_kW    = [5,7]/3600
+Qmedium_kW  = [5,8]/3600
+Qhot_kW     = [5,9]/3600
+COP         = [5,11]
+Capacity    = [5,12]
+
+***********************************
+** Some calculations
+***********************************
+
+EQUATIONS 2
+EER = GT(Qhot_kW,0)*Qcold_kW/MAX(Qhot_kW,0.0001)+LE(Qhot_kW,0)*0
+EER_normalized = EER/copNom
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitMoPrintAdChiller = 31
+
+ASSIGN temp\AD_MO.Prt unitMoPrintAdChiller
+
+UNIT 32 TYPE 46
+PARAMETERS 6
+unitMoPrintAdChiller		! 1: Logical unit number, -
+-1           		! 2: Logical unit for monthly summaries, -
+1            		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1           		! 4: Printing & integrating interval, h. -1 for monthly integration
+1            		! 5: Number of inputs to avoid integration, -
+1            		! 6: Output number to avoid integration
+INPUTS 6
+$Time  Qcold_kW  Qmedium_kW  Qhot_kW COP Capacity
+**
+Time  Qcold_kW  Qmedium_kW  Qhot_kW COP Capacity
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitHoPrintAdChiller = 33
+
+ASSIGN    temp\AD_HR.Prt    unitHoPrintAdChiller
+
+UNIT 34 TYPE 46		! Printegrator Monthly Values for System
+PARAMETERS 7
+unitHoPrintAdChiller		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+2             		! 5: Number of inputs to avoid integration, -
+4             		! 6: Output number to avoid integration
+5             		! 7: Output number to avoid integration
+INPUTS 14
+TColdIn TColdOut MfrColdIn TMediumIn TMediumOut MfrMediumIn THotIn THotOut MfrHotIn Qcold_kW  Qmedium_kW  Qhot_kW COP Capacity
+**
+TColdIn TColdOut MfrColdIn TMediumIn TMediumOut MfrMediumIn THotIn THotOut MfrHotIn Qcold_kW  Qmedium_kW  Qhot_kW COP Capacity
+
+***********************************
+** Online Plotter
+***********************************
+!UNIT 103 TYPE 65		!Changed automatically
+!PARAMETERS 12
+!3     				! 1: Nb. of left-axis variables
+!6     				! 2: Nb. of right-axis variables
+!0     				! 3: Left axis minimum
+!10     				! 4: Left axis maximum
+!0     				! 5: Right axis minimum
+!100  				! 6: Right axis maximum
+!nPlotsPerSim		! 7: Number of plots per simulation
+!12     				! 8: X-axis gridpoints
+!1     				! 9: Shut off Online w/o removing
+!-1     				! 10: Logical unit for output file
+!0     				! 11: Output file units
+!0     				! 12: Output file delimiter
+!INPUTS 9
+!Qcold_kW  Qmedium_kW  Qhot_kW
+!TColdIn TColdOut TMediumIn TMediumOut THotIn THotOut
+!Qcold_kW  Qmedium_kW  Qhot_kW
+!TColdIn TColdOut TMediumIn TMediumOut THotIn THotOut
+!LABELS  3
+!Power_(kW)
+!Temperature_(°C)
+!Adsorption_chiller
+
+*******************************
+**END type909.ddck
+*******************************
