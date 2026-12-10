@@ -5,7 +5,7 @@
 *****************************************
 ** Contact person : M. Arenas
 ** Creation date  : 04.12.2026
-** Last changes   : 10.12.2026
+** Last changes   :
 *****************************************
 
 ***************************************************************************
@@ -76,20 +76,19 @@ CpAir = 1005			! J/(kg K)
 ***********************************
 ** Type 4051
 ***********************************
-** Interface of the DLL in UserLib\ReleaseDLLs (fortrnsys branch qload-limits-as-inputs, Komotini DLL set):
-** 8 parameters and 9 inputs, qLoadMin/qLoadMax as inputs 8/9. The general DLL (ReleaseDLLs_general) has
-** 10 parameters (qLoadMin/qLoadMax as parameters 6/7) and 7 inputs.
 UNIT 162 TYPE 4051		! Lorenz heat pump model, air-water
-PARAMETERS 8
+PARAMETERS 10
 eta						! 1 Lorenz efficiency (-)
 CpAir					! 2 Specific heat of air (J/kg/K)
 CpLoad					! 3 Specific heat of the load side fluid (J/kg/K)
 dtAir					! 4 Delta T in air side (K)
 dtLoadMax				! 5 Maximum delta T in load side (K)
-COPMax					! 6 Max COP
-useMassFlowIn			! 7 0: load side mfr from QWanted, 1: use load side mfr
-mode					! 8 1: cooling, 2: heating
-INPUTS 9
+qLoadMin				! 6 Min load capacity (W)
+qLoadMax				! 7 Max load capacity (W)
+COPMax					! 8 Max COP
+useMassFlowIn			! 9 0: load side mfr from QWanted, 1: use load side mfr
+mode					! 10 1: cooling, 2: heating
+INPUTS 7
 TAir					! 1 Air temperature (degC)
 TLoad					! 2 Load inlet temperature (degC)
 dtApproachAir			! 3 Approach air side (K)
@@ -97,10 +96,8 @@ dtApproachLoad			! 4 Approach load side (K)
 QWanted					! 5 Wanted load (W)
 TWanted					! 6 Wanted load outlet temperature (degC)
 MfrLoad					! 7 Load mass flow (kg/h)
-qLoadMin				! 8 Min load capacity (W)
-qLoadMax				! 9 Max load capacity (W)
 *** INITIAL INPUT VALUES
-20 12 6 6 0 7 0 0 100000
+20 12 6 6 0 7 0
 
 EQUATIONS 10			! Heat pump outputs
 TAirOut = [162,1]			! air outlet, degC
