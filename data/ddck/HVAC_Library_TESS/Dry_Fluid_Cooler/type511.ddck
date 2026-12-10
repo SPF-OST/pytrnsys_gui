@@ -102,6 +102,10 @@ EffNom      = [2,6]			! Effectiveness at nominal conditions, -
 NTUNom      = [2,7]			! NTU at nominal conditions, -
 gamma_fan       = [2,8]			! Relative fan speed, -
 
+***********************************
+** Calculations
+***********************************
+
 EQUATIONS #
 Q_kW = Q/3600				! Heat transfer rate, kW
 PFan_kW = PFan/3600			! Fan power, kW
