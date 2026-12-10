@@ -1,0 +1,152 @@
+*******************************
+**BEGIN type511.ddck
+*******************************
+
+*****************************************
+** Contact person : Mikel Arenas
+** Creation date  : 08.07.2024
+** Last changes   : 10.12.2026
+*****************************************
+
+***************************************************************************
+** Description: The liquid is cooled by blowing ambient air across coils (single-pass cross-flow heat exchanger, no evaporation).
+** The fan modulates (fanControl = -1) to reach TOutDesired, limited by the design air flow rate.
+** Fan power: PFan = PFanRated*(a0 + a1*g + a2*g^2 + a3*g^3), g = air flow / design air flow (default: cubic law).
+***************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+TIn = @temp(In)					! Fluid inlet temperature, deg C
+MfrIn = ABS(@mfr(In)) 				! Fluid mass flow rate, kg/h
+Cp = @cp(In)
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(Out) = TOut			! Fluid outlet temperature, deg C
+
+******************************************************************************************
+** outputs to energy balance in kWh
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+EQUATIONS #
+@energy(out, heat, CT) = Q_kW		! Heat rejected to the ambient air, kW
+@energy(in, el, CTFan) = PFan_kW		! Fan electricity, kW
+
+***********************************
+** Dependencies with other ddck
+***********************************
+EQUATIONS #
+TAmb = $Tamb						! Ambient air temperature, deg C
+
+***********************************
+** Constants
+***********************************
+CONSTANTS #
+Mode = 1							! Heat exchanger mode: 1 cross-flow both unmixed, 2 air side mixed, 3 liquid side mixed
+TInDesign = 40						! Design inlet fluid temperature, deg C
+TOutDesign = 35						! Design outlet fluid temperature, deg C
+MfrNom = 7200				! Design fluid flow rate, kg/h
+TAmbDesign = 30						! Design ambient air temperature, deg C
+MfrAirNom = 10*MfrNom		! Design (dry) air flow rate, kg/h
+PFanRated = 5369.04					! Rated fan power, kJ/h
+hRatio = 4							! Ratio of liquid side to air side heat transfer coefficient, -
+a0 = 0							! Fan power coefficient a0, -
+a1 = 0							! Fan power coefficient a1, -
+a2 = 0							! Fan power coefficient a2, -
+a3 = 1							! Fan power coefficient a3, -
+fanControl = -1						! Fan control: 0 off, 0..1 fixed fraction of the design air flow, -1 modulate to reach TOutDesired
+TOutDesired = 35					! Desired fluid outlet temperature (only used with fanControl = -1), deg C
+
+***********************************
+** Begin TYPE
+***********************************
+UNIT 2 TYPE 511
+PARAMETERS 14
+Mode			! 1 Heat exchanger mode
+TInDesign		! 2 Design inlet fluid temperature
+TOutDesign		! 3 Design outlet fluid temperature
+MfrNom	! 4 Design fluid flow rate
+Cp			! 5 Fluid specific heat
+TAmbDesign		! 6 Design ambient air temperature
+MfrAirNom		! 7 Design air flow rate
+PFanRated		! 8 Rated fan power
+hRatio			! 9 Ratio of liquid h to air h
+4				! 10 Number of power coefficients
+a0			! 11 Power coefficient a0
+a1			! 12 Power coefficient a1
+a2			! 13 Power coefficient a2
+a3			! 14 Power coefficient a3
+INPUTS 5
+TIn		    ! 1 Fluid inlet temperature
+MfrIn		    ! 2 Fluid flow rate
+TAmb		    ! 3 Ambient temperature
+fanControl		! 4 Fan control signal
+TOutDesired		! 5 Desired outlet temperature
+*** INITIAL INPUT VALUES
+10.0 0.0 20.0 -1 30.0
+
+***********************************
+** OUTPUTS of type 511
+***********************************
+EQUATIONS #
+TOut     = [2,1]			! Fluid outlet temperature, deg C
+MfrOut      = [2,2]			! Outlet fluid flow rate, kg/h
+Q            = [2,3]			! Heat transfer rate from the liquid to the air, kJ/h
+PFan           = [2,4]			! Fan power, kJ/h
+Eff   = [2,5]			! Effectiveness, -
+Eff_design      = [2,6]			! Effectiveness at design conditions, -
+NTU_design      = [2,7]			! NTU at design conditions, -
+gamma_fan       = [2,8]			! Relative fan speed, -
+
+EQUATIONS #
+Q_kW = Q/3600				! Heat transfer rate, kW
+PFan_kW = PFan/3600			! Fan power, kW
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitMoPrintCT = 31
+
+ASSIGN    temp\CT_MO.Prt    unitMoPrintCT
+
+UNIT 32 TYPE 46		! Printegrator Monthly Values for System
+PARAMETERS #
+unitMoPrintCT		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+1             		! 5: Number of inputs to avoid integration, -
+1             		! 6: Output number to avoid integration
+INPUTS #
+$Time Q_kW PFan_kW
+**
+$Time Q_kW PFan_kW
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitHoPrintCT = 33
+
+ASSIGN    temp\CT_HR.Prt    unitHoPrintCT
+
+UNIT 34 TYPE 46		! Printegrator Hourly Values for System
+PARAMETERS #
+unitHoPrintCT		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+0             		! 5: Number of inputs to avoid integration, -
+INPUTS #
+TIn TOut MfrOut TAmb Q_kW PFan_kW Eff gamma_fan
+**
+TIn TOut MfrOut TAmb Q_kW PFan_kW Eff gamma_fan
+
+*******************************
+**END type511.ddck
+*******************************
