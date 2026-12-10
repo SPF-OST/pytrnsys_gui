@@ -10,8 +10,8 @@
 
 ***************************************************************************
 ** Description: The liquid is cooled by blowing ambient air across coils (single-pass cross-flow heat exchanger, no evaporation).
-** The fan modulates (fanControl = -1) to reach TOutDesired, limited by the design air flow rate.
-** Fan power: PFan = PFanRated*(a0 + a1*g + a2*g^2 + a3*g^3), g = air flow / design air flow (default: cubic law).
+** The fan modulates (fanControl = -1) to reach TOutDesired, limited by the nominal air flow rate.
+** Fan power: PFan = PFanNom*(a0 + a1*g + a2*g^2 + a3*g^3), g = air flow / nominal air flow (default: cubic law).
 ***************************************************************************
 
 ***********************************
@@ -47,18 +47,18 @@ TAmb = $Tamb						! Ambient air temperature, deg C
 ***********************************
 CONSTANTS #
 Mode = 1							! Heat exchanger mode: 1 cross-flow both unmixed, 2 air side mixed, 3 liquid side mixed
-TInDesign = 40						! Design inlet fluid temperature, deg C
-TOutDesign = 35						! Design outlet fluid temperature, deg C
-MfrNom = 7200				! Design fluid flow rate, kg/h
-TAmbDesign = 30						! Design ambient air temperature, deg C
-MfrAirNom = 10*MfrNom		! Design (dry) air flow rate, kg/h
-PFanRated = 5369.04					! Rated fan power, kJ/h
+TInNom = 40						! Nominal inlet fluid temperature, deg C
+TOutNom = 35						! Nominal outlet fluid temperature, deg C
+MfrNom = 7200				! Nominal fluid flow rate, kg/h
+TAmbNom = 30						! Nominal ambient air temperature, deg C
+MfrAirNom = 10*MfrNom		! Nominal (dry) air flow rate, kg/h
+PFanNom = 5369.04					! Nominal fan power, kJ/h
 hRatio = 4							! Ratio of liquid side to air side heat transfer coefficient, -
 a0 = 0							! Fan power coefficient a0, -
 a1 = 0							! Fan power coefficient a1, -
 a2 = 0							! Fan power coefficient a2, -
 a3 = 1							! Fan power coefficient a3, -
-fanControl = -1						! Fan control: 0 off, 0..1 fixed fraction of the design air flow, -1 modulate to reach TOutDesired
+fanControl = -1						! Fan control: 0 off, 0..1 fixed fraction of the nominal air flow, -1 modulate to reach TOutDesired
 TOutDesired = 35					! Desired fluid outlet temperature (only used with fanControl = -1), deg C
 
 ***********************************
@@ -67,13 +67,13 @@ TOutDesired = 35					! Desired fluid outlet temperature (only used with fanContr
 UNIT 2 TYPE 511
 PARAMETERS 14
 Mode			! 1 Heat exchanger mode
-TInDesign		! 2 Design inlet fluid temperature
-TOutDesign		! 3 Design outlet fluid temperature
-MfrNom	! 4 Design fluid flow rate
+TInNom		! 2 Nominal inlet fluid temperature
+TOutNom		! 3 Nominal outlet fluid temperature
+MfrNom	! 4 Nominal fluid flow rate
 Cp			! 5 Fluid specific heat
-TAmbDesign		! 6 Design ambient air temperature
-MfrAirNom		! 7 Design air flow rate
-PFanRated		! 8 Rated fan power
+TAmbNom		! 6 Nominal ambient air temperature
+MfrAirNom		! 7 Nominal air flow rate
+PFanNom		! 8 Nominal fan power
 hRatio			! 9 Ratio of liquid h to air h
 4				! 10 Number of power coefficients
 a0			! 11 Power coefficient a0
@@ -98,8 +98,8 @@ MfrOut      = [2,2]			! Outlet fluid flow rate, kg/h
 Q            = [2,3]			! Heat transfer rate from the liquid to the air, kJ/h
 PFan           = [2,4]			! Fan power, kJ/h
 Eff   = [2,5]			! Effectiveness, -
-Eff_design      = [2,6]			! Effectiveness at design conditions, -
-NTU_design      = [2,7]			! NTU at design conditions, -
+EffNom      = [2,6]			! Effectiveness at nominal conditions, -
+NTUNom      = [2,7]			! NTU at nominal conditions, -
 gamma_fan       = [2,8]			! Relative fan speed, -
 
 EQUATIONS #

@@ -58,15 +58,15 @@ EQUATIONS 3
 ** Dependencies with other ddck
 ***********************************
 CONSTANTS #
-sizeHpNom_kW = 30					! Rated cooling capacity of the reference machine, kW
-sizeHpUsed_kW = sizeHpNom_kW		! Rated cooling capacity used, kW
+sizeHpNom_kW = 30					! Nominal cooling capacity of the reference machine, kW
+sizeHpUsed_kW = sizeHpNom_kW		! Nominal cooling capacity used, kW
 hpScalingRatio = sizeHpUsed_kW/sizeHpNom_kW	! Can be used to scale the nominal flow rates of the pumps
-copNom = 0.36						! Rated (thermal) COP, -
+copNom = 0.36						! Nominal (thermal) COP, -
 setPoint = 6						! Chilled water setpoint temperature, deg C
 chillerOn = 1						! Chiller control signal (0 = off, 1 = on)
 
 EQUATIONS 1
-sizeHpUsed = sizeHpUsed_kW*3600		! Rated cooling capacity used, kJ/h
+sizeHpUsed = sizeHpUsed_kW*3600		! Nominal cooling capacity used, kJ/h
 
 ** Data files in database\ (parameters 4, 5, 6 = number of hot, cooling and chilled water conditions):
 **   ad_chiller_coeff_cnr.dat               4, 4, 4  CNR adsorption chiller, hot water 85-100 C (complete table, default)
@@ -81,8 +81,8 @@ ASSIGN PATH$\HVAC_Library_TESS\Adsorption_Chiller\database\ad_chiller_coeff_cnr.
 
 UNIT 5 TYPE 909
 PARAMETERS 10
-sizeHpUsed				! 1 Rated Capacity
-copNom		            ! 2 Rated C.O.P.
+sizeHpUsed				! 1 Nominal Capacity
+copNom		            ! 2 Nominal C.O.P.
 unitReadAdChiller		! 3 Logical Unit for Data File
 4		                ! 4 Number of Hot Water Inlet Conditions in the Data File
 4		                ! 5 Number of Cooling Water Inlet Conditions in the Data File
