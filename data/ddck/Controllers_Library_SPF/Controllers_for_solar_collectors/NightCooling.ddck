@@ -17,7 +17,7 @@
 **      2. It is summer.
 **      3. It is nighttime, or night cooling was already running in the previous time step and the irradiance
 **         GNightCool is still below GNightCoolEnd (morning end; it cannot start during the day).
-** Plant example (Bad Rappenau, monitoring 2025-26): 2/3 of the night cooling periods end after sunrise at
+** Plant example (measured plant, monitoring 2025-26): 2/3 of the night cooling periods end after sunrise at
 ** ~130-140 W/m2 in the collector plane: deck SolarControlGNightCool weatherIT_surfUser_1_Wm2, deck SolarControlGNightCoolEnd 140.
 ** The collector ddck must include the solar gain in its night model (Type1357_NightCoolingEq.ddck does).
 ***************************************************************************

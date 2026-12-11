@@ -1,0 +1,89 @@
+*******************************
+**BEGIN ElPrices_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : M. Arenas, I. Gurruchaga
+** Creation date  : 19.10.2026
+** Last changes   : 10.12.2026, IG: day-ahead reader with the dearest hours of the day, separate sale prices for PV
+**                  and CHP electricity (market premium model)
+**                  11.12.2026, IG: moved from a project (price.ddck) to the library as ElPrices_nnc.ddck (_nnc: new
+**                  naming convention), project text and fuel prices removed (fuel prices belong to the energy sources);
+**                  include it with the grid block, e.g. "as GRID1"; PriceDADE renamed PriceDA (any bidding zone)
+*****************************************
+
+***************************************************************************
+** Description:
+** Electricity prices, inputs only (no energy flows), for the control (e.g. run a generator in the dearest hours) and
+** for the energy sources and costs. Include it with the name of the grid block ("COMMON$ Electrical_Library_SPF/
+** ElPrices/ElPrices_nnc as GRID1"): all names then start with the block name (GRID1PriceEl, GRID1PriceDADear, ...).
+**   Day-ahead price (Type 9, hourly mean, interval end in local standard time, line 1 = 1 January of the first year of
+**   the file). Default file: price_day_ahead_DE_2025-2026.csv, bidding zone DE-LU, 0 before July 2025 (no data).
+**   Source: energy-charts.info API, CC BY 4.0 Bundesnetzagentur | SMARD.de, downloaded 21.11.2026
+**   (price_day_ahead_DE_2025-2026_raw.json). Columns: hour, price [EUR/MWh], 1 = one of the 5 dearest hours of the day.
+**   Another market or year: put the file (same columns) next to this ddck and change the name in the config, e.g.
+**   replace $"price_day_ahead_DE_2025-2026.csv"$"price_day_ahead_XX_2030.csv"
+**   Purchase:  PriceEl = day-ahead + PriceElAdd (grid fees, taxes, levies).
+**   Sale:      one price per generator type, as the contracts differ (e.g. direct marketing with a market premium):
+**              PriceElSale<Gen> = MAX(day-ahead, PriceElSale<Gen>AW) + PriceElSale<Gen>Add, <Gen> = PV, CHP
+**              AW = guaranteed (strike) price of the plant in EUR/MWh (e.g. the "anzulegender Wert" of the German EEG),
+**              0 = market only; Add = direct marketing fee (negative), flexibility premium, ... The market premium uses
+**              the monthly market value of the technology, here approximated by the hourly day-ahead price.
+** Currency: EUR (see the pytrnsys_gui issue on currencies).
+***************************************************************************
+
+CONSTANTS #
+PriceElAdd = 0         ! grid fees, taxes, etc. added to the day-ahead price [EUR/MWh] (overwritten in the config)
+PriceElSalePVAW = 0    ! guaranteed price of the PV [EUR/MWh], 0: day-ahead only
+PriceElSalePVAdd = 0   ! added to the PV sale price (direct marketing fee: negative) [EUR/MWh]
+PriceElSaleCHPAW = 0   ! guaranteed price of the CHP [EUR/MWh], 0: day-ahead only
+PriceElSaleCHPAdd = 0  ! added to the CHP sale price (flexibility premium, direct marketing fee) [EUR/MWh]
+
+CONSTANTS 1
+unitReadPriceDA = 705
+ASSIGN PATH$\Electrical_Library_SPF\ElPrices\price_day_ahead_DE_2025-2026.csv unitReadPriceDA
+
+UNIT 706 TYPE 9    ! day-ahead price and the dearest hours of the day
+PARAMETERS 18
+6              ! 1: mode: skip lines up to START, interval-ending averages
+2              ! 2: header lines
+3              ! 3: number of values
+1              ! 4: time interval [h]
+-1 1 0 1       ! hour
+-1 1 0 0       ! day-ahead price [EUR/MWh], hourly mean, not interpolated
+-1 1 0 0       ! 1 = one of the 5 dearest hours of the day [-], not interpolated
+unitReadPriceDA   ! logical unit
+-1             ! free format
+
+EQUATIONS #
+PriceDA = [706,2]                                     ! day-ahead price [EUR/MWh]
+PriceDADear = [706,3]                                 ! 1 = one of the 5 dearest hours of the day [-]
+PriceElDA = PriceDA                                   ! day-ahead price used for purchase and sale [EUR/MWh]
+PriceEl = PriceElDA + PriceElAdd                      ! price of the grid electricity [EUR/MWh]
+PriceElSalePV = MAX(PriceElDA,PriceElSalePVAW) + PriceElSalePVAdd     ! sale price of the PV electricity [EUR/MWh]
+PriceElSaleCHP = MAX(PriceElDA,PriceElSaleCHPAW) + PriceElSaleCHPAdd  ! sale price of the CHP electricity [EUR/MWh]
+
+***********************************
+** Hourly printer of the prices (hourly means, not integrated)
+***********************************
+CONSTANTS 1
+unitHourlyPrice = 384
+
+ASSIGN temp\PRICE_HR.Prt unitHourlyPrice
+
+UNIT 385 TYPE 46
+PARAMETERS 9
+unitHourlyPrice    ! 1: Logical unit number, -
+-1                 ! 2: Logical unit for monthly summaries, -
+1                  ! 3: Relative or absolute start time
+1                  ! 4: Printing & integrating interval, h. -1 for monthly integration
+4                  ! 5: Number of inputs to avoid integration, -
+1 2 3 4            ! 6-9: inputs not integrated
+INPUTS 4
+PriceEl PriceElSalePV PriceElSaleCHP PriceDADear
+**
+PriceEl PriceElSalePV PriceElSaleCHP PriceDADear
+
+*******************************
+**END ElPrices_nnc.ddck
+*******************************

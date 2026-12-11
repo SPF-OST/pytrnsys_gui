@@ -1,0 +1,223 @@
+*******************************
+**BEGIN chp_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 10.12.2026
+** Last changes   : 10.12.2026, IG: first version, for the GUI block CHP (ports Heat, electrical terminal El)
+**                  10.12.2026, IG: normalized: the CHP is given by the nominal electric, thermal and fuel power of one
+**                  engine (PElNom, PThNom, PFuNom) and the number of engines (nEngMax); part load from normalized
+**                  Willans lines (bTh, bFu), maximum heat and nominal flow from the nominal values (before: map fit in
+**                  kW, kThEl 0.9126 / PTh0 199 kW / kFuEl 2.2323 / PFu0 238 kW, PBoiNom_kW 2400 from the config)
+**                  10.12.2026, IG: electric power to the bus (terminal El)
+**                  10.12.2026, IG: fuel as energy source QESf with nESf (naming_convention.md section 9.2), in its own
+**                  section "outputs to energy sources balances" with the list of the fuels
+**                  11.12.2026, IG: moved from a project to the library (chp_nnc: new naming
+**                  convention), plant values removed: nEngMax default 1 (before 2), plant numbers set in the run config
+*****************************************
+
+***************************************************************************
+** Description:
+** Combined heat and power unit (CHP, BHKW) of nEngMax equal engines. Defaults: one gas engine of the Jenbacher
+** J320 class (biogas).
+** Water side: Type 6 heater, outlet at Tset, the flow comes from the control of the project (pump of the CHP
+** circuit), heat limited to PThMax_kW = nEngMax*fThMax*PThNom. Same output names as
+** HVAC_Library/Fluid_Heater/type6 (POut_kW, TIn, TOut, PBoiNom_kW), so control, price and post-processing work unchanged.
+**
+** Parameters of the CHP (everything else follows from them, except the temperatures):
+**    PElNom, PThNom, PFuNom   electric, thermal and fuel power of one engine at full load [kW]
+**    nEngMax                  number of engines [-]
+**    dTNom                    design temperature difference of the heating water [K] (nominal flow)
+** Part load per running engine, normalized with the nominal values (pEl = PEl/PElNom, pTh = PTh/PThNom,
+** pFu = PFuel/PFuNom), Willans lines through the full-load point:
+**    pTh = bTh + (1-bTh)*pEl          bTh = heat at zero electric power / PThNom
+**    pFu = bFu + (1-bFu)*pEl          bFu = fuel at zero electric power / PFuNom
+** bTh 0.1675 and bFu 0.0896 are the fit of the part-load map of the Jenbacher JMS 320 GS-N.LC (engine J 320 GS-D25,
+** biogas 65 % CH4, technical description): 100 / 75 / 50 % load = 1 067 / 798 / 529 kWe, 1 175 / 924 / 684 kWth,
+** 2 622 / 2 015 / 1 421 kW fuel (error < 6 kW). Typical for gas engines; keep them for other engines of this class
+** and change only the nominal values.
+** Engines running: one above fThOnMin x PThNom, two when the heat is above fTwoEng x PThNom (and so on up to nEngMax,
+** written here for nEngMax <= 3). Electric power per engine from the heat, limited to fElMin..1 of PElNom (map range).
+** Electric power to the bus at the terminal El (PEl_kW, 10.12.2026).
+** Include in the run config as: COMMON$ HVAC_Library_SPF/chp_nnc as <name of the block>, then "deck <name>nEngMax ...",
+** "deck <name>PElNom ...", ... for the plant.
+***************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+TIn = @temp(HeatIn)
+MIn = @mfr(HeatIn)
+Cp = @cp(HeatIn)
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(HeatOut) = TOut
+
+******************************************************************************************
+** outputs to energy balance in kWh and ABSOLUTE value
+******************************************************************************************
+EQUATIONS #
+@energy(in, heat, :) = POut_kW
+
+***********************************
+** outputs to energy sources balances (naming_convention.md section 9.2), fuel in kW (LHV), ABSOLUTE value
+***********************************
+** Energy source of the fuel nESf, code of naming_convention.md section 9.1, set in the run config
+** ("deck <name>nESf ..."). Fuels available:
+**    3 ES_NG natural gas        4 ES_OIL heating oil       5 ES_LPG liquefied petroleum gas
+**    6 ES_COAL hard coal        7 ES_LIGNITE lignite       8 ES_WOODCHIP wood (chips, logs)
+**    9 ES_PELLET wood pellets  10 ES_BIOGAS biogas        11 ES_BIOOIL bio oil
+**   12 ES_H2 hydrogen          20... ES_<NAME> project-specific (add it to the sums of the project)
+** Electricity is not a fuel (no nESf): an electric boiler or heater gives its electricity at the electrical terminal
+** (@pel(El), electrical layer, bus) and writes @energy(in, el, ...) for the energy balance. At the system boundary the
+** electricity appears only once, written by the grid ddck as ES_GRIDIMP (imported) and ES_GRIDEXP (exported); the
+** PV electricity is ES_SOLARPV (PV ddck). So it is never counted twice.
+CONSTANTS 1
+nESf = 10                 ! -, energy source of the fuel, default 10 = ES_BIOGAS (list above)
+EQUATIONS 1
+QESf = PFuel_kW            ! kW, fuel at the system boundary, energy source nESf
+
+***********************************
+** output to the electrical bus (terminal El)
+***********************************
+** The terminal El must be connected in the diagram (e.g. CHP.El -> an input of an EBBUS): without a connection the
+** export writes no placeholders for El and the deck cannot be assembled.
+EQUATIONS 1
+@pel(El) = -@pelsign(El)*PEl_kW         ! kW, delivered at El (same sign as the PV ddck)
+
+***********************************
+** Dependencies with other ddck
+***********************************
+EQUATIONS #
+on = 1
+Tset = 90                  ! outlet set temperature [C], overwritten from the config ("deck <name>Tset ...")
+tRoomStore = $weatherTamb  ! surrounding temperature for the losses [C] (no losses with UA = 0)
+
+***********************************
+** CHP parameters (defaults: one Jenbacher J320 GS-D25 biogas engine, see above; set the plant in the run config)
+***********************************
+CONSTANTS #
+nEngMax = 1                ! -, number of engines
+PElNom = 1067              ! kWe, one engine at full load (JMS 320 GS-N.LC biogas)
+PThNom = 1175              ! kWth, one engine at full load (exhaust cooled to 180 degC)
+PFuNom = 2622              ! kW, fuel (LHV) of one engine at full load
+dTNom = 30                 ! K, design temperature difference of the heating water
+fThMax = 1                 ! -, maximum heat per engine / PThNom (overwritten from the config if the plant delivers more)
+LHVFuel = 18000            ! kJ/kg, lower heating value of the fuel (biogas, about 60 % CH4)
+
+***********************************
+** normalized part-load curves (gas engine, J320 map fit, see above)
+***********************************
+CONSTANTS #
+bTh = 0.1675               ! -, heat at zero electric power / PThNom
+bFu = 0.0896               ! -, fuel at zero electric power / PFuNom
+fElMin = 0.5               ! -, lowest load of one engine (map range)
+fThOnMin = 0.04            ! -, heat / PThNom above which an engine counts as running
+fTwoEng = 1.3              ! -, heat / PThNom above which a second engine runs
+fThreeEng = 2.3            ! -, heat / PThNom above which a third engine runs (only with nEngMax >= 3)
+
+***********************************
+** derived nominal values
+***********************************
+CONSTANTS #
+PBoiNom_kW = nEngMax*fThMax*PThNom      ! kW, maximum heat of the CHP (name of type6.ddck, used by the control)
+PBoiNom = PBoiNom_kW*3600               ! kJ/h
+PElMax_kW = nEngMax*PElNom              ! kW, electric power with all engines at full load
+PFuMax_kW = nEngMax*PFuNom              ! kW, fuel with all engines at full load
+MfrNom = PBoiNom_kW*3600/($CPWAT*dTNom) ! kg/h, nominal heating water flow
+EtaElNom = PElNom/PFuNom                ! -, electric efficiency at full load
+EtaThNom = PThNom/PFuNom                ! -, thermal efficiency at full load
+
+***********************************
+** Beginning TYPE
+***********************************
+UNIT 219 TYPE 6
+PARAMETERS #
+PBoiNom		! 1: Rated Capacity   kJ/h
+Cp 			! 2: Fluid Specific Heat   kJ/kgK
+0			! 3: Loss UA value
+1			! 4: Efficiency (heat to the water; fuel and electricity below)
+INPUTS #
+TIn  		! 1: Inlet Fluid Temperature   C
+MIn		    ! 2: Inlet Fluid Flow Rate   kg/h
+on		    ! 3: Input Control Signal   (between 0 and 1)
+Tset		! 4: Setpoint Temperature   C
+tRoomStore	! 5: Environment temperature for the losses   C
+**** INITIAL INPUT VALUES
+60 0.0 1.0 90 10
+
+***********************************
+** Outputs
+***********************************
+EQUATIONS #
+TOut = [219,1]				! Outlet Fluid Temperature
+MfrBout = [219,2]			! Outlet Fluid Flow Rate
+PIn_kW = [219,3]/3600		! Fluid Energy
+PLoss_kW = [219,4]/3600		! Losses to Surroundings
+POut_kW = [219,5]/3600		! heat delivered [kW]
+
+** electricity and fuel from the heat (per running engine, normalized)
+pThTot = POut_kW/PThNom                                                    ! -, heat / nominal heat of one engine
+nEng = MIN(GT(pThTot,fThOnMin) + GT(pThTot,fTwoEng) + GT(pThTot,fThreeEng), nEngMax)   ! engines running [-]
+pThEng = pThTot/MAX(nEng,1)                                                ! -, heat per running engine / PThNom
+pElEng = MIN(MAX((pThEng-bTh)/(1-bTh), fElMin), 1)                         ! -, electric load per running engine
+pFuEng = bFu + (1-bFu)*pElEng                                              ! -, fuel per running engine / PFuNom
+PEl_kW = nEng*pElEng*PElNom                  ! electric power [kW]
+PFuel_kW = nEng*pFuEng*PFuNom                ! fuel input (LHV) [kW]
+MFuel = PFuel_kW*3600/LHVFuel                ! fuel (biogas) [kg/h]
+fLoad = pElEng*GT(nEng,0)                    ! load of the running engines [-]
+EtaEl = PEl_kW/MAX(PFuel_kW,1)               ! electric efficiency [-]
+EtaTh = POut_kW/MAX(PFuel_kW,1)              ! thermal efficiency [-]
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS #
+unitPrintBoiler = 31
+
+ASSIGN temp\BOILER_MO.Prt unitPrintBoiler
+
+UNIT 32 TYPE 46
+PARAMETERS #
+unitPrintBoiler		! 1: Logical unit number, -
+-1					! 2: Logical unit for monthly summaries, -
+1					! 3: Relative or absolute start time
+-1					! 4: Printing & integrating interval, h. -1 for monthly integration
+1					! 5: Number of inputs to avoid integration, -
+1					! 6: Output number to avoid integration
+INPUTS #
+$Time  POut_kW  PIn_kW  PLoss_kW PEl_kW PFuel_kW
+**
+$Time  POut_kW  PIn_kW  PLoss_kW PEl_kW PFuel_kW
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS #
+unitPrintBoilerHr = 33
+
+ASSIGN    temp\BOILER_HR.Prt    unitPrintBoilerHr
+
+UNIT 34 TYPE 46
+PARAMETERS #
+unitPrintBoilerHr		! 1: Logical unit number, -
+-1						! 2: Logical unit for monthly summaries, -
+1						! 3: Relative or absolute start time
+1						! 4: Printing & integrating interval, h. -1 for monthly integration
+3						! 5: Number of inputs to avoid integration, -
+1						! 6: Output number to avoid integration
+5						! 7: Output number to avoid integration
+6						! 8: Output number to avoid integration
+INPUTS #
+$Time  POut_kW  PIn_kW  PLoss_kW TIn TOut PEl_kW PFuel_kW nEng fLoad
+**
+$Time  POut_kW  PIn_kW  PLoss_kW TIn TOut PEl_kW PFuel_kW nEng fLoad
+
+*******************************
+**END chp_nnc.ddck
+*******************************

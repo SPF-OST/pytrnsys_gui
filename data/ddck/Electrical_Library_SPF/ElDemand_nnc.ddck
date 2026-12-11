@@ -1,0 +1,32 @@
+*******************************
+**BEGIN ElDemand_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : Ignacio Gurruchaga
+** Creation date  : 24.11.2026
+** Last changes   : 11.12.2026, IG: generic version for the library (_nnc: new naming convention), before a project
+**                  ddck ElecDem1.ddck that read the factory load of the project directly
+*****************************************
+
+***************************************************************************
+** Description:
+** Electrical demand of a GUI block ElectricConsumption (terminal El). Include it "as <block name>", e.g.
+** "COMMON$ Electrical_Library_SPF/ElDemand_nnc as ElecDem1", and give the demand in the config:
+**   deck ElecDem1PelDemIn_kW <variable or expression in kW>
+** e.g. a profile ddck of the project in the same block folder (PROJECT$ ElecDem1/<profile> , its names then also
+** start with ElecDem1) or a profile reader. Output: <block>Pel_dem [kW], taken from the electrical connection at El.
+** The electricity of the demand is not written to the energy balance here (@energy(out, el, ...)): add it in the
+** config or the profile ddck if the balance of the electrical layer is wanted.
+***************************************************************************
+
+EQUATIONS 1
+PelDemIn_kW = 0                          ! kW, demand, set in the config: deck <block>PelDemIn_kW <variable>
+
+EQUATIONS 2
+Pel_dem = MAX(PelDemIn_kW,0)             ! kW, demand (never negative)
+@pel(El) = @pelsign(El)*Pel_dem          ! kW, received at El
+
+*******************************
+**END ElDemand_nnc.ddck
+*******************************

@@ -11,7 +11,7 @@
 **                  19.11.2026, IG: azimuth convention in the southern hemisphere documented (no change of the model)
 **                  03.12.2026, IG: ground temperature at depthGround (Type 77, Kusuda), output Tground, for buried pipes
 **                  03.12.2026, IG: Tamb and pAmb not interpolated: the average-preserving interpolation of Type 9 was
-**                  unstable (Bad Rappenau 2025-26: step values -40...+61 degC for hourly means -8...+39 degC)
+**                  unstable (measured plant data 2025-26: step values -40...+61 degC for hourly means -8...+39 degC)
 *****************************************
 
 ***************************************************************************
