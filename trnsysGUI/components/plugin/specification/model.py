@@ -83,9 +83,14 @@ class Specification(_pc.BaseModel):
         alias="electrical-terminals", default=None
     )
     size: tuple[int, int]
+    standalone: bool = False
+    """A block without ports and terminals (e.g. a summary such as the energy sources and costs ES): only its ddck folder."""
 
     @_pc.model_validator(mode="after")
     def _oneConnectionOrTeePieceMustBeGiven(self) -> _tp.Self:
+        if self.standalone:
+            return self
+
         if (
             not self.connections
             and not self.teePieces
