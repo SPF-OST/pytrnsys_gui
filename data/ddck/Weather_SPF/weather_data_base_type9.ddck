@@ -12,6 +12,8 @@
 **                  03.12.2026, IG: ground temperature at depthGround (Type 77, Kusuda), output Tground, for buried pipes
 **                  03.12.2026, IG: Tamb and pAmb not interpolated: the average-preserving interpolation of Type 9 was
 **                  unstable (measured plant data 2025-26: step values -40...+61 degC for hourly means -8...+39 degC)
+**                  13.12.2026, IG: time step of the file as constant dtWeatherData (default 1 h); sub-hourly standard files
+**                  (weather_standard.py --step-min, e.g. 5-min measured data) with "deck weatherdtWeatherData 5/60"
 *****************************************
 
 ***************************************************************************
@@ -109,6 +111,7 @@ TrackSurfUser_3 = GT(ModeTracking,1)   ! surface-7
 TrackSurfUser_4 = GT(ModeTracking,1)   ! surface-8
 SkyModel = 4          ! Type 16 tilted surface model: 1 isotropic, 2 Hay-Davies, 3 Reindl, 4 Perez
 SolarConstant = 4871  ! kJ/hm2
+dtWeatherData = 1     ! h, time step of the weather file (13.12.2026; 5-min file: "deck weatherdtWeatherData 5/60" in the run config)
 startDayWeather = MOD(INT($START/24),365) + 1   ! day of the year of the simulation start
 
 ***********************************
@@ -119,7 +122,7 @@ PARAMETERS 50
 6                  ! 1: mode: skip lines up to START, no initial values (interval-ending averages)
 2                  ! 2: header lines
 11                 ! 3: number of values
-1                  ! 4: time interval of the data [h]
+dtWeatherData      ! 4: time interval of the data [h] (13.12.2026, before fixed 1)
 -1 1 0 1           ! hour: no interpolation, instantaneous
 -1 1 0 0           ! Tamb: not interpolated (interpolating averages oscillates: +-40 K within the hour)
 -1 1 0 0           ! RH: not interpolated (interpolating averages can overshoot)

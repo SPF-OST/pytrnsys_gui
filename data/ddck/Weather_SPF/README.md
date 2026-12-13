@@ -152,6 +152,15 @@ Radiation of the primary source (`--radiation`) and how the missing components a
 pressure) and for its gaps (flag 1 or 2). Without a secondary source, humidity, wind and pressure get constant
 defaults (70 %, 2 m/s, barometric pressure at the altitude), written in the JSON. `--synthetic` sets flag 3.
 
+**Sub-hourly files** (13.12.2026, converter 1.1): `--step-min 5` writes one line per 5 min (`--hours` stays the length in
+hours; the hour column then has 5 decimals). Use it for measured data with a finer step than 1 h, averaged to
+interval-ending means in local standard time beforehand (spec `"step_h": 5/60`, `"time_convention": "end"`). A coarser
+secondary source (`--fill-era5`, hourly) is held constant over the steps of its hour. The reader needs the time step:
+`deck weatherdtWeatherData 5/60` in the run config (constant `dtWeatherData` of `weather_data_base_type9.ddck`, default
+1 h). The radiation is not interpolated by Type 9, so with an hourly file the model irradiance is constant within each
+hour; a 5-min file gives 5-min irradiance. Hourly files are unchanged (checked: Bad Rappenau 1 h file byte-identical
+with converter 1.0). Example: `Simulations/Bad_Rappenau/ddck/WTH/5min/build_weather_5min.py` in the DigiSolar repository.
+
 ### Measured data spec (JSON)
 
 ```json
