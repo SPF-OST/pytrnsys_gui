@@ -1,0 +1,65 @@
+*******************************
+**BEGIN ebBus.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 10.12.2026
+** Last changes   : 10.12.2026, IG: first version, for the GUI block EBBUS
+*****************************************
+
+***************************************************************************
+** Description:
+** Electrical bus (GUI block EBBUS), balance of the electric power on one node:
+**   In1..In5   sources (PV, CHP, ...), direction in: power received from them (>= 0 when they generate)
+**   Bat        storage, bidirectional: its power is set by the storage component (battery ddck), the bus reads it;
+**              received from the storage > 0 (discharging), < 0 (charging)
+**   Grid       grid, bidirectional: closes the balance, delivered to the grid > 0 (export), < 0 (import)
+**   D1..D10    demands, direction out: power delivered to them (>= 0)
+** Unconnected terminals read 0 (placeholders "@pel": "0" in DdckPlaceHolderValues.json), except Grid: the bus defines
+** its power, so Grid must be connected (to a grid block).
+** The sign of each connection comes from the GUI: @pelsign(X) = +1 if the arrow of the connection points into
+** terminal X of this bus, -1 if it points away, so @pelsign(X)*@pel(X) is always the power received at X.
+** Outputs (local, prefixed with the component name, e.g. ebBusPelSrc):
+**   PelSrc      sum of the sources [kW]
+**   PelDem      sum of the demands [kW]
+**   PelSurplus  sources - demands, before the storage [kW]: input for the battery control
+**   PelBat      received from the storage [kW]
+**   PelGrid     delivered to the grid [kW] (= PelSurplus + PelBat)
+**   PelExp, PelImp  export to / import from the grid [kW] (both >= 0)
+** Include in the run config as: COMMON$ Electrical_Library_SPF/ebBus as <name of the block>
+***************************************************************************
+
+EQUATIONS 9
+PelSrc = @pelsign(In1)*@pel(In1) + @pelsign(In2)*@pel(In2) + @pelsign(In3)*@pel(In3) + @pelsign(In4)*@pel(In4) + @pelsign(In5)*@pel(In5)   ! kW, received from the sources
+PelDem = -(@pelsign(D1)*@pel(D1) + @pelsign(D2)*@pel(D2) + @pelsign(D3)*@pel(D3) + @pelsign(D4)*@pel(D4) + @pelsign(D5)*@pel(D5) + @pelsign(D6)*@pel(D6) + @pelsign(D7)*@pel(D7) + @pelsign(D8)*@pel(D8) + @pelsign(D9)*@pel(D9) + @pelsign(D10)*@pel(D10))   ! kW, delivered to the demands
+PelSurplus = PelSrc - PelDem                 ! kW, surplus before the storage (< 0: deficit)
+PelBat = @pelsign(Bat)*@pel(Bat)             ! kW, received from the storage (set by the storage component)
+PelGrid = PelSurplus + PelBat                ! kW, delivered to the grid (< 0: import)
+@pel(Grid) = -@pelsign(Grid)*PelGrid         ! kW, on the connection to the grid
+PelExp = MAX(0, PelGrid)                     ! kW, export
+PelImp = MAX(0, (-1)*PelGrid)               ! kW, import
+PelBalance = PelSrc + PelBat - PelDem - PelGrid   ! kW, check: always 0
+
+***********************************
+** Monthly printer of the bus
+***********************************
+CONSTANTS 1
+unitPrintBus = 361
+ASSIGN temp\EBBUS_MO.Prt unitPrintBus
+
+UNIT 362 TYPE 46
+PARAMETERS 5
+unitPrintBus    ! 1: Logical unit number
+-1              ! 2: Logical unit for monthly summaries
+1               ! 3: Relative or absolute start time
+-1              ! 4: Printing & integrating interval, h (-1: monthly)
+0               ! 5: Number of inputs to avoid integration
+INPUTS 8
+PelSrc PelDem PelSurplus PelBat PelGrid PelExp PelImp PelBalance
+**
+PelSrc PelDem PelSurplus PelBat PelGrid PelExp PelImp PelBalance
+
+*******************************
+**END ebBus.ddck
+*******************************
