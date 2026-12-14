@@ -6,6 +6,8 @@ import pathlib as _pl
 
 import numpy as num
 
+import trnsysGUI.hydraulicLoops.fluidLibrary as _lib
+
 
 class Type1924_TesPlugFlow:
     def __init__(self):
@@ -140,7 +142,7 @@ class Type1924_TesPlugFlow:
         return lines
 
     @staticmethod
-    def getOneHxParValues(nTes, idHx):
+    def getOneHxParValues(nTes, idHx, fluidName):
 
         lines = "*********Constant values of HX=%d***********\n" % idHx
 
@@ -160,11 +162,9 @@ class Type1924_TesPlugFlow:
         lines = lines + line
         line = "LamHx%d=50 ! W/mK only if modHx%d=0\n" % (idHx, idHx)
         lines = lines + line
-        line = (
-            "brineConcHx%d=0 ! [0-100] only if modHx%d=0 TO BE MODIFIED IF GLYCOL USED\n"
-            % (idHx, idHx)
-        )
+        line = "brineConcHx%d=0 ! [0-100] only if modHx%d=0\n" % (idHx, idHx)
         lines = lines + line
+        lines = lines + _getHxHeatTransferComment(idHx, fluidName)
 
         line = "VHx%d=0. \n" % (idHx)
         lines = lines + line
@@ -728,7 +728,7 @@ class Type1924_TesPlugFlow:
         lines = lines + line
         line = "unitPrinter = %d \n" % (nPrinterUnit)
         lines = lines + line
-        line = "ASSIGN temp\\TES%s_MO.dat unitPrinter\n" % (self.nameTes)
+        line = "ASSIGN temp\\TES%s_MO.Prt unitPrinter\n" % (self.nameTes)
         lines = lines + line
         line = "UNIT %d TYPE 46\n" % nPrinterUnit
         lines = lines + line
@@ -1023,7 +1023,8 @@ class Type1924_TesPlugFlow:
         lines = lines + "nHxUsed=%d \n" % (nHxs)
 
         for idHx in range(nHxs):
-            line = self.getOneHxParValues(nTes, idHx + 1)
+            fluidName = self.connectorsHx[idHx]["fluidName"]
+            line = self.getOneHxParValues(nTes, idHx + 1, fluidName)
             lines = lines + line
 
         lines = lines + self.getSensorPositionValues(nTes)
@@ -1035,3 +1036,15 @@ class Type1924_TesPlugFlow:
 
         outputFilePath = _pl.Path(path) / f"{tankName}.{self.extension}"
         outputFilePath.write_text(lines)
+
+
+def _getHxHeatTransferComment(idHx, fluidName):
+    # The type computes the heat transfer inside the heat exchanger from a glycol concentration,
+    # not from the properties of the fluid.
+    if fluidName == _lib.WATER.name:
+        return "! heat transfer inside HX%d computed as for water\n" % idHx
+
+    return (
+        "! WARNING: heat transfer inside HX%d computed as for water (concentration 0), but its loop fluid is %s\n"
+        % (idHx, fluidName)
+    )

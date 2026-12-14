@@ -75,7 +75,7 @@ class TestEditor:
 
         editor = mainWindow.editor
 
-        self._exportAndTestStorageDdckFiles(editor, helper)
+        self._exportAndTestStorageDdckFiles(editor, helper, monkeypatch)
 
     @_pt.mark.parametrize("testProject", TEST_CASES)
     def testExportHydraulic(
@@ -127,7 +127,7 @@ class TestEditor:
 
         monkeypatch.chdir(helper.actualProjectFolderPath)
 
-        self._exportAndTestStorageDdckFiles(editor, helper)
+        self._exportAndTestStorageDdckFiles(editor, helper, monkeypatch)
 
         self._exportAndTestHydraulicDdckFile(editor, helper)
 
@@ -135,8 +135,13 @@ class TestEditor:
             mainWindow, testProject, helper, monkeypatch
         )
 
-    def _exportAndTestStorageDdckFiles(self, editor, helper):
-        storageTankNames = self._exportStorageTanksAndGetNames(editor)
+    def _exportAndTestStorageDdckFiles(self, editor, helper, monkeypatch):
+        with monkeypatch.context() as context:
+            # warnings about loop fluids other than water: not what these tests check
+            context.setattr(
+                _qtw.QMessageBox, "warning", lambda parent, title, text: None
+            )
+            storageTankNames = self._exportStorageTanksAndGetNames(editor)
         for storageTankName in storageTankNames:
             ddckFileRelativePath = (
                 f"ddck/{storageTankName}/{storageTankName}.ddck"
