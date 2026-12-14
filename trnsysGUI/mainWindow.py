@@ -111,11 +111,10 @@ class MainWindow(_qtw.QMainWindow):
 
         exportHydCtrlAction = _qtw.QAction(
             _img.TOOLBAR_EXPORT_CONTROL_SVG.icon(),
-            "Export user_control_default.ddck and pump_consumption_file.ddck",
+            "Export user_control_default.ddck",
             self,
         )
         exportHydCtrlAction.triggered.connect(self.exportHydraulicControl)
-        exportHydCtrlAction.triggered.connect(self.exportPumpConsumptionFile)
 
         exportDckAction = _qtw.QAction(
             _img.TOOLBAR_EXPORT_DCK_SVG.icon(), "Export dck", self
@@ -298,11 +297,14 @@ class MainWindow(_qtw.QMainWindow):
         exportElectricalActionMenu.triggered.connect(self.exportElectricalDdck)
 
         exportHydCtrlActionMenu = _qtw.QAction(
-            "Export user_control_default.ddck and pump_consumption_default.ddck",
-            self,
+            "Export user_control_default.ddck", self
         )
         exportHydCtrlActionMenu.triggered.connect(self.exportHydraulicControl)
-        exportHydCtrlActionMenu.triggered.connect(
+
+        exportPumpConsumptionActionMenu = _qtw.QAction(
+            "Export pump_consumption_default.ddck", self
+        )
+        exportPumpConsumptionActionMenu.triggered.connect(
             self.exportPumpConsumptionFile
         )
 
@@ -343,6 +345,7 @@ class MainWindow(_qtw.QMainWindow):
         fluidsActionMenu.triggered.connect(self.editFluids)
         self.projectMenu.addAction(fluidsActionMenu)
         self.projectMenu.addAction(exportHydCtrlActionMenu)
+        self.projectMenu.addAction(exportPumpConsumptionActionMenu)
         self.projectMenu.addAction(
             exportDdckPlaceHolderValuesJsonFileActionMenu
         )

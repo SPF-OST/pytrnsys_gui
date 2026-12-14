@@ -198,8 +198,9 @@ ddTcwOffset = 36 ! Days of minimum surface temperature
             ip for ip in self._hasInternalPipings if isinstance(ip, _pump.Pump)
         ]
 
-        formattedSummedPumpConsumptionNames = " + ".join(
-            p.exportPumpConsumptionName() for p in pumps
+        # without pumps the sum is 0, which TRNSYS needs written out
+        formattedSummedPumpConsumptionNames = (
+            " + ".join(p.exportPumpConsumptionName() for p in pumps) or "0"
         )
 
         result = f"""\
