@@ -1421,5 +1421,6 @@
             "hasUserDefinedName": false,
             "name": "loop6"
         }
-    ]
+    ],
+    "massFlowSolver": "julia"
 }

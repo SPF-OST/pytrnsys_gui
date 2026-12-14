@@ -52,4 +52,6 @@ class Encoder(json.JSONEncoder):
             c.toDict() for c in obj.electricalConnections
         ]
 
+        res["massFlowSolver"] = obj.massFlowSolver
+
         return res

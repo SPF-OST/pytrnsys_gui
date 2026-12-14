@@ -1,3 +1,5 @@
+For how the code is organized, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Installation from source / Developer installation
 
 #### Prerequisites
@@ -54,12 +56,7 @@ All the following commands should be run from the `pytrnsys_gui` directory. The 
    ```commandline
    python dev-tools\generateGuiClassesFromQtCreatorStudioUiFiles.py
    ```
-5. Tag the editable install of `pytrnsys-gui`
-   ```commandline
-   python setup.py egg_info -b dev
-   ```
-   (By adding this tag we make sure that the Qt Creator .ui files are re-generated each time the GUI is started.)
-6. Now you can run `pytrnsys-gui`!
+5. Now you can run `pytrnsys-gui`!
     ```commandline
     python trnsysGUI\gui.py
     ```
@@ -79,6 +76,9 @@ I.e., whenever you open a new console window from which you want to start the GU
 to activate the environment (step 2. above).
 
 ## Managing requirements
+
+Write editable requirements in the `.in` files without an `#egg=` suffix (e.g. `-e file:.`): with the suffix,
+`pip-compile-multi` compiles them into non-editable ones.
 
 ### Adding new/removing packages and updating package versions pinned in .in files
 ```commandline
@@ -104,6 +104,9 @@ python -m uv pip sync .\requirements\dev.txt
 
 ## Static checks and unit tests
 
+Run `black`, `pylint` and `mypy` only through `devTools.py`, as CI does, not directly or on single files: their
+settings, e.g. black's line length, are only set there.
+
 ### Show all `devTools` script options
 ```commandline
 python .\dev-tools\devTools.py --help
@@ -114,8 +117,6 @@ python .\dev-tools\devTools.py --help
 python .\dev-tools\devTools.py --black=""
 ```
 
-The line length of 79 is only set in `devTools.py`: running `black` directly uses its default of 88.
-
 ### Run static checks and unit tests ###
 ```commandline
 python .\dev-tools\devTools.py -s -u
@@ -124,3 +125,35 @@ python .\dev-tools\devTools.py -s -u
 The unit tests leave untracked output files under `tests\**\data\`. To list them, run `git clean -nd -- tests`.
 Remove them before rerunning the tests: some tests fail if they're still there (e.g.
 `testHydraulicModesGui.py::testRunModesInvalidDckUnmodifiedDlls`).
+
+Run the tests in a checkout named `pytrnsys_gui` at a short path: the `testConfigFileUpdater` tests compare
+paths that contain the checkout's name, and TRNSYS isn't long-path aware. In a checkout about 115 characters
+deep, `testMassFlowSolver` crashed TRNSYS for the projects with long names
+(`ex-hx-two-flow-solver-parameter-lines_*_99`).
+
+The tests run TRNSYS from `C:\TRNSYS18\Exe\TrnEXE.exe`, and it must be a TRNSYS kernel compiled with a higher
+limit on the number of CONSTANTs and EQUATIONs: the pytrnsys developers provide it, get in touch at
+spf-info@ost.ch. With the stock kernel, `testMassFlowSolver` fails for
+`ex-hx-two-flow-solver-parameter-lines_complex_99`, because TRNSYS stops with error 22 ("The array which holds
+the EQUATIONs and CONSTANTs has been corruped").
+
+To run the tests on another commit without touching your checkout, use a worktree in a folder that is also named
+`pytrnsys_gui`, at a short path (`git worktree add --detach <dir>\pytrnsys_gui <commit>`). Generate the UI code
+there first (`python dev-tools\generateGuiClassesFromQtCreatorStudioUiFiles.py`). The virtual environment of your
+main checkout can be reused: run `python -m pytest` from the worktree, which puts it first on the path, so its
+`trnsysGUI` is tested and not the editable install.
+
+A pull request with merge conflicts gets no CI run: GitHub runs the `pull_request` workflows on the PR merged into
+its base, which doesn't exist until the conflicts are resolved.
+
+## SonarCloud
+
+SonarCloud analyses every PR and every push to `master`, and its quality gate shows up as a GitHub check.
+
+1. On a PR, the gate only looks at the code the PR changes. On `master`, it looks at all code changed since a
+   baseline set in the SonarCloud project settings.
+2. Sonar adds and changes rules without notice, and you'll only see them in the next analysis after a push. So a
+   push to `master` can fail the gate on code it didn't touch: check the gate's issue list for what it found.
+3. To suppress an issue, put `# NOSONAR` at the end of the line Sonar reports it on. If black would wrap that line,
+   shorten it, e.g. with a type alias.
+4. Don't write the word NOSONAR anywhere else in a comment: Sonar reads it as a malformed suppression (`S7632`).
