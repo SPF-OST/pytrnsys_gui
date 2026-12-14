@@ -1032,8 +1032,7 @@ Tcw=1
             if hasattr(t, "isTempering"):
                 self.logger.debug("tv has " + str(t.isTempering))
 
-        # fluids of the diagram (older diagrams: only the built-in water and brine)
-        self.fluids = _hlm.Fluids.createFromJson(blocklist.get("fluids", []))
+        self.fluids = self._decodeFluids(blocklist)
         self._decodeHydraulicLoops(blocklist)
 
         _econn.decodeConnections(
@@ -1041,6 +1040,13 @@ Tcw=1
         )
 
         self._setHydraulicLoopsOnStorageTanks()
+
+    @staticmethod
+    def _decodeFluids(blocklist: _tp.Mapping[str, _tp.Any]) -> _hlm.Fluids:
+        if "fluids" not in blocklist:
+            return _hlm.Fluids.createForDiagramSavedWithoutFluids()
+
+        return _hlm.Fluids.createFromJson(blocklist["fluids"])
 
     @staticmethod
     def _decodeMassFlowSolver(

@@ -11,8 +11,6 @@ from __future__ import annotations
 import dataclasses as _dc
 import typing as _tp
 
-from . import _serialization as _ser
-
 
 @_dc.dataclass(frozen=True)
 class LibraryFluid:  # pylint: disable=too-many-instance-attributes
@@ -22,15 +20,6 @@ class LibraryFluid:  # pylint: disable=too-many-instance-attributes
     thermalConductivityInWPerMK: float
     dynamicViscosityInPaS: float
     description: str
-
-    def createFluid(self) -> _ser.Fluid:
-        return _ser.Fluid(
-            self.name,
-            specificHeatCapacityInJPerKgK=self.specificHeatCapacityInJPerKgK,
-            densityInKgPerM3=self.densityInKgPerM3,
-            thermalConductivityInWPerMK=self.thermalConductivityInWPerMK,
-            dynamicViscosityInPaS=self.dynamicViscosityInPaS,
-        )
 
 
 WATER = LibraryFluid(

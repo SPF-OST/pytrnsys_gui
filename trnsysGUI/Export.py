@@ -754,22 +754,9 @@ INPUTS {len(allVariableNames)}
         return temperatureVariableNames
 
     def exportFluids(self) -> str:
-        def getValueOrVariableName(
-            valueOrVariable: float | _hlm.Variable, factor: float = 1
-        ) -> float | str:
-            if isinstance(valueOrVariable, float):
-                # rounded: 3816 J/(kg K) * 1e-3 gives 3.816, not 3.8160000000000003
-                return round(valueOrVariable * factor, 10)
-
-            if isinstance(valueOrVariable, _hlm.Variable):
-                if factor == 1:
-                    return valueOrVariable.name
-
-                return f"{valueOrVariable.name}*{factor}"
-
-            raise ValueError(
-                f"Can't deal with type {type(valueOrVariable).__name__}."
-            )
+        def scale(value: float, factor: float = 1) -> float:
+            # rounded: 3816 J/(kg K) * 1e-3 gives 3.816, not 3.8160000000000003
+            return round(value * factor, 10)
 
         template = """\
 *******************************************************************************************
@@ -779,9 +766,9 @@ INPUTS {len(allVariableNames)}
 CONSTANTS {{7 * fluids|length}}
 {% for fluid in fluids -%}
 ** {{fluid.name}}
-{% set rho = getValueOrVariableName(fluid.densityInKgPerM3) -%}
-{% set cp = getValueOrVariableName(fluid.specificHeatCapacityInJPerKgK, 1e-3) -%}
-{% set cpSI = getValueOrVariableName(fluid.specificHeatCapacityInJPerKgK) -%}
+{% set rho = scale(fluid.densityInKgPerM3) -%}
+{% set cp = scale(fluid.specificHeatCapacityInJPerKgK, 1e-3) -%}
+{% set cpSI = scale(fluid.specificHeatCapacityInJPerKgK) -%}
 F{{fluid.name}}Rho = {{rho}} ! [kg/m^3] density
 F{{fluid.name}}Cp = {{cp}} ! [kJ/(kg*K)] specific heat capacity
 F{{fluid.name}}CpSI = {{cpSI}} ! [J/(kg*K)]
@@ -795,7 +782,7 @@ F{{fluid.name}}MuKgmh = F{{fluid.name}}Mu*3600 ! [kg/(m*h)]
         return self._render(
             template,
             fluids=fluids,
-            getValueOrVariableName=getValueOrVariableName,
+            scale=scale,
         )
 
     def exportHydraulicLoops(self) -> str:

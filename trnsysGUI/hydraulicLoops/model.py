@@ -3,7 +3,6 @@ from __future__ import annotations
 __all__ = ["Fluid", "HydraulicLoop", "HydraulicLoops", "Fluids"]
 
 import abc as _abc
-import dataclasses as _dc
 import itertools as _it
 import typing as _tp
 
@@ -17,7 +16,16 @@ if _tp.TYPE_CHECKING:
     import trnsysGUI.connection.singlePipeConnection as _spc  # type: ignore[name-defined]
 
 Fluid = _ser.Fluid
-Variable = _ser.Variable
+
+
+def createFluid(libraryFluid: _lib.LibraryFluid) -> Fluid:
+    return Fluid(
+        libraryFluid.name,
+        specificHeatCapacityInJPerKgK=libraryFluid.specificHeatCapacityInJPerKgK,
+        densityInKgPerM3=libraryFluid.densityInKgPerM3,
+        thermalConductivityInWPerMK=libraryFluid.thermalConductivityInWPerMK,
+        dynamicViscosityInPaS=libraryFluid.dynamicViscosityInPaS,
+    )
 
 
 class Name(_abc.ABC):
@@ -192,9 +200,9 @@ class HydraulicLoops:
 
 
 class Fluids:
-    # built in: every diagram has them (values of head.ddck, can be edited in the diagram)
-    WATER = _lib.WATER.createFluid()
-    BRINE = _lib.BRINE.createFluid()
+    # built in: every diagram has them (they can be edited in the diagram, but not removed)
+    WATER = createFluid(_lib.WATER)
+    BRINE = createFluid(_lib.BRINE)
 
     def __init__(self, fluids: _tp.Sequence[_ser.Fluid]) -> None:
         duplicateNames = _getDuplicates(f.name for f in fluids)
@@ -203,22 +211,27 @@ class Fluids:
                 f"Fluid names must be unique (the following names were duplicated: {','.join(duplicateNames)})."
             )
 
+        missingBuiltInNames = [
+            n
+            for n in (self.WATER.name, self.BRINE.name)
+            if not any(f.name == n for f in fluids)
+        ]
+        if missingBuiltInNames:
+            raise ValueError(
+                f"The diagram lacks the built-in fluids {', '.join(missingBuiltInNames)}."
+            )
+
         # fluids are compared by identity (eq=False): new pipes take the diagram's own water (getDefaultFluid)
-        fluidList = [_withAllProperties(f) for f in fluids]
-
-        haveWater = any(f.name == self.WATER.name for f in fluidList)
-        if not haveWater:
-            fluidList.append(self.WATER)
-
-        haveBrine = any(f.name == self.BRINE.name for f in fluidList)
-        if not haveBrine:
-            fluidList.append(self.BRINE)
-
-        self.fluids = sorted(fluidList, key=lambda f: f.name)
+        self.fluids = sorted(fluids, key=lambda f: f.name)
 
     @staticmethod
     def createDefault() -> "Fluids":
-        return Fluids([])
+        return Fluids([Fluids.WATER, Fluids.BRINE])
+
+    @staticmethod
+    def createForDiagramSavedWithoutFluids() -> "Fluids":
+        """The loops of diagrams saved before fluids were saved with them use the built-in water and brine."""
+        return Fluids.createDefault()
 
     @staticmethod
     def createFromJson(sequence: _tp.Sequence[_tp.Dict]) -> "Fluids":
@@ -238,27 +251,6 @@ class Fluids:
     def getFluid(self, name: str) -> _tp.Optional[_ser.Fluid]:
         fluid = _getSingleOrNone(f for f in self.fluids if f.name == name)
         return fluid
-
-
-def _withAllProperties(fluid: _ser.Fluid) -> _ser.Fluid:
-    """Conductivity and viscosity missing (diagram saved before they existed): values of the built-in fluid of
-    the same name, otherwise of water."""
-    if (
-        fluid.thermalConductivityInWPerMK is not None
-        and fluid.dynamicViscosityInPaS is not None
-    ):
-        return fluid
-    reference = {_lib.BRINE.name: _lib.BRINE}.get(fluid.name, _lib.WATER)
-    return _dc.replace(
-        fluid,
-        thermalConductivityInWPerMK=(
-            fluid.thermalConductivityInWPerMK
-            or reference.thermalConductivityInWPerMK
-        ),
-        dynamicViscosityInPaS=(
-            fluid.dynamicViscosityInPaS or reference.dynamicViscosityInPaS
-        ),
-    )
 
 
 _TValue_co = _tp.TypeVar("_TValue_co", covariant=True)

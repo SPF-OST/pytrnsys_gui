@@ -6,6 +6,7 @@ import uuid as _uuid
 import pytrnsys.utils.serialization as _ser
 
 from . import connectionsDefinitionMode as _cdm
+from . import fluidLibrary as _lib
 
 
 @_dc.dataclass
@@ -18,17 +19,95 @@ class Variable(_ser.UpgradableJsonSchemaMixinVersion0):
 
 
 @_dc.dataclass(frozen=True, eq=False)
-class Fluid(_ser.UpgradableJsonSchemaMixinVersion0):
+class FluidVersion0(_ser.UpgradableJsonSchemaMixinVersion0):
+    """The heat capacity and density could refer to head.ddck variables, and the conductivity and viscosity are
+    missing in diagrams saved before they existed."""
+
     name: str
     specificHeatCapacityInJPerKgK: _tp.Union[Variable, float]  # NOSONAR
     densityInKgPerM3: _tp.Union[Variable, float]  # NOSONAR
-    # None in diagrams saved before these properties existed: Fluids fills them in
     thermalConductivityInWPerMK: _tp.Optional[float] = None
     dynamicViscosityInPaS: _tp.Optional[float] = None
 
     @classmethod
     def getVersion(cls) -> _uuid.UUID:
         return _uuid.UUID("5b1d8eb8-e9c0-4c6a-b14f-0a7216b60132")
+
+
+@_dc.dataclass(frozen=True, eq=False)
+class Fluid(_ser.UpgradableJsonSchemaMixin):
+    name: str
+    specificHeatCapacityInJPerKgK: float
+    densityInKgPerM3: float
+    thermalConductivityInWPerMK: float
+    dynamicViscosityInPaS: float
+
+    @classmethod
+    def upgrade(
+        cls, superseded: _ser.UpgradableJsonSchemaMixinVersion0
+    ) -> "Fluid":
+        """Gives the fluid the values the GUI used for it until then."""
+        assert isinstance(superseded, FluidVersion0)
+
+        reference = (
+            _lib.BRINE if superseded.name == _lib.BRINE.name else _lib.WATER
+        )
+
+        specificHeatCapacity = _getValue(
+            superseded.specificHeatCapacityInJPerKgK
+        )
+        density = _getValue(superseded.densityInKgPerM3)
+
+        thermalConductivity = superseded.thermalConductivityInWPerMK
+        if thermalConductivity is None:
+            thermalConductivity = reference.thermalConductivityInWPerMK
+
+        dynamicViscosity = superseded.dynamicViscosityInPaS
+        if dynamicViscosity is None:
+            dynamicViscosity = reference.dynamicViscosityInPaS
+
+        return Fluid(
+            superseded.name,
+            specificHeatCapacity,
+            density,
+            thermalConductivity,
+            dynamicViscosity,
+        )
+
+    @classmethod
+    def getSupersededClass(
+        cls,
+    ) -> _tp.Type[_ser.UpgradableJsonSchemaMixinVersion0]:
+        return FluidVersion0
+
+    @classmethod
+    def getVersion(cls) -> _uuid.UUID:
+        return _uuid.UUID("12f985be-a1ef-424f-a355-1515ea1b5b9b")
+
+
+def _getValue(valueOrVariable: _tp.Union[Variable, float]) -> float:
+    if not isinstance(valueOrVariable, Variable):
+        return valueOrVariable
+
+    return _getHeadDdckValue(valueOrVariable.name)
+
+
+def _getHeadDdckValue(variableName: str) -> float:
+    if variableName == "CPWAT_SI":
+        return _lib.WATER.specificHeatCapacityInJPerKgK
+
+    if variableName == "RHOWAT":
+        return _lib.WATER.densityInKgPerM3
+
+    if variableName == "CPBRI_SI":
+        return _lib.BRINE.specificHeatCapacityInJPerKgK
+
+    if variableName == "RHOBRI":
+        return _lib.BRINE.densityInKgPerM3
+
+    raise _ser.SerializationError(
+        f"Unknown fluid property variable `{variableName}`."
+    )
 
 
 @_dc.dataclass

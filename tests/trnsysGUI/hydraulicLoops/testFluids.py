@@ -1,5 +1,7 @@
 import re as _re
 
+import pytest as _pt
+
 import trnsysGUI.hydraulicLoops._dialogs.edit.dialog as _dialog
 import trnsysGUI.hydraulicLoops._dialogs.edit.model as _gmodel
 import trnsysGUI.hydraulicLoops.fluidLibrary as _lib
@@ -19,8 +21,10 @@ def testLibraryFluidNamesAreValidUniqueAndNotBuiltIn() -> None:
 
 
 def testOwnFluidsAreSavedAndLoadedWithTheDiagram() -> None:
-    ownFluid = _lib.LIBRARY_FLUIDS[0].createFluid()
-    fluids = _model.Fluids([ownFluid])
+    ownFluid = _model.createFluid(_lib.LIBRARY_FLUIDS[0])
+    fluids = _model.Fluids(
+        [_model.Fluids.WATER, _model.Fluids.BRINE, ownFluid]
+    )
 
     loaded = _model.Fluids.createFromJson(fluids.toJson())
 
@@ -36,8 +40,8 @@ def testOwnFluidsAreSavedAndLoadedWithTheDiagram() -> None:
     assert loaded.getDefaultFluid() is loaded.getFluid("water")
 
 
-def testDiagramWithoutFluidsHasTheBuiltInOnes() -> None:
-    loaded = _model.Fluids.createFromJson([])
+def testDiagramSavedWithoutFluidsHasTheBuiltInOnes() -> None:
+    loaded = _model.Fluids.createForDiagramSavedWithoutFluids()
 
     assert [f.name for f in loaded.fluids] == ["brine", "water"]
     water = loaded.getDefaultFluid()
@@ -45,53 +49,71 @@ def testDiagramWithoutFluidsHasTheBuiltInOnes() -> None:
     assert water.thermalConductivityInWPerMK == 0.58
 
 
+@_pt.mark.parametrize("missingName", ["water", "brine"])
+def testFluidsWithoutABuiltInFluidAreInvalid(missingName: str) -> None:
+    fluids = [_model.Fluids.WATER, _model.Fluids.BRINE]
+    savedFluids = [f.to_dict() for f in fluids if f.name != missingName]
+
+    with _pt.raises(ValueError, match=missingName):
+        _model.Fluids.createFromJson(savedFluids)
+
+
 def testEditedWaterIsKeptAndUsedForNewPipes() -> None:
-    water = _lib.WATER.createFluid()
-    edited = type(water)(
+    edited = _model.Fluid(
         "water",
         specificHeatCapacityInJPerKgK=4180.0,
         densityInKgPerM3=992.0,
         thermalConductivityInWPerMK=0.63,
         dynamicViscosityInPaS=0.65e-3,
     )
+    fluids = _model.Fluids([edited, _model.Fluids.BRINE])
 
-    loaded = _model.Fluids.createFromJson(_model.Fluids([edited]).toJson())
+    loaded = _model.Fluids.createFromJson(fluids.toJson())
 
     default = loaded.getDefaultFluid()
     assert default.densityInKgPerM3 == 992.0
     assert default.dynamicViscosityInPaS == 0.65e-3
 
 
-def testFluidsSavedWithoutConductivityAndViscosityGetWaterValues() -> None:
-    oldJson: list[dict] = [
-        {
-            "name": "myOil",
-            "specificHeatCapacityInJPerKgK": 2100.0,
-            "densityInKgPerM3": 880.0,
-            "__version__": "5b1d8eb8-e9c0-4c6a-b14f-0a7216b60132",
-        },
-        {
-            "name": "brine",
-            "specificHeatCapacityInJPerKgK": {
-                "name": "CPBRI_SI",
-                "__version__": "3196024b-6775-42bc-92d2-e11d60c64bac",
-            },
-            "densityInKgPerM3": {
-                "name": "RHOBRI",
-                "__version__": "3196024b-6775-42bc-92d2-e11d60c64bac",
-            },
-            "__version__": "5b1d8eb8-e9c0-4c6a-b14f-0a7216b60132",
-        },
-    ]
+_FLUID_VERSION_0 = "5b1d8eb8-e9c0-4c6a-b14f-0a7216b60132"
+_VARIABLE_VERSION = "3196024b-6775-42bc-92d2-e11d60c64bac"
 
-    loaded = _model.Fluids.createFromJson(oldJson)
 
-    myOil = loaded.getFluid("myOil")
-    assert myOil
-    assert myOil.thermalConductivityInWPerMK == 0.58
-    assert myOil.dynamicViscosityInPaS == 1.0e-3
-    brine = loaded.getFluid("brine")
-    assert brine and brine.thermalConductivityInWPerMK == 0.40
+def testFluidWithoutConductivityAndViscosityGetsTheValuesOfWater() -> None:
+    saved = {
+        "name": "myOil",
+        "specificHeatCapacityInJPerKgK": 2100.0,
+        "densityInKgPerM3": 880.0,
+        "__version__": _FLUID_VERSION_0,
+    }
+
+    fluid = _model.Fluid.from_dict(saved)
+
+    assert fluid.specificHeatCapacityInJPerKgK == 2100.0
+    assert fluid.thermalConductivityInWPerMK == 0.58
+    assert fluid.dynamicViscosityInPaS == 1.0e-3
+
+
+def testBrineWithHeadDdckVariablesGetsTheValuesOfBrine() -> None:
+    saved = {
+        "name": "brine",
+        "specificHeatCapacityInJPerKgK": {
+            "name": "CPBRI_SI",
+            "__version__": _VARIABLE_VERSION,
+        },
+        "densityInKgPerM3": {
+            "name": "RHOBRI",
+            "__version__": _VARIABLE_VERSION,
+        },
+        "__version__": _FLUID_VERSION_0,
+    }
+
+    brine = _model.Fluid.from_dict(saved)
+
+    assert brine.specificHeatCapacityInJPerKgK == 3816.0
+    assert brine.densityInKgPerM3 == 1016.0
+    assert brine.thermalConductivityInWPerMK == 0.40
+    assert brine.dynamicViscosityInPaS == 2.3e-3
 
 
 def testPipeDiameterIsEnteredInMillimetresAndStoredInCentimetres() -> None:

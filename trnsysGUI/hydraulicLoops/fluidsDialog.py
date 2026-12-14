@@ -108,24 +108,19 @@ class FluidsDialog(_qtw.QDialog):
         usedBy = self._usedBy(fluid.name)
         description = _lib.BUILT_IN_DESCRIPTIONS.get(fluid.name, description)
 
-        cells: list[tuple[str, bool, _tp.Any]] = [
-            (fluid.name, not isBuiltIn and not usedBy, None),
-            *_valueCell(fluid.specificHeatCapacityInJPerKgK),
-            *_valueCell(fluid.densityInKgPerM3),
-            (f"{fluid.thermalConductivityInWPerMK or 0:g}", True, None),
-            (
-                f"{(fluid.dynamicViscosityInPaS or 0) * _MPAS_PER_PAS:g}",
-                True,
-                None,
-            ),
-            (", ".join(usedBy), False, None),
-            (description, False, None),
+        cells: list[tuple[str, bool]] = [
+            (fluid.name, not isBuiltIn and not usedBy),
+            (f"{fluid.specificHeatCapacityInJPerKgK:g}", True),
+            (f"{fluid.densityInKgPerM3:g}", True),
+            (f"{fluid.thermalConductivityInWPerMK:g}", True),
+            (f"{fluid.dynamicViscosityInPaS * _MPAS_PER_PAS:g}", True),
+            (", ".join(usedBy), False),
+            (description, False),
         ]
-        for column, (text, isEditable, data) in enumerate(cells):
+        for column, (text, isEditable) in enumerate(cells):
             item = _qtw.QTableWidgetItem(text)
             if not isEditable:
                 item.setFlags(item.flags() & ~_qtc.Qt.ItemIsEditable)
-            item.setData(_qtc.Qt.UserRole, data)
             self._table.setItem(row, column, item)
         self._table.resizeColumnToContents(_NAME)
 
@@ -149,7 +144,8 @@ class FluidsDialog(_qtw.QDialog):
                 f"The diagram already has a fluid called `{libraryFluid.name}`.",
             )
             return
-        self._addRow(libraryFluid.createFluid(), libraryFluid.description)
+        fluid = _model.createFluid(libraryFluid)
+        self._addRow(fluid, libraryFluid.description)
 
     def _addNew(self) -> None:
         names = {n.lower() for n in self._names()}
@@ -210,16 +206,13 @@ class FluidsDialog(_qtw.QDialog):
                 return f"The name `{name}` is used twice (names are case insensitive)."
             seen.add(name.lower())
             try:
-                cp = self._readValue(row, _CP)
-                rho = self._readValue(row, _RHO)
+                cp = float(self._cell(row, _CP).text())
+                rho = float(self._cell(row, _RHO).text())
                 conductivity = float(self._cell(row, _LAMBDA).text())
                 viscosity = float(self._cell(row, _MU).text()) / _MPAS_PER_PAS
             except ValueError:
                 return f"`{name}`: the properties must be numbers."
-            values = [conductivity, viscosity] + [
-                v for v in (cp, rho) if isinstance(v, float)
-            ]
-            if any(v <= 0 for v in values):
+            if any(v <= 0 for v in (cp, rho, conductivity, viscosity)):
                 return f"`{name}`: the properties must be positive."
             fluids.append(
                 _ser.Fluid(
@@ -232,13 +225,6 @@ class FluidsDialog(_qtw.QDialog):
             )
         return fluids
 
-    def _readValue(self, row: int, column: int) -> float | _ser.Variable:
-        """A number, or the head.ddck variable of a diagram saved before (shown read-only)."""
-        variable = self._cell(row, column).data(_qtc.Qt.UserRole)
-        if isinstance(variable, _ser.Variable):
-            return variable
-        return float(self._cell(row, column).text())
-
     @classmethod
     def showDialog(
         cls,
@@ -249,11 +235,3 @@ class FluidsDialog(_qtw.QDialog):
         return (
             cls(fluids, hydraulicLoops, parent).exec() == _qtw.QDialog.Accepted
         )
-
-
-def _valueCell(
-    value: float | _ser.Variable,
-) -> list[tuple[str, bool, _tp.Any]]:
-    if isinstance(value, _ser.Variable):
-        return [(value.name, False, value)]
-    return [(f"{value:g}", True, None)]
