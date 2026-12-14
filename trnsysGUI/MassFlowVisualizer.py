@@ -32,7 +32,13 @@ _MAX_SPEED = 100000.0  # images (time steps) per second that can be entered
 
 # blocks that only distribute the flow: with "only at main components" a pipe shows its values only if at least one
 # of its ends is another component (collector, heat exchanger, storage, boiler, heat pump, tap, ...)
-_DISTRIBUTION_BLOCKS = (_tpb.TeePieceBase, _pump.Pump, _tv.TVentil, _conn.Connector, _dpcb.DoublePipeConnectorBase)
+_DISTRIBUTION_BLOCKS = (
+    _tpb.TeePieceBase,
+    _pump.Pump,
+    _tv.TVentil,
+    _conn.Connector,
+    _dpcb.DoublePipeConnectorBase,
+)
 
 # line width of the electrical connections: from no power to the largest power of the file
 _MIN_ELECTRICAL_WIDTH = 1.5
@@ -101,7 +107,20 @@ class _DayMonthPicker(_qtw.QFrame):
     No weekdays and no year, because the simulated year is not known (only the year
     index, "year 2", when the file goes beyond the first year)."""
 
-    _MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    _MONTH_NAMES = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+    ]
 
     def __init__(self, dateTimeEdit: _qtw.QDateTimeEdit, onPicked):
         super().__init__(None, _qtc.Qt.Popup)
@@ -126,7 +145,9 @@ class _DayMonthPicker(_qtw.QFrame):
                 label += f" (year {year - firstYear + 1})"
             self._monthComboBox.addItem(label)
         current = dateTimeEdit.date()
-        self._monthComboBox.setCurrentIndex(self._months.index((current.year(), current.month())))
+        self._monthComboBox.setCurrentIndex(
+            self._months.index((current.year(), current.month()))
+        )
         self._monthComboBox.currentIndexChanged.connect(self._fillDays)
 
         self._daysLayout = _qtw.QGridLayout()
@@ -152,7 +173,9 @@ class _DayMonthPicker(_qtw.QFrame):
             if date == current:
                 button.setStyleSheet("font-weight: bold")
             button.clicked.connect(lambda _=False, d=date: self._pick(d))
-            self._daysLayout.addWidget(button, (day - 1) // 7, (day - 1) % 7)  # 7 per row, no weekdays
+            self._daysLayout.addWidget(
+                button, (day - 1) // 7, (day - 1) % 7
+            )  # 7 per row, no weekdays
 
     def _pick(self, date: _qtc.QDate) -> None:
         dateTime = _qtc.QDateTime(date, self._edit.time(), _qtc.Qt.UTC)
@@ -201,7 +224,9 @@ class _ColorBar(_qtw.QWidget):
         tick = firstTick
         while tick <= self._maxTemperature + 1e-9:
             x = left + (tick - self._minTemperature) / span * (right - left)
-            painter.drawLine(_qtc.QPointF(x, 2 + barHeight), _qtc.QPointF(x, 6 + barHeight))
+            painter.drawLine(
+                _qtc.QPointF(x, 2 + barHeight), _qtc.QPointF(x, 6 + barHeight)
+            )
             label = f"{tick:g}"
             painter.drawText(
                 _qtc.QRectF(x - 20, 8 + barHeight, 40, 14),
@@ -210,7 +235,9 @@ class _ColorBar(_qtw.QWidget):
             )
             tick += tickStep
         painter.drawText(
-            _qtc.QRectF(right + 6, 2, 34, barHeight), _qtc.Qt.AlignVCenter, "°C"
+            _qtc.QRectF(right + 6, 2, 34, barHeight),
+            _qtc.Qt.AlignVCenter,
+            "°C",
         )
 
 
@@ -241,7 +268,9 @@ class MassFlowVisualizer(_qtw.QDialog):
         self._loadElectricalFile(pelFile)
         if mfrFile is None:
             # only electrical results: their time column drives the visualizer
-            self.massFlowData = self._electricalData[[self._electricalData.columns[0]]].copy()
+            self.massFlowData = self._electricalData[
+                [self._electricalData.columns[0]]
+            ].copy()
             self.tempMassFlowData = self.massFlowData.copy()
             self.loadedFile = self.tempLoadedFile = True
         else:
@@ -286,9 +315,13 @@ class MassFlowVisualizer(_qtw.QDialog):
         self._timeStepIncrease = 1
         self._timeStepIncreaseLineEdit = _qtw.QLineEdit()
         self._timeStepIncreaseLineEdit.setFixedWidth(55)
-        self._timeStepIncreaseLineEdit.setToolTip(self._timeStepIncreaseLabel.toolTip())
+        self._timeStepIncreaseLineEdit.setToolTip(
+            self._timeStepIncreaseLabel.toolTip()
+        )
         self._timeStepIncreaseLineEdit.setText(str(self._timeStepIncrease))
-        self._stepsPerHourLabel = _qtw.QLabel(f"({stepsPerHour} = 1 h, {24 * stepsPerHour} = 1 day)")
+        self._stepsPerHourLabel = _qtw.QLabel(
+            f"({stepsPerHour} = 1 h, {24 * stepsPerHour} = 1 day)"
+        )
         self._timeStepIncreaseLineEdit.editingFinished.connect(
             self._onTimeStepIncreaseLineEditEditingFinished
         )
@@ -320,7 +353,9 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.showMassCheckBox.setToolTip(
             "Mass flow and temperature on the pipes, electric power on the electrical connections"
         )
-        self.onlyMainComponentsCheckBox = _qtw.QCheckBox("only at main components")
+        self.onlyMainComponentsCheckBox = _qtw.QCheckBox(
+            "only at main components"
+        )
         self.onlyMainComponentsCheckBox.setToolTip(
             "Values only on the pipes at the ports of the main components (collector, heat exchanger, storage,\n"
             "boilers, heat pumps, taps, ...), not on pipes between tee pieces, pumps and valves"
@@ -387,18 +422,26 @@ class MassFlowVisualizer(_qtw.QDialog):
         # e.g. for a simulation from October to March
         self._fromDateTimeEdit = self._createDateTimeEdit(firstTime)
         self._toDateTimeEdit = self._createDateTimeEdit(lastTime)
-        self._fromDateTimeEdit.editingFinished.connect(self._onTimeIntervalChanged)
-        self._toDateTimeEdit.editingFinished.connect(self._onTimeIntervalChanged)
+        self._fromDateTimeEdit.editingFinished.connect(
+            self._onTimeIntervalChanged
+        )
+        self._toDateTimeEdit.editingFinished.connect(
+            self._onTimeIntervalChanged
+        )
 
         intervalLayout = _qtw.QHBoxLayout()
         intervalLayout.addWidget(fileRangeLabel)
         intervalLayout.addSpacing(20)
         intervalLayout.addWidget(_qtw.QLabel("Show from"))
         intervalLayout.addWidget(self._fromDateTimeEdit)
-        intervalLayout.addWidget(self._createPickerButton(self._fromDateTimeEdit))
+        intervalLayout.addWidget(
+            self._createPickerButton(self._fromDateTimeEdit)
+        )
         intervalLayout.addWidget(_qtw.QLabel("to"))
         intervalLayout.addWidget(self._toDateTimeEdit)
-        intervalLayout.addWidget(self._createPickerButton(self._toDateTimeEdit))
+        intervalLayout.addWidget(
+            self._createPickerButton(self._toDateTimeEdit)
+        )
         intervalLayout.addStretch()
 
         # --- playback speed
@@ -442,7 +485,9 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.setLayout(layout)
 
         self.showMassCheckBox.toggled.connect(self._setShowValues)
-        self.onlyMainComponentsCheckBox.toggled.connect(self._updateValueLabels)
+        self.onlyMainComponentsCheckBox.toggled.connect(
+            self._updateValueLabels
+        )
         self.togglePauseButton.clicked.connect(self.togglePause)
         self.cancelButton.clicked.connect(self.cancel)
 
@@ -503,7 +548,8 @@ class MassFlowVisualizer(_qtw.QDialog):
             if isinstance(t, _cb.ConnectionBase):
                 isShown = (
                     self.showMass
-                    and self.dataFilePath is not None  # no pipe values with only the electrical file
+                    and self.dataFilePath
+                    is not None  # no pipe values with only the electrical file
                     and (not onlyMainComponents or _isAtMainComponent(t))
                 )
                 t.setMassFlowLabelVisible(isShown)
@@ -694,7 +740,9 @@ class MassFlowVisualizer(_qtw.QDialog):
         ].to_numpy(dtype=float)
         time = float(self.getTime(self.timeStep))
         row = int(_np.searchsorted(timeColumn, time - 1e-9, side="left"))
-        rowExists = row < len(timeColumn) and abs(timeColumn[row] - time) < 1e-6
+        rowExists = (
+            row < len(timeColumn) and abs(timeColumn[row] - time) < 1e-6
+        )
 
         for connection in self.parent.editor.electricalConnections:
             columnName = _truncateName(connection.variableName)
@@ -768,7 +816,8 @@ class MassFlowVisualizer(_qtw.QDialog):
 
     def _playNextImage(self) -> None:
         """Timer of the playback: moves by the time steps due since the last image (speed x elapsed time), so the
-        speed holds also when the timer fires late; above 50 time steps per second steps are skipped."""
+        speed holds also when the timer fires late; above 50 time steps per second steps are skipped.
+        """
         elapsedInS = self._playClock.restart() / 1000
         self._dueSteps += self._framesPerSecond * elapsedInS
         nSteps = int(self._dueSteps)
@@ -964,7 +1013,9 @@ class MassFlowVisualizer(_qtw.QDialog):
         dateTimeEdit = _qtw.QDateTimeEdit()
         dateTimeEdit.setTimeSpec(_qtc.Qt.UTC)
         dateTimeEdit.setDisplayFormat("dd.MM. HH:mm")
-        dateTimeEdit.setCalendarPopup(False)  # the Qt calendar shows weekdays and a year
+        dateTimeEdit.setCalendarPopup(
+            False
+        )  # the Qt calendar shows weekdays and a year
         dateTimeEdit.setMinimumWidth(100)
         dateTimeEdit.setDateTimeRange(
             self._hoursToDateTime(self.getTime(0)),
@@ -977,14 +1028,18 @@ class MassFlowVisualizer(_qtw.QDialog):
         )
         return dateTimeEdit
 
-    def _createPickerButton(self, dateTimeEdit: _qtw.QDateTimeEdit) -> _qtw.QToolButton:
+    def _createPickerButton(
+        self, dateTimeEdit: _qtw.QDateTimeEdit
+    ) -> _qtw.QToolButton:
         button = _qtw.QToolButton()
         button.setText("▾")
         button.setToolTip("Pick day and month")
 
         def openPicker():
             picker = _DayMonthPicker(dateTimeEdit, self._onTimeIntervalChanged)
-            picker.move(dateTimeEdit.mapToGlobal(_qtc.QPoint(0, dateTimeEdit.height())))
+            picker.move(
+                dateTimeEdit.mapToGlobal(_qtc.QPoint(0, dateTimeEdit.height()))
+            )
             picker.show()
             self._picker = picker  # keep a reference while it is open
 

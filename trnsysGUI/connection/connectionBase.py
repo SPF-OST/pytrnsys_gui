@@ -24,6 +24,20 @@ if _tp.TYPE_CHECKING:
     import trnsysGUI.diagram.Editor as _ed
 
 
+# colour of a pipe for each mass flow class of the flow visualizer (RGB)
+_MASS_FLOW_COLORS = {
+    "NegMfr": (0, 0, 255),
+    "ZeroMfr": (142, 142, 142),  # gray
+    "min": (0, 0, 204),  # deep blue
+    "max": (153, 0, 0),  # deep red
+    "minTo25": (0, 128, 255),  # blue
+    "25To50": (102, 255, 255),  # light blue
+    "50To75": (255, 153, 153),  # light red
+    "75ToMax": (255, 51, 51),  # red
+}
+_MASS_FLOW_COLOR_OTHER = (255, 0, 0)
+
+
 def calcDist(p1, p2):  # pylint: disable = invalid-name
     vec = p1 - p2
     norm = _math.sqrt(vec.x() ** 2 + vec.y() ** 2)
@@ -37,7 +51,9 @@ def _distancePointToSegment(
     lengthSquared = dx * dx + dy * dy
     if lengthSquared == 0:
         return calcDist(point, start)
-    t = ((point.x() - start.x()) * dx + (point.y() - start.y()) * dy) / lengthSquared
+    t = (
+        (point.x() - start.x()) * dx + (point.y() - start.y()) * dy
+    ) / lengthSquared
     t = max(0.0, min(1.0, t))
     closest = _qtc.QPointF(start.x() + t * dx, start.y() + t * dy)
     return calcDist(point, closest)
@@ -166,28 +182,14 @@ class ConnectionBase(_qtw.QGraphicsItem, _ip.HasInternalPiping):
         return pos
 
     def setColor(self, value, **kwargs):
-        if "color" in kwargs:  # direct colour, e.g. from the temperature scale of the flow visualizer
+        if (
+            "color" in kwargs
+        ):  # direct colour, e.g. from the temperature scale of the flow visualizer
             for s in self.segments:  # pylint: disable = invalid-name
                 s.setColorAndWidthAccordingToMassflow(kwargs["color"], value)
         elif "mfr" in kwargs:
-            if kwargs["mfr"] == "NegMfr":
-                col = _qtg.QColor(0, 0, 255)
-            elif kwargs["mfr"] == "ZeroMfr":
-                col = _qtg.QColor(142, 142, 142)  # Gray
-            elif kwargs["mfr"] == "min":
-                col = _qtg.QColor(0, 0, 204)  # deep blue
-            elif kwargs["mfr"] == "max":
-                col = _qtg.QColor(153, 0, 0)  # deep red
-            elif kwargs["mfr"] == "minTo25":
-                col = _qtg.QColor(0, 128, 255)  # blue
-            elif kwargs["mfr"] == "25To50":
-                col = _qtg.QColor(102, 255, 255)  # light blue
-            elif kwargs["mfr"] == "50To75":
-                col = _qtg.QColor(255, 153, 153)  # light red
-            elif kwargs["mfr"] == "75ToMax":
-                col = _qtg.QColor(255, 51, 51)  # red
-            else:
-                col = _qtg.QColor(255, 0, 0)
+            rgb = _MASS_FLOW_COLORS.get(kwargs["mfr"], _MASS_FLOW_COLOR_OTHER)
+            col = _qtg.QColor(*rgb)
 
             for s in self.segments:  # pylint: disable = invalid-name
                 self.logger.debug("Value: " + str(value))
@@ -324,7 +326,8 @@ class ConnectionBase(_qtw.QGraphicsItem, _ip.HasInternalPiping):
 
     def _keepLabelNearPipe(self, label: _qtw.QGraphicsTextItem) -> None:
         """A label saved far away from its pipe (e.g. after the pipe was moved) is put back at the
-        start of the pipe when it is shown, so that it does not float alone in the diagram."""
+        start of the pipe when it is shown, so that it does not float alone in the diagram.
+        """
         if not self.segments:
             return
         point = label.scenePos()
