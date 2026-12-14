@@ -11,15 +11,14 @@
 ***************************************************************************
 ** Description:
 ** Electrical bus (GUI block EBBUS), balance of the electric power on one node:
-**   In1..In5   sources (PV, CHP, ...), direction in: power received from them (>= 0 when they generate)
-**   Bat        storage, bidirectional: its power is set by the storage component (battery ddck), the bus reads it;
+**   In1..In5   sources (PV, CHP, ...), terminals in: power received from them (>= 0 when they generate)
+**   Bat        storage, terminal in: its power is set by the storage component (battery ddck), the bus reads it;
 **              received from the storage > 0 (discharging), < 0 (charging)
-**   Grid       grid, bidirectional: closes the balance, delivered to the grid > 0 (export), < 0 (import)
-**   D1..D10    demands, direction out: power delivered to them (>= 0)
+**   Grid       grid, terminal in: closes the balance, received from the grid > 0 (import), < 0 (export)
+**   D1..D10    demands, terminals out: power delivered to them (>= 0)
 ** Unconnected terminals read 0 (placeholders "@pel": "0" in DdckPlaceHolderValues.json), except Grid: the bus defines
 ** its power, so Grid must be connected (to a grid block).
-** The sign of each connection comes from the GUI: @pelsign(X) = +1 if the arrow of the connection points into
-** terminal X of this bus, -1 if it points away, so @pelsign(X)*@pel(X) is always the power received at X.
+** @pel(X) is positive as received at an in terminal and as delivered at an out terminal.
 ** Outputs (local, prefixed with the component name, e.g. ebBusPelSrc):
 **   PelSrc      sum of the sources [kW]
 **   PelDem      sum of the demands [kW]
@@ -31,12 +30,12 @@
 ***************************************************************************
 
 EQUATIONS 9
-PelSrc = @pelsign(In1)*@pel(In1) + @pelsign(In2)*@pel(In2) + @pelsign(In3)*@pel(In3) + @pelsign(In4)*@pel(In4) + @pelsign(In5)*@pel(In5)   ! kW, received from the sources
-PelDem = -(@pelsign(D1)*@pel(D1) + @pelsign(D2)*@pel(D2) + @pelsign(D3)*@pel(D3) + @pelsign(D4)*@pel(D4) + @pelsign(D5)*@pel(D5) + @pelsign(D6)*@pel(D6) + @pelsign(D7)*@pel(D7) + @pelsign(D8)*@pel(D8) + @pelsign(D9)*@pel(D9) + @pelsign(D10)*@pel(D10))   ! kW, delivered to the demands
+PelSrc = @pel(In1) + @pel(In2) + @pel(In3) + @pel(In4) + @pel(In5)   ! kW, received from the sources
+PelDem = @pel(D1) + @pel(D2) + @pel(D3) + @pel(D4) + @pel(D5) + @pel(D6) + @pel(D7) + @pel(D8) + @pel(D9) + @pel(D10)   ! kW, delivered to the demands
 PelSurplus = PelSrc - PelDem                 ! kW, surplus before the storage (< 0: deficit)
-PelBat = @pelsign(Bat)*@pel(Bat)             ! kW, received from the storage (set by the storage component)
+PelBat = @pel(Bat)                           ! kW, received from the storage (set by the storage component)
 PelGrid = PelSurplus + PelBat                ! kW, delivered to the grid (< 0: import)
-@pel(Grid) = -@pelsign(Grid)*PelGrid         ! kW, on the connection to the grid
+@pel(Grid) = -PelGrid                        ! kW, received from the grid (< 0: export)
 PelExp = MAX(0, PelGrid)                     ! kW, export
 PelImp = MAX(0, (-1)*PelGrid)               ! kW, import
 PelBalance = PelSrc + PelBat - PelDem - PelGrid   ! kW, check: always 0

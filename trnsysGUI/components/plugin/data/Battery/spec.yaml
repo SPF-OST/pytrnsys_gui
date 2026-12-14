@@ -3,5 +3,5 @@ description: "Battery (charged and discharged)"
 electrical-terminals:
   - name: El
     position: [120, 60]
-    direction: bi
+    direction: out  # positive: discharging, negative: charging
 size: [120, 120]

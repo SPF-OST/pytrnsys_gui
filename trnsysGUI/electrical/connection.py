@@ -10,6 +10,7 @@ import PyQt5.QtGui as _qtg
 import PyQt5.QtWidgets as _qtw
 
 import trnsysGUI.BlockItem as _bi
+import trnsysGUI.electrical.model as _emodel
 import trnsysGUI.electrical.terminals as _et
 
 _STUB_LENGTH = 12
@@ -25,8 +26,9 @@ _VALID_NAME = _re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 class ElectricalConnection(
     _qtw.QGraphicsPathItem
 ):  # pylint: disable=too-many-instance-attributes
-    """Electrical connection between two terminals. Its power `Pel<Name>` [kW] is positive in the direction of
-    the arrow (from `fromTerminal` to `toTerminal`) and may be negative (e.g. battery charging/discharging).
+    """Electrical connection from an `out` terminal (`fromTerminal`) to an `in` terminal (`toTerminal`). Its power
+    `Pel<Name>` [kW] is positive in the direction of the arrow, i.e. as seen by both terminals, and may be
+    negative (e.g. a battery charging).
     """
 
     def __init__(
@@ -91,10 +93,6 @@ class ElectricalConnection(
         self.name = newName
         self.label.setText(newName)
         self._updateToolTip()
-
-    def reverse(self) -> None:
-        self.fromTerminal, self.toTerminal = self.toTerminal, self.fromTerminal
-        self.updatePath()
 
     def _updateToolTip(self) -> None:
         self.setToolTip(
@@ -196,7 +194,6 @@ class ElectricalConnection(
         menu = _qtw.QMenu()
         menu.addAction("Rename...").triggered.connect(self.askForNewName)
         menu.addAction("Delete this connection").triggered.connect(self.delete)
-        menu.addAction("Reverse direction").triggered.connect(self.reverse)
         menu.addAction("Toggle name").triggered.connect(self.toggleName)
         menu.addAction("Toggle electric power").triggered.connect(
             self.togglePower
@@ -229,11 +226,12 @@ class ElectricalConnection(
 
     # --- serialization ------------------------------------------------------------------
     def toDict(self) -> dict[str, _tp.Any]:
-        return {
-            "name": self.name,
-            "from": _terminalToDict(self.fromTerminal),
-            "to": _terminalToDict(self.toTerminal),
-        }
+        terminal1 = _createTerminalReference(self.fromTerminal)
+        terminal2 = _createTerminalReference(self.toTerminal)
+        model = _emodel.ElectricalConnectionModel(
+            self.name, terminal1, terminal2
+        )
+        return model.to_dict()
 
 
 def getVariableName(connectionName: str) -> str:
@@ -250,12 +248,33 @@ def getProblemWithName(
     return None
 
 
+class OrientationError(ValueError):
+    pass
+
+
+def orient(
+    terminal1: _et.ElectricalTerminalItem,
+    terminal2: _et.ElectricalTerminalItem,
+) -> tuple[_et.ElectricalTerminalItem, _et.ElectricalTerminalItem]:
+    """Return the `out` terminal and the `in` terminal of a connection, in that order."""
+    if terminal1.direction == "out" and terminal2.direction == "in":
+        return terminal1, terminal2
+
+    if terminal1.direction == "in" and terminal2.direction == "out":
+        return terminal2, terminal1
+
+    raise OrientationError(
+        f"{terminal1.qualifiedName} and {terminal2.qualifiedName} are both `{terminal1.direction}` terminals: "
+        "an electrical connection runs from an `out` terminal to an `in` terminal."
+    )
+
+
 def connect(
     terminal1: _et.ElectricalTerminalItem,
     terminal2: _et.ElectricalTerminalItem,
 ) -> ElectricalConnection | None:
     """Connect two terminals. The arrow points from the terminal that delivers power (`out`) to the one that
-    receives it (`in`); with two bidirectional terminals it follows the drawing direction.
+    receives it (`in`).
     """
     if terminal1.blockItem is terminal2.blockItem:
         return None
@@ -273,9 +292,11 @@ def connect(
         )
         return None
 
-    fromTerminal, toTerminal = terminal1, terminal2
-    if terminal1.direction == "in" or terminal2.direction == "out":
-        fromTerminal, toTerminal = terminal2, terminal1
+    try:
+        fromTerminal, toTerminal = orient(terminal1, terminal2)
+    except OrientationError as error:
+        _qtw.QMessageBox.information(None, "Cannot connect", str(error))
+        return None
 
     editor = terminal1.editor
     name = _getUniqueDefaultName(
@@ -303,44 +324,89 @@ def _getUniqueDefaultName(
     return name
 
 
-def _terminalToDict(
+def _createTerminalReference(
     terminal: _et.ElectricalTerminalItem,
-) -> dict[str, _tp.Any]:
-    return {"blockId": terminal.blockItem.trnsysId, "terminal": terminal.name}
+) -> _emodel.TerminalReference:
+    return _emodel.TerminalReference(
+        terminal.blockItem.trnsysId, terminal.name
+    )
 
 
 def decodeConnections(
-    editor, serializedConnections: _cabc.Sequence[_cabc.Mapping[str, _tp.Any]]
+    editor, serializedConnections: _cabc.Sequence[dict[str, _tp.Any]]
 ) -> None:
-    terminalsById = {
+    """Connections that can't be restored are left out and reported in one warning."""
+    terminalsByReference = _getTerminalsByReference(editor)
+
+    problems: list[str] = []
+    for serializedConnection in serializedConnections:
+        model = _emodel.ElectricalConnectionModel.from_dict(
+            serializedConnection
+        )
+
+        try:
+            connection = _createConnection(model, terminalsByReference)
+        except (_MissingTerminalError, OrientationError) as error:
+            problems.append(f"{model.name}: {error}")
+            continue
+
+        connection.attach()
+
+    if problems:
+        _reportConnectionsNotLoaded(problems)
+
+
+class _MissingTerminalError(ValueError):
+    pass
+
+
+def _getTerminalsByReference(
+    editor,
+) -> dict[tuple[int, str], _et.ElectricalTerminalItem]:
+    return {
         (blockItem.trnsysId, terminal.name): terminal
         for blockItem in editor.trnsysObj
         if isinstance(blockItem, _bi.BlockItem)
         for terminal in _et.getTerminals(blockItem)
     }
 
-    for serializedConnection in serializedConnections:
-        fromKey = (
-            serializedConnection["from"]["blockId"],
-            serializedConnection["from"]["terminal"],
-        )
-        toKey = (
-            serializedConnection["to"]["blockId"],
-            serializedConnection["to"]["terminal"],
-        )
-        fromTerminal = terminalsById.get(fromKey)
-        toTerminal = terminalsById.get(toKey)
-        if not fromTerminal or not toTerminal:
-            editor.logger.warning(
-                "Electrical connection `%s` skipped: one of its terminals no longer exists.",
-                serializedConnection["name"],
-            )
-            continue
 
-        connection = ElectricalConnection(
-            serializedConnection["name"], fromTerminal, toTerminal
+def _createConnection(
+    model: _emodel.ElectricalConnectionModel,
+    terminalsByReference: _cabc.Mapping[
+        tuple[int, str], _et.ElectricalTerminalItem
+    ],
+) -> ElectricalConnection:
+    terminal1 = _getTerminal(model.terminal1, terminalsByReference)
+    terminal2 = _getTerminal(model.terminal2, terminalsByReference)
+
+    fromTerminal, toTerminal = orient(terminal1, terminal2)
+
+    return ElectricalConnection(model.name, fromTerminal, toTerminal)
+
+
+def _getTerminal(
+    reference: _emodel.TerminalReference,
+    terminalsByReference: _cabc.Mapping[
+        tuple[int, str], _et.ElectricalTerminalItem
+    ],
+) -> _et.ElectricalTerminalItem:
+    terminal = terminalsByReference.get(
+        (reference.blockId, reference.terminal)
+    )
+    if not terminal:
+        raise _MissingTerminalError(
+            f"the component with ID {reference.blockId} has no electrical terminal `{reference.terminal}`."
         )
-        connection.attach()
+    return terminal
+
+
+def _reportConnectionsNotLoaded(problems: _cabc.Sequence[str]) -> None:
+    message = (
+        "The following electrical connections could not be restored and were left out:\n\n"
+        + "\n".join(problems)
+    )
+    _qtw.QMessageBox.warning(None, "Electrical connections left out", message)
 
 
 def deleteAll(editor) -> None:

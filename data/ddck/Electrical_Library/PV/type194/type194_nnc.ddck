@@ -86,7 +86,7 @@ IT_PV_Wm2    = $weatherIT_surfUser_2/3.6
 ***********************************
 EQUATIONS 2
 Pel_gen_ac = MAX(PelPVAC_kW,0)              ! kW, AC power produced (without the night tare of the inverter)
-@pel(El) = -@pelsign(El)*Pel_gen_ac         ! kW, delivered at El
+@pel(El) = Pel_gen_ac                       ! kW, delivered at El (terminal out)
 
 ****************************
 **PV DATA

@@ -25,7 +25,7 @@ PelDemIn_kW = 0                          ! kW, demand, set in the config: deck <
 
 EQUATIONS 2
 Pel_dem = MAX(PelDemIn_kW,0)             ! kW, demand (never negative)
-@pel(El) = @pelsign(El)*Pel_dem          ! kW, received at El
+@pel(El) = Pel_dem                       ! kW, received at El (terminal in)
 
 *******************************
 **END ElDemand_nnc.ddck

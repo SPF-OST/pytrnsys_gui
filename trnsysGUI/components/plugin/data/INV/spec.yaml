@@ -6,7 +6,7 @@ electrical-terminals:
     direction: in
   - name: Bat
     position: [60, 120]
-    direction: bi
+    direction: in  # positive: the storage discharges
   - name: Dem
     position: [120, 60]
     direction: out

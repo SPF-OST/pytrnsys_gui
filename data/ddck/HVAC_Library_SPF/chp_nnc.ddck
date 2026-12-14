@@ -88,7 +88,7 @@ QESf = PFuel_kW            ! kW, fuel at the system boundary, energy source nESf
 ** The terminal El must be connected in the diagram (e.g. CHP.El -> an input of an EBBUS): without a connection the
 ** export writes no placeholders for El and the deck cannot be assembled.
 EQUATIONS 1
-@pel(El) = -@pelsign(El)*PEl_kW         ! kW, delivered at El (same sign as the PV ddck)
+@pel(El) = PEl_kW                       ! kW, delivered at El (terminal out)
 
 ***********************************
 ** Dependencies with other ddck

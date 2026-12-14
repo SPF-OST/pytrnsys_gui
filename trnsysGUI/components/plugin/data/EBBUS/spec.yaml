@@ -18,10 +18,10 @@ electrical-terminals:
     direction: in
   - name: Bat
     position: [0, 160]
-    direction: bi
+    direction: in  # positive: the storage discharges
   - name: Grid
     position: [0, 200]
-    direction: bi
+    direction: in  # positive: import from the grid
   - name: D1
     position: [120, 20]
     direction: out

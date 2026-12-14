@@ -91,9 +91,8 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
 
     def _updateToolTip(self) -> None:
         directions = {
-            "in": "receives power",
-            "out": "delivers power",
-            "bi": "both directions",
+            "in": "power received is positive",
+            "out": "power delivered is positive",
         }
         self.setToolTip(
             f"Electrical terminal {self.name} ({directions[self.direction]})"
