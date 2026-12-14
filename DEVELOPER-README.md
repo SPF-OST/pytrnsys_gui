@@ -143,6 +143,9 @@ there first (`python dev-tools\generateGuiClassesFromQtCreatorStudioUiFiles.py`)
 main checkout can be reused: run `python -m pytest` from the worktree, which puts it first on the path, so its
 `trnsysGUI` is tested and not the editable install.
 
+A pull request with merge conflicts gets no CI run: GitHub runs the `pull_request` workflows on the PR merged into
+its base, which doesn't exist until the conflicts are resolved.
+
 ## SonarCloud
 
 SonarCloud analyses every PR and every push to `master`, and its quality gate shows up as a GitHub check.
