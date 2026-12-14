@@ -16,3 +16,7 @@ For setup, checks and tests, see `DEVELOPER-README.md`; for how the code is orga
 
 1. Don't import a test class (e.g. `TestEditor` from `tests/trnsysGUI/diagram/testEditor.py`) into another test
    module to reuse its helpers: pytest then also collects and runs the whole class there. Copy the helper instead.
+2. The GUI opens a project only if its JSON file is named after its folder (`<folder>/<folder>.json`) and the folder
+   contains a `ddck` folder; otherwise it offers to migrate the project to a new folder
+   (`checkIfProjectEnviromentIsValid` in `trnsysGUI/project.py`). Keep to that when creating example projects or
+   test data by hand.
