@@ -288,7 +288,7 @@ def connect(
             None,
             "Terminal already connected",
             f"{' and '.join(occupied)} already has an electrical connection. "
-            "Each terminal takes one connection: use a node (EBNODE) to join several.",
+            "Each terminal takes one connection: use a node (ElNode) to join several.",
         )
         return None
 

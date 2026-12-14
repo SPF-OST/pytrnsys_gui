@@ -20,7 +20,7 @@ def testAllPluginSpecificationsLoad() -> None:
 
 
 def testElectricalNodeHasSourcesAndTenDemands() -> None:
-    plugin = _res.value(_pfactory.Factory.createDefault().create("EBNODE"))
+    plugin = _res.value(_pfactory.Factory.createDefault().create("ElNode"))
 
     names = [t.name for t in plugin.electricalTerminals]
     directions = {t.name: t.direction for t in plugin.electricalTerminals}

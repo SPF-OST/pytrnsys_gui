@@ -85,7 +85,7 @@ QESf = PFuel_kW            ! kW, fuel at the system boundary, energy source nESf
 ***********************************
 ** output to the electrical bus (terminal El)
 ***********************************
-** The terminal El must be connected in the diagram (e.g. CHP.El -> an input of an EBBUS): without a connection the
+** The terminal El must be connected in the diagram (e.g. CHP.El -> an input of an ElBus): without a connection the
 ** export writes no placeholders for El and the deck cannot be assembled.
 EQUATIONS 1
 @pel(El) = PEl_kW                       ! kW, delivered at El (terminal out)

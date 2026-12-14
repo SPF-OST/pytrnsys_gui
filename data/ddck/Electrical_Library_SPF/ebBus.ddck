@@ -10,7 +10,7 @@
 
 ***************************************************************************
 ** Description:
-** Electrical bus (GUI block EBBUS), balance of the electric power on one node:
+** Electrical bus (GUI block ElBus), balance of the electric power on one node:
 **   In1..In5   sources (PV, CHP, ...), terminals in: power received from them (>= 0 when they generate)
 **   Bat        storage, terminal in: its power is set by the storage component (battery ddck), the bus reads it;
 **              received from the storage > 0 (discharging), < 0 (charging)
