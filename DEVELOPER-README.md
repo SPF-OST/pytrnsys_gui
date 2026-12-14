@@ -137,6 +137,12 @@ spf-info@ost.ch. With the stock kernel, `testMassFlowSolver` fails for
 `ex-hx-two-flow-solver-parameter-lines_complex_99`, because TRNSYS stops with error 22 ("The array which holds
 the EQUATIONs and CONSTANTs has been corruped").
 
+To run the tests on another commit without touching your checkout, use a worktree in a folder that is also named
+`pytrnsys_gui`, at a short path (`git worktree add --detach <dir>\pytrnsys_gui <commit>`). Generate the UI code
+there first (`python dev-tools\generateGuiClassesFromQtCreatorStudioUiFiles.py`). The virtual environment of your
+main checkout can be reused: run `python -m pytest` from the worktree, which puts it first on the path, so its
+`trnsysGUI` is tested and not the editable install.
+
 ## SonarCloud
 
 SonarCloud analyses every PR and every push to `master`, and its quality gate shows up as a GitHub check.
