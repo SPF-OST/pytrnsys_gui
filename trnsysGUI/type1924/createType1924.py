@@ -587,9 +587,9 @@ class Type1924_TesPlugFlow:
 
         line = "CONSTANTS #\n"
         lines = lines + line
-        line = "RhoWat = $RhoWat  ! kg/m3, density of storage media\n"
+        line = "RhoWat = $FwaterRho  ! kg/m3, density of storage media\n"
         lines = lines + line
-        line = "CpWat = $CpWat  ! kJ/kgK, specific heat of storage media\n"
+        line = "CpWat = $FwaterCp  ! kJ/kgK, specific heat of storage media\n"
         lines = lines + line
         line = "PI = $PI \n"
         lines = lines + line
@@ -891,11 +891,9 @@ class Type1924_TesPlugFlow:
             lines = lines + "** Plug-Flow Model exported from TRNSYS GUI\n"
             lines = lines + self.sLine + "\n"
             lines = lines + self.sLine
-            lines = lines + "** To be checked: \n"
-            lines = lines + "** check cp and rho values for the circuits \n"
             lines = (
                 lines
-                + "** default is cpwat and rhowat, for solarcirc usually cpbri and rhobri have to be used \n"
+                + "** cp and rho of each heat exchanger: those of the fluid of its loop (hydraulic.ddck) \n"
             )
             lines = lines + self.sLine + "\n"
             lines = lines + self.sLine

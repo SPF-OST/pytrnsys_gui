@@ -129,9 +129,11 @@ PBoiNom_kW = nEngMax*fThMax*PThNom      ! kW, maximum heat of the CHP (name of t
 PBoiNom = PBoiNom_kW*3600               ! kJ/h
 PElMax_kW = nEngMax*PElNom              ! kW, electric power with all engines at full load
 PFuMax_kW = nEngMax*PFuNom              ! kW, fuel with all engines at full load
-MfrNom = PBoiNom_kW*3600/($CPWAT*dTNom) ! kg/h, nominal heating water flow
 EtaElNom = PElNom/PFuNom                ! -, electric efficiency at full load
 EtaThNom = PThNom/PFuNom                ! -, thermal efficiency at full load
+** not a constant: the loop's heat capacity (Cp) is an equation in hydraulic.ddck
+EQUATIONS #
+MfrNom = PBoiNom_kW*3600/(Cp*dTNom)     ! kg/h, nominal heating water flow
 
 ***********************************
 ** Beginning TYPE

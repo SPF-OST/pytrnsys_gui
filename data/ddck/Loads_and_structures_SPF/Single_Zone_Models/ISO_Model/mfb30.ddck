@@ -47,7 +47,7 @@ useAHU            = 1 !Air handling unit (1 means with, 0 wihtout AHU)
 CONSTANTS #
 scaleBuilding   = 1
 factorMfrBuiNom = 1 !adapt this factor to achieve the nominal DeltaT you need in the dustribution loop
-MfrBuiNom       = scaleBuilding*factorMfrBuiNom*$bui_QPeak_kW/($cpWat*($bui_TBuiFlNom-$bui_TBuiRtNom))*3600 ! Nominal mass flow of heat distribution system [kg/h]
+MfrBuiNom       = scaleBuilding*factorMfrBuiNom*$bui_QPeak_kW/($FwaterCp*($bui_TBuiFlNom-$bui_TBuiRtNom))*3600 ! Nominal mass flow of heat distribution system [kg/h]
 
 
 EQUATIONS 6	! Shading Factor (Blinds, other Buildings etc.)

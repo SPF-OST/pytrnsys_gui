@@ -2,8 +2,8 @@
 
 The properties are constants (one value per fluid at the reference temperature given in the description). The
 values are typical values: check them against the data sheet of the fluid used and edit them in the diagram if
-needed. The built-in `water` and `brine` (Tyfocor LS) have the values of head.ddck (`RHOWAT`, `CPWAT`, `LAMWAT`,
-`RHOBRI`, `CPBRI`).
+needed. The built-in `water` and `brine` (Tyfocor LS) have the values that head.ddck had (`RHOWAT`, `CPWAT`,
+`LAMWAT`, `RHOBRI`, `CPBRI`), which diagrams saved before fluids had their own values refer to.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ WATER = LibraryFluid(
     998.0,
     0.58,
     1.0e-3,
-    "Water, 20 degC (head.ddck: RHOWAT, CPWAT, LAMWAT)",
+    "Water, 20 degC",
 )
 BRINE = LibraryFluid(
     "brine",
@@ -36,7 +36,7 @@ BRINE = LibraryFluid(
     1016.0,
     0.40,
     2.3e-3,
-    "Propylene glycol Tyfocor LS, 55 degC (head.ddck: RHOBRI, CPBRI; conductivity and viscosity typical values)",
+    "Propylene glycol Tyfocor LS, 55 degC (conductivity and viscosity typical values)",
 )
 
 LIBRARY_FLUIDS: _tp.Sequence[LibraryFluid] = (

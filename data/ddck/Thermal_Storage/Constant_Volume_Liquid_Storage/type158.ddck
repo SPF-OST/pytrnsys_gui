@@ -66,7 +66,7 @@ NumTN  = 50             ! Number of tank nodes [-] (see NOTE in the description)
 TopLC  = 0.0036*100     ! Top loss coefficient [kJ/hr.m2.K]
 EdgeLC = 0.0036*300     ! Edge loss coefficient [kJ/hr.m2.K]
 BotLC  = 3.6*3          ! Bottom loss coefficient [kJ/hr.m2.K]
-kFl    = $LAMWAT*3.6    ! Fluid thermal conductivity [kJ/hr.m.K]
+kFl    = $FwaterLambdaKJh    ! Fluid thermal conductivity [kJ/hr.m.K]
 HFIn1  = 0.966          ! Height fraction of inlet 1 [-] (0 = bottom, 1 = top)
 HFOut1 = 0.00680        ! Height fraction of outlet 1 [-]
 HFIn2  = 0.00680        ! Height fraction of inlet 2 [-]
