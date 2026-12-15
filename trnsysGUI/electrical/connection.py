@@ -175,7 +175,7 @@ class ElectricalConnection(
                 arrow = _qtg.QPolygonF()
             elif self._power < 0:
                 arrow = self._reversedArrow
-            arrow = _scaledAboutCenter(arrow, max(1.0, self._powerWidth / 3))
+            arrow = scaledAboutCenter(arrow, max(1.0, self._powerWidth / 3))
         painter.setPen(pen)
         painter.setBrush(_qtc.Qt.NoBrush)
         painter.drawPath(self.path())
@@ -462,10 +462,10 @@ def _length(vector: _qtc.QPointF) -> float:
     return _math.hypot(vector.x(), vector.y())
 
 
-def _scaledAboutCenter(
+def scaledAboutCenter(
     polygon: _qtg.QPolygonF, factor: float
 ) -> _qtg.QPolygonF:
-    if polygon.isEmpty() or factor == 1.0:
+    if polygon.isEmpty():
         return polygon
     center = polygon.boundingRect().center()
     transform = (
