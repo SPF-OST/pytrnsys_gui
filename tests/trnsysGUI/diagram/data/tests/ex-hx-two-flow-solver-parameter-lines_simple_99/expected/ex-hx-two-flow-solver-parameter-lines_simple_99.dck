@@ -58,6 +58,14 @@ LAMWAT = 0.58    ! heat conductivity W/(mK)
 CPWAT_SI = CPWAT*1000 ! J/(kgK)    
 CPBRI_SI = CPBRI*1000 ! J/(kgK)    
 **********************************************************************
+** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\ex-hx-two-flow-solver-parameter-lines_simple_99\ex-hx-two-flow-solver-parameter-lines_simple_99\ddck\user_control 
+**********************************************************************
+*************************************
+**BEGIN user_control.ddck
+*************************************
+CONSTANTS 1
+$TRoomStore = 10 ! ambient temperature of pipes and storage tanks [deg C]
+**********************************************************************
 ** hydraulic.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\ex-hx-two-flow-solver-parameter-lines_simple_99\ex-hx-two-flow-solver-parameter-lines_simple_99\ddck\hydraulic 
 **********************************************************************
 *************************************
@@ -65,12 +73,27 @@ CPBRI_SI = CPBRI*1000 ! J/(kgK)
 *************************************
 EQUATIONS 2
 qSysOut_PipeLoss = PipeLossTot
-qSysOut_spPipeIntTot = spPipeIntTot
+qSysOut_PipeAcum = spPipeIntTot
 EQUATIONS 4
 TTesDpL50_10H=TTesDpL50_10
 TExHxSide1H=TExHxSide1
 TExHxSide2H=TExHxSide2
 TColH=TCol
+CONSTANTS 14
+FbrineRho = 1016.0 ! [kg/m^3] density
+FbrineCp = 3.816 ! [kJ/(kg*K)] specific heat capacity
+FbrineCpSI = 3816.0 ! [J/(kg*K)]
+FbrineLambda = 0.4 ! [W/(m*K)] thermal conductivity
+FbrineLambdaKJh = FbrineLambda*3.6 ! [kJ/(h*m*K)]
+FbrineMu = 0.0023 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FbrineMuKgmh = FbrineMu*3600 ! [kg/(m*h)]
+FwaterRho = 998.0 ! [kg/m^3] density
+FwaterCp = 4.19 ! [kJ/(kg*K)] specific heat capacity
+FwaterCpSI = 4190.0 ! [J/(kg*K)]
+FwaterLambda = 0.58 ! [W/(m*K)] thermal conductivity
+FwaterLambdaKJh = FwaterLambda*3.6 ! [kJ/(h*m*K)]
+FwaterMu = 0.001 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FwaterMuKgmh = FwaterMu*3600 ! [kg/(m*h)]
 CONSTANTS 1
 spTIni = 20
 UNIT 11 TYPE 4750 !Changed automatically
@@ -124,11 +147,6 @@ MPiPump93_ExHx_A=[11,31] !Changed automatically
 MPiPump93_ExHx_B=[11,32] !Changed automatically
 MPiPump93_Col_A=[11,34] !Changed automatically
 MPiPump93_Col_B=[11,35] !Changed automatically
-EQUATIONS 4
-FbrineRho = RHOBRI ! [kg/m^3]
-FbrineCp = CPBRI_SI*0.001 ! [kJ/(kg*K)]
-FwaterRho = RHOWAT ! [kg/m^3]
-FwaterCp = CPWAT_SI*0.001 ! [kJ/(kg*K)]
 EQUATIONS 4
 Lloop2Rho = FwaterRho
 Lloop2Cp = FwaterCp
@@ -326,199 +344,203 @@ THx_Col TPiExHx_Tes TPiTes_Pump88 TPiPump88_ExHx TPiPump93_ExHx TPiPump93_Col
 **BEGIN Tes.ddck
 *************************************
 EQUATIONS 3
-qSysOut_TesLoss = QLoss_Tes1
-qSysOut_TesAcum = QAcum_Tes1
-elSysIn_Q_TesAux = qHeatSource_Tes1
+qSysOut_TesLoss = TesQLoss
+qSysOut_TesAcum = TesQAcum
+elSysIn_TesAux     = TesqHeatSource
 EQUATIONS 3
-Tdp1In_Tes1 = TPiExHx_Tes
-Mfrdp1_Tes1 = MTesDpL50_10_A
-Tdp1InRev_Tes1 = TPiTes_Pump88
+TesTdp1In = TPiExHx_Tes
+TesMfrdp1 = MTesDpL50_10_A
+TesTdp1InRev = TPiTes_Pump88
 CONSTANTS 2
-zAux1_Tes1=0.00
-qAux1_Tes1=0.00
+TeszAux1=0.00
+TesqAux1=0.00
 EQUATIONS 1
 TTesDpL50_10=[22,1] !Changed automatically
 CONSTANTS 3
-TRoomStore=15 ! 
-VStoreRef = 0.763
-ratioTes1 = Vol_Tes1 / VStoreRef
+TesRhoWat = FwaterRho  ! kg/m3, density of storage media
+TesCpWat = FwaterCp  ! kJ/kgK, specific heat of storage media
+TesPI = PI 
+EQUATIONS 11
+Tes_T1 =[22,21]  !Changed automatically
+Tes_T2 =[22,22]  !Changed automatically
+Tes_T3 =[22,23]  !Changed automatically
+Tes_T4 =[22,24]  !Changed automatically
+Tes_T5 =[22,25]  !Changed automatically
+Tes_T6 =[22,26]  !Changed automatically
+Tes_T7 =[22,27]  !Changed automatically
+Tes_T8 =[22,28]  !Changed automatically
+Tes_T9 =[22,29]  !Changed automatically
+Tes_T10 =[22,30]  !Changed automatically
+Tes_qHeatSource = TesqHeatSource 
+CONSTANTS 3
+Teszero=0.0 ! 
+TesVStoreRef = 0.763
+Tesratio = TesVol / TesVStoreRef
 CONSTANTS 2
-zInDp1_Tes1=0.50
-zOutDp1_Tes1=0.10
+TeszInDp1=0.50
+TeszOutDp1=0.10
 CONSTANTS 1
-Dp1Strat_Tes1=0 ! 0: no forced stratification ; 1: force to stratify
+TesDp1Strat=0 ! 0: no forced stratification ; 1: force to stratify
 CONSTANTS 1
-nHxUsed_Tes1=0 
+TesnHxUsed=0 
 CONSTANTS 10
-zSen1_Tes1=0.05
-zSen2_Tes1=0.15
-zSen3_Tes1=0.25
-zSen4_Tes1=0.35
-zSen5_Tes1=0.45
-zSen6_Tes1=0.55
-zSen7_Tes1=0.65
-zSen8_Tes1=0.75
-zSen9_Tes1=0.85
-zSen10_Tes1=0.95
+TeszSen1=0.05
+TeszSen2=0.15
+TeszSen3=0.25
+TeszSen4=0.35
+TeszSen5=0.45
+TeszSen6=0.55
+TeszSen7=0.65
+TeszSen8=0.75
+TeszSen9=0.85
+TeszSen10=0.95
 CONSTANTS 10
-zSenAvgBot1_Tes1 = 0.05
-zSenAvgTop1_Tes1 = 0.15
-zSenAvgBot2_Tes1 = 0.25
-zSenAvgTop2_Tes1 = 0.35
-zSenAvgBot3_Tes1 = 0.45
-zSenAvgTop3_Tes1 = 0.55
-zSenAvgBot4_Tes1 = 0.65
-zSenAvgTop4_Tes1 = 0.75
-zSenAvgBot5_Tes1 = 0.85
-zSenAvgTop5_Tes1 = 0.95
-CONSTANTS 12
-Vol_Tes1=1          ! 1: m3, volume of store
-RhoWat_Tes1=RhoWat  ! 2: kg/m3, density of storage media
-CpWat_Tes1=CpWat    ! 3: kJ/kgK, specific heat of storage media
-lamZ_Tes1=0.6       ! 4: W/mK, effective vertical thermal conductivity of TES
-Heigh_Tes1=1.       ! 5: m, storage height
-Tini_Tes1=60.       ! 6: oC, initial temperature
-nCvMax_Tes1=400     ! 7: -, minimum relative plug height
-nCvMin_Tes1=20      ! 8: -, maximum relative plug height
-maxTDiff_Tes1=0.015 ! 9: K, maximum temperature difference between plugs
-readMode_Tes1=0     ! 10: 1: from table, 0: Tini and CapTot
-Tref_Tes1=273.15    ! 11: oC, reference temperature
-Tmax_Tes1=100.       ! 6: oC, initial temperature
+TeszSenAvgBot1 = 0.05
+TeszSenAvgTop1 = 0.15
+TeszSenAvgBot2 = 0.25
+TeszSenAvgTop2 = 0.35
+TeszSenAvgBot3 = 0.45
+TeszSenAvgTop3 = 0.55
+TeszSenAvgBot4 = 0.65
+TeszSenAvgTop4 = 0.75
+TeszSenAvgBot5 = 0.85
+TeszSenAvgTop5 = 0.95
 CONSTANTS 10
-Ufoam_Tes1= 0.67 ! W/(m2K) 6 cm of foam of 0.04 W/(mK) 
-Ubot_Tes1 = 1.5 ! W/(m2K) 2 cm of foam of 0.04 W/(mK)
-Atop_Tes1 = Vol_Tes1/Heigh_Tes1 ! m2
-Diameter_Tes1 = (4*ATop_Tes1/PI)^0.5 ! m 
-ALat_Tes1 = Heigh_Tes1*PI*Diameter_Tes1 ! m2
-UaBot_Tes1= Ubot_Tes1*ATop_Tes1 !  W/k 
-Uaz1_Tes1 = Ufoam_Tes1*ALat_Tes1/3 !  W/k
-Uaz2_Tes1 = Ufoam_Tes1*ALat_Tes1/3 !  W/k
-Uaz3_Tes1 = Ufoam_Tes1*ALat_Tes1/3 !  W/k
-UaTop_Tes1 = Ufoam_Tes1*ATop_Tes1 !  W/k
+TesVol=1          ! 1: m3, volume of store
+TeslamZ=0.6       ! 4: W/mK, effective vertical thermal conductivity of TES
+TesHeigh=1.       ! 5: m, storage height
+TesTini=60.       ! 6: oC, initial temperature
+TesnCvMax=400     ! 7: -, minimum relative plug height
+TesnCvMin=20      ! 8: -, maximum relative plug height
+TesmaxTDiff=0.015 ! 9: K, maximum temperature difference between plugs
+TesreadMode=0     ! 10: 1: from table, 0: Tini and CapTot
+TesTref=273.15    ! 11: oC, reference temperature
+TesTmax=100.       ! 6: oC, initial temperature
+CONSTANTS 10
+TesUfoam= 0.67 ! W/(m2K) 6 cm of foam of 0.04 W/(mK) 
+TesUbot = 1.5 ! W/(m2K) 2 cm of foam of 0.04 W/(mK)
+TesAtop = TesVol/TesHeigh ! m2
+TesDiameter = (4*TesATop/TesPI)^0.5 ! m 
+TesALat = TesHeigh*TesPI*TesDiameter ! m2
+TesUaBot= TesUbot*TesATop !  W/k 
+TesUaz1 = TesUfoam*TesALat/3 !  W/k
+TesUaz2 = TesUfoam*TesALat/3 !  W/k
+TesUaz3 = TesUfoam*TesALat/3 !  W/k
+TesUaTop = TesUfoam*TesATop !  W/k
 CONSTANTS 4
-MoInsPlate_Tes1=0 ! 0-2, Insulation Plate Mode: 0 = no insulation plate inside TES, 1 = insulation plate at fixed relative height, 2 = insulation plate at fixed temperature / density controlled 
-zInsPlate_Tes1=0  ! 0-1, relative position of fixed height insulation plate inside TES (only for Insulation Plate Mode = 1
-TinsPlate_Tes1=0  ! oC, temperature at which moveable insulation plate floats in TES (only for Insulation Plate Mode = 2)
-UAinsPlate_Tes1=0 ! W/K, overall heat transfer coefficient across moveable insulation plate (including heat transfer in gap between plate and wall and in wall at the respective height)
+TesMoInsPlate=0 ! 0-2, Insulation Plate Mode: 0 = no insulation plate inside TES, 1 = insulation plate at fixed relative height, 2 = insulation plate at fixed temperature / density controlled 
+TeszInsPlate=0  ! 0-1, relative position of fixed height insulation plate inside TES (only for Insulation Plate Mode = 1
+TesTinsPlate=0  ! oC, temperature at which moveable insulation plate floats in TES (only for Insulation Plate Mode = 2)
+TesUAinsPlate=0 ! W/K, overall heat transfer coefficient across moveable insulation plate (including heat transfer in gap between plate and wall and in wall at the respective height)
 UNIT 22 TYPE 1924      !Changed automatically
 PARAMETERS 219 
-Vol_Tes1     ! 1: m3, volume of store
-RhoWat_Tes1  ! 2: kg/m3, density of storage media
-CpWat_Tes1   ! 3: kJ/kgK, specific heat of storage media
-lamZ_Tes1    ! 4: W/mK, effective vertical thermal conductivity of TES
-Heigh_Tes1   ! 5: m, storage height
-TIni_Tes1   ! 6: oC, initial temperature
-nCvMax_Tes1  ! 7: -, minimum relative plug height
-nCvMin_Tes1  ! 8: -, maximum relative plug height
-maxTDiff_Tes1  ! 9: K, maximum temperature difference between plugs
-readMode_Tes1  ! 10: 1: from table, 0: Tini and CapTot
-Tref_Tes1     ! 11: oC, reference temperature
-UaBot_Tes1 ! W/k 
-Uaz1_Tes1  ! W/k
-Uaz2_Tes1  ! W/k
-Uaz3_Tes1  ! W/k
-UaTop_Tes1 ! W/k
-tMax_Tes1
+TesVol     ! 1: m3, volume of store
+TesRhoWat  ! 2: kg/m3, density of storage media
+TesCpWat   ! 3: kJ/kgK, specific heat of storage media
+TeslamZ    ! 4: W/mK, effective vertical thermal conductivity of TES
+TesHeigh   ! 5: m, storage height
+TesTIni   ! 6: oC, initial temperature
+TesnCvMax  ! 7: -, minimum relative plug height
+TesnCvMin  ! 8: -, maximum relative plug height
+TesmaxTDiff  ! 9: K, maximum temperature difference between plugs
+TesreadMode  ! 10: 1: from table, 0: Tini and CapTot
+TesTref     ! 11: oC, reference temperature
+TesUaBot ! W/k 
+TesUaz1  ! W/k
+TesUaz2  ! W/k
+TesUaz3  ! W/k
+TesUaTop ! W/k
+TestMax
 0	0	0 ! 17-20 unsused parameters
-zInDp1_Tes1 zOutDp1_Tes1 zero Dp1Strat_Tes1 ! 21 - 25: zIn, zOut, cp, strat
--1 -1 zero zero ! 26 - 30: zIn, zOut, cp, strat
--1 -1 zero zero ! 31 - 35: zIn, zOut, cp, strat
--1 -1 zero zero ! 36 - 40: zIn, zOut, cp, strat
--1 -1 zero zero ! 41 - 45: zIn, zOut, cp, strat
--1 -1 zero zero ! 46 - 50: zIn, zOut, cp, strat
--1 -1 zero zero ! 51 - 55: zIn, zOut, cp, strat
--1 -1 zero zero ! 56 - 60: zIn, zOut, cp, strat
--1 -1 zero zero ! 61 - 65: zIn, zOut, cp, strat
--1 -1 zero zero ! 66 - 70: zIn, zOut, cp, strat
-zSen1_Tes1 zSen2_Tes1 zSen3_Tes1 zSen4_Tes1 zSen5_Tes1 zSen6_Tes1 zSen7_Tes1 zSen8_Tes1 zSen9_Tes1 zSen10_Tes1 ! 61-71 : relative storage temperature sensor heights 
-zSenAvgBot1_Tes1 zSenAvgTop1_Tes1 ! 71-72 : relative position of lower and upper edge temeprature sensors
-zSenAvgBot2_Tes1 zSenAvgTop2_Tes1 ! 73-74 : relative position of lower and upper edge temeprature sensors
-zSenAvgBot3_Tes1 zSenAvgTop3_Tes1 ! 75-76 : relative position of lower and upper edge temeprature sensors
-zSenAvgBot4_Tes1 zSenAvgTop4_Tes1 ! 77-78 : relative position of lower and upper edge temeprature sensors
-zSenAvgBot5_Tes1 zSenAvgTop5_Tes1 ! 79-80 : relative position of lower and upper edge temeprature sensors
-MoInsPlate_Tes1 ! 81: 0-2, Insulation Plate Mode: 0 = no insulation plate inside TES, 1 = insulation plate at fixed relative height, 2 = insulation plate at fixed temperature / density controlled 
-zInsPlate_Tes1  ! 82: 0-1, relative position of fixed height insulation plate inside TES (only for Insulation Plate Mode = 1
-TinsPlate_Tes1  ! 83: oC, temperature at which moveable insulation plate floats in TES (only for Insulation Plate Mode = 2)
-UAinsPlate_Tes1 ! 84: W/K, overall heat transfer coefficient across moveable insulation plate (including heat transfer in gap between plate and wall and in wall at the respective height)
-nHxUsed_Tes1     ! 85: number Of used Hx
--1 -1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero ! Heax exchanger 1
--1 -1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero ! Heax exchanger 2
--1 -1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero ! Heax exchanger 3
--1 -1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero ! Heax exchanger 4
--1 -1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero ! Heax exchanger 5
--1 -1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero ! Heax exchanger 6
-zAux1_Tes1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero 
+TeszInDp1 TeszOutDp1 Teszero TesDp1Strat ! 21 - 25: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 26 - 30: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 31 - 35: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 36 - 40: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 41 - 45: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 46 - 50: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 51 - 55: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 56 - 60: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 61 - 65: zIn, zOut, cp, strat
+-1 -1 Teszero Teszero ! 66 - 70: zIn, zOut, cp, strat
+TeszSen1 TeszSen2 TeszSen3 TeszSen4 TeszSen5 TeszSen6 TeszSen7 TeszSen8 TeszSen9 TeszSen10 ! 61-71 : relative storage temperature sensor heights 
+TeszSenAvgBot1 TeszSenAvgTop1 ! 71-72 : relative position of lower and upper edge temeprature sensors
+TeszSenAvgBot2 TeszSenAvgTop2 ! 73-74 : relative position of lower and upper edge temeprature sensors
+TeszSenAvgBot3 TeszSenAvgTop3 ! 75-76 : relative position of lower and upper edge temeprature sensors
+TeszSenAvgBot4 TeszSenAvgTop4 ! 77-78 : relative position of lower and upper edge temeprature sensors
+TeszSenAvgBot5 TeszSenAvgTop5 ! 79-80 : relative position of lower and upper edge temeprature sensors
+TesMoInsPlate ! 81: 0-2, Insulation Plate Mode: 0 = no insulation plate inside TES, 1 = insulation plate at fixed relative height, 2 = insulation plate at fixed temperature / density controlled 
+TeszInsPlate  ! 82: 0-1, relative position of fixed height insulation plate inside TES (only for Insulation Plate Mode = 1
+TesTinsPlate  ! 83: oC, temperature at which moveable insulation plate floats in TES (only for Insulation Plate Mode = 2)
+TesUAinsPlate ! 84: W/K, overall heat transfer coefficient across moveable insulation plate (including heat transfer in gap between plate and wall and in wall at the respective height)
+TesnHxUsed     ! 85: number Of used Hx
+-1 -1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero ! Heax exchanger 1
+-1 -1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero ! Heax exchanger 2
+-1 -1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero ! Heax exchanger 3
+-1 -1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero ! Heax exchanger 4
+-1 -1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero ! Heax exchanger 5
+-1 -1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero ! Heax exchanger 6
+TeszAux1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
 INPUTS 69
-Tdp1In_Tes1 Mfrdp1_Tes1 Tdp1InRev_Tes1
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-TroomStore
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-zero zero zero
-qAux1_Tes1 zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero zero 
-zero zero zero zero zero zero zero zero zero zero 
-zero zero zero zero zero zero zero zero zero zero 
-zero zero zero zero zero zero zero zero zero zero 
-zero zero zero zero zero zero zero zero zero zero 
-zero zero zero zero zero zero zero zero zero zero 
-zero zero zero zero zero zero zero zero zero zero 
-zero zero zero zero zero zero zero zero zero 
+TesTdp1In TesMfrdp1 TesTdp1InRev
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+TRoomStore
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+Teszero Teszero Teszero
+TesqAux1 Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
+Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
+Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
+Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
+Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
+Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
+Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
+Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero Teszero 
 EQUATIONS 1
-Qdp1_Tes1=[22,31]  !Changed automatically
-EQUATIONS 21
-TAvg_Tes1 = [22,180]  !Changed automatically
-T1_Tes1 =[22,21]  !Changed automatically
-T2_Tes1 =[22,22]  !Changed automatically
-T3_Tes1 =[22,23]  !Changed automatically
-T4_Tes1 =[22,24]  !Changed automatically
-T5_Tes1 =[22,25]  !Changed automatically
-T6_Tes1 =[22,26]  !Changed automatically
-T7_Tes1 =[22,27]  !Changed automatically
-T8_Tes1 =[22,28]  !Changed automatically
-T9_Tes1 =[22,29]  !Changed automatically
-T10_Tes1 =[22,30]  !Changed automatically
-Tsen1_Tes1 =[22,71]  !Changed automatically
-Tsen2_Tes1 =[22,72]  !Changed automatically
-Tsen3_Tes1 =[22,73]  !Changed automatically
-Tsen4_Tes1 =[22,74]  !Changed automatically
-Tsen5_Tes1 =[22,75]  !Changed automatically
-Tsen6_Tes1 =[22,76]  !Changed automatically
-Tsen7_Tes1 =[22,77]  !Changed automatically
-Tsen8_Tes1 =[22,78]  !Changed automatically
-Tsen9_Tes1 =[22,79]  !Changed automatically
-Tsen10_Tes1 =[22,80]  !Changed automatically
+TesQdp1=[22,31]  !Changed automatically
+EQUATIONS 11
+TesTAvg = [22,180]  !Changed automatically
+TesTsen1 =[22,71]  !Changed automatically
+TesTsen2 =[22,72]  !Changed automatically
+TesTsen3 =[22,73]  !Changed automatically
+TesTsen4 =[22,74]  !Changed automatically
+TesTsen5 =[22,75]  !Changed automatically
+TesTsen6 =[22,76]  !Changed automatically
+TesTsen7 =[22,77]  !Changed automatically
+TesTsen8 =[22,78]  !Changed automatically
+TesTsen9 =[22,79]  !Changed automatically
+TesTsen10 =[22,80]  !Changed automatically
 EQUATIONS 1
-qHeatSource_Tes1 = [22,181]  !Changed automatically
+TesqHeatSource = [22,181]  !Changed automatically
 EQUATIONS 5
-Qv_Tes1     = [22,176]  !Changed automatically
-QLoss_Tes1  = [22,177]  !Changed automatically
-QAcum_Tes1  = [22,178]  !Changed automatically
-QPorts_Tes1 = [22,179]  !Changed automatically
-QImb_Tes1   = [22,64]   !Changed automatically
-CONSTANTS 1 
-unitPrinter_Tes1 = 25
- ASSIGN temp\TES1_MO.Prt unitPrinter_Tes1
+TesQv     = [22,176]  !Changed automatically
+TesQLoss  = [22,177]  !Changed automatically
+TesQAcum  = [22,178]  !Changed automatically
+TesQPorts = [22,179]  !Changed automatically
+TesQImb   = [22,64]   !Changed automatically
+CONSTANTS 1
+TesunitPrinter = 25
+ ASSIGN temp\TESTes_MO.Prt TesunitPrinter
 UNIT 23 TYPE 46 !Changed automatically
 PARAMETERS 5
-unitPrinter_Tes1 ! 1: Logical unit number, -
+TesunitPrinter ! 1: Logical unit number, -
 -1  ! 2: Logical unit for monthly summaries
 1 ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
 -1  ! 4: Printing & integrating interval, h. -1 for monthly integration
 0  ! 5: Number of inputs to avoid integration
 INPUTS 7
-Qv_Tes1 QLoss_Tes1 QAcum_Tes1 QPorts_Tes1 QImb_Tes1 Qdp1_Tes1 qHeatSource_Tes1 
-Qv_Tes1 QLoss_Tes1 QAcum_Tes1 QPorts_Tes1 QImb_Tes1 Qdp1_Tes1 qHeatSource_Tes1 
+TesQv TesQLoss TesQAcum TesQPorts TesQImb TesQdp1 TesqHeatSource 
+TesQv TesQLoss TesQAcum TesQPorts TesQImb TesQdp1 TesqHeatSource 
 UNIT 24 TYPE 65      !Changed automatically
 PARAMETERS 12   
 10     ! 1 Nb. of left-axis variables 
@@ -534,12 +556,12 @@ nPlotsPerSim     ! 7 Number of plots per simulation
 0     ! 11 Output file units
 0     ! 12 Output file delimiter
 INPUTS 10     
-T1_Tes1 T2_Tes1 T3_Tes1 T4_Tes1 T5_Tes1 T6_Tes1 T7_Tes1 T8_Tes1 T9_Tes1 T10_Tes1 
-T1_Tes1 T2_Tes1 T3_Tes1 T4_Tes1 T5_Tes1 T6_Tes1 T7_Tes1 T8_Tes1 T9_Tes1 T10_Tes1 
+TesTsen1 TesTsen2 TesTsen3 TesTsen4 TesTsen5 TesTsen6 TesTsen7 TesTsen8 TesTsen9 TesTsen10 
+TesTsen1 TesTsen2 TesTsen3 TesTsen4 TesTsen5 TesTsen6 TesTsen7 TesTsen8 TesTsen9 TesTsen10 
 LABELS  3         
 Temperatures  
-MassFlows  
-Tes1
+Unused  
+Tes
 **********************************************************************
 ** end.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\ex-hx-two-flow-solver-parameter-lines_simple_99\ex-hx-two-flow-solver-parameter-lines_simple_99\ddck\generic 
 **********************************************************************
@@ -547,7 +569,7 @@ Tes1
 **BEGIN Monthly Energy Balance printer automatically generated from DDck files
 ***************************************************************
 EQUATIONS 1
-qImb =  - qSysOut_PipeLoss - qSysOut_spPipeIntTot - qSysOut_TesLoss - qSysOut_TesAcum + elSysIn_Q_TesAux
+qImb =  - qSysOut_PipeLoss - qSysOut_PipeAcum - qSysOut_TesLoss - qSysOut_TesAcum
 CONSTANTS 1
 unitPrintEBal=26
 ASSIGN temp\ENERGY_BALANCE_MO.Prt unitPrintEBal
@@ -560,9 +582,9 @@ unitPrintEBal !1: Logical unit number
 1  !5 number of outputs to avoid integration
 1  !6 output number to avoid integration
 INPUTS 7
-TIME qSysOut_PipeLoss qSysOut_spPipeIntTot qSysOut_TesLoss qSysOut_TesAcum elSysIn_Q_TesAux qImb
+TIME qSysOut_PipeLoss qSysOut_PipeAcum qSysOut_TesLoss qSysOut_TesAcum elSysIn_TesAux qImb
 *******************************
-TIME qSysOut_PipeLoss qSysOut_spPipeIntTot qSysOut_TesLoss qSysOut_TesAcum elSysIn_Q_TesAux qImb
+TIME qSysOut_PipeLoss qSysOut_PipeAcum qSysOut_TesLoss qSysOut_TesAcum elSysIn_TesAux qImb
 ***************************************************************
 **BEGIN Hourly Energy Balance printer automatically generated from DDck files
 ***************************************************************
@@ -578,9 +600,9 @@ unitPrintEBal_h !1: Logical unit number
 1  !5 number of outputs to avoid integration
 1  !6 output number to avoid integration
 INPUTS 7
-TIME qSysOut_PipeLoss qSysOut_spPipeIntTot qSysOut_TesLoss qSysOut_TesAcum elSysIn_Q_TesAux qImb
+TIME qSysOut_PipeLoss qSysOut_PipeAcum qSysOut_TesLoss qSysOut_TesAcum elSysIn_TesAux qImb
 *******************************
-TIME qSysOut_PipeLoss qSysOut_spPipeIntTot qSysOut_TesLoss qSysOut_TesAcum elSysIn_Q_TesAux qImb
+TIME qSysOut_PipeLoss qSysOut_PipeAcum qSysOut_TesLoss qSysOut_TesAcum elSysIn_TesAux qImb
 *******************************
 **BEGIN Head.ddck
 *******************************
