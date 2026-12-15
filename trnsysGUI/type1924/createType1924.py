@@ -109,6 +109,8 @@ class Type1924_TesPlugFlow:
         lines = (
             self.sLine
             + "** USER DEFINED TEMPERATURE SENSOR HEIGHTS. To be changed by user \n"
+            + '** with "deck %szSen<n> <value>" in run.config \n'
+            % self.nameTes
             + self.sLine
         )
 
@@ -446,6 +448,8 @@ class Type1924_TesPlugFlow:
         lines = (
             self.sLine
             + "** USER DEFINED AVERAGED TEMPERATURE SENSOR HEIGHTS. To be changed by user \n"
+            + '** with "deck %szSenAvgBot<n> <value>" in run.config (also zSenAvgTop<n>) \n'
+            % self.nameTes
             + self.sLine
         )
 

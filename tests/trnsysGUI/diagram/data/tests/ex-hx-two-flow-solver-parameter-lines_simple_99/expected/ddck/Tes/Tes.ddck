@@ -79,6 +79,7 @@ CONSTANTS #
 nHxUsed=0 
 *************************************
 ** USER DEFINED TEMPERATURE SENSOR HEIGHTS. To be changed by user 
+** with "deck TeszSen<n> <value>" in run.config 
 *************************************
 CONSTANTS #
 zSen1=0.05
@@ -93,6 +94,7 @@ zSen9=0.85
 zSen10=0.95
 *************************************
 ** USER DEFINED AVERAGED TEMPERATURE SENSOR HEIGHTS. To be changed by user 
+** with "deck TeszSenAvgBot<n> <value>" in run.config (also zSenAvgTop<n>) 
 *************************************
 CONSTANTS #
 zSenAvgBot1 = 0.05

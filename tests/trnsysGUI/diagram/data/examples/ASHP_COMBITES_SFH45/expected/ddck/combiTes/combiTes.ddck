@@ -135,6 +135,7 @@ UaHx1=1105*ratio ! kJ/hK only if modHx1=1
 startUpHx1=0. ! only if modHx1=1
 *************************************
 ** USER DEFINED TEMPERATURE SENSOR HEIGHTS. To be changed by user 
+** with "deck combiTeszSen<n> <value>" in run.config 
 *************************************
 CONSTANTS #
 zSen1=0.05
@@ -149,6 +150,7 @@ zSen9=0.85
 zSen10=0.95
 *************************************
 ** USER DEFINED AVERAGED TEMPERATURE SENSOR HEIGHTS. To be changed by user 
+** with "deck combiTeszSenAvgBot<n> <value>" in run.config (also zSenAvgTop<n>) 
 *************************************
 CONSTANTS #
 zSenAvgBot1 = 0.05
