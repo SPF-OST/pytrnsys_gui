@@ -85,7 +85,7 @@ class Fluid(_ser.UpgradableJsonSchemaMixin):
         return _uuid.UUID("12f985be-a1ef-424f-a355-1515ea1b5b9b")
 
 
-def _getValue(valueOrVariable: _tp.Union[Variable, float]) -> float:
+def _getValue(valueOrVariable: Variable | float) -> float:
     if not isinstance(valueOrVariable, Variable):
         return valueOrVariable
 

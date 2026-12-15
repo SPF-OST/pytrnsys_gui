@@ -4,17 +4,19 @@ import pathlib as _pl
 import matplotlib.pyplot as _plt
 from pytrnsys_process import api
 
+_POWER_LABEL = "Power (kW)"
+
 
 def solar(sim: api.Simulation):
     #### Plots ####
     fig, ax = api.line_plot(sim.hourly, ["Pcoll_kW"])
-    ax.set_ylabel("Power (kW)")
+    ax.set_ylabel(_POWER_LABEL)
     _plt.grid()
     # _plt.show()
     api.export_plots_in_configured_formats(fig, sim.path, "P-hourly", "solar")
 
     fig, ax = api.bar_chart(sim.monthly, ["Pcoll_kW"])
-    ax.set_ylabel("Power (kW)")
+    ax.set_ylabel(_POWER_LABEL)
     _plt.grid()
     # _plt.show()
     api.export_plots_in_configured_formats(fig, sim.path, "P-monthlÿ", "solar")
@@ -38,13 +40,13 @@ def tank(sim: api.Simulation):
 def demand(sim: api.Simulation):
     ### Plots ###
     fig, ax = api.line_plot(sim.hourly, ["Pdhw_kW"])
-    ax.set_ylabel("Power (kW)")
+    ax.set_ylabel(_POWER_LABEL)
     _plt.grid()
     # _plt.show()
     api.export_plots_in_configured_formats(fig, sim.path, "P-hourly", "demand")
 
     fig, ax = api.bar_chart(sim.monthly, ["Pdhw_kW"])
-    ax.set_ylabel("Power (kW)")
+    ax.set_ylabel(_POWER_LABEL)
     _plt.grid()
     # _plt.show()
     api.export_plots_in_configured_formats(fig, sim.path, "P-monthly", "demand")
