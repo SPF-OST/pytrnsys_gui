@@ -605,9 +605,10 @@ EQUATIONS 3
             exportTo=exportTo
         )
 
-        fullExportText += """\
+        if exportTo == "mfs":
+            fullExportText += """\
 CONSTANTS 1
-TRoomStore = 10        
+TRoomStore = 10
 
 """
         fullExportText += exporter.exportParametersFlowSolver(
@@ -756,6 +757,9 @@ weatherTcwAvg=1
             "*************************************\n"
             "**BEGIN user_control_default.ddck\n"
             "*************************************\n"
+            "CONSTANTS 1\n"
+            "$TRoomStore = 10 ! ambient temperature of pipes and storage tanks [deg C]\n"
+            "\n"
             + exporter.exportMassFlows()
             + exporter.exportDivSetting(simulationUnit - 10)
         )

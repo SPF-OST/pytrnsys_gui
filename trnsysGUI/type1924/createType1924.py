@@ -531,7 +531,7 @@ class Type1924_TesPlugFlow:
             else:
                 line = "zero zero zero\n"
             lines = lines + line
-        lines = lines + "****************\nTroomStore"  # This adds one input
+        lines = lines + "****************\n$TRoomStore"  # This adds one input
         lines = lines + "\n***************** 6 HX INPUTS ******************\n"
 
         for idHx in range(self.nMaxHx):  # This adds 18 inputs
@@ -996,8 +996,6 @@ class Type1924_TesPlugFlow:
         lines = lines + "CONSTANTS #\n"
 
         line = "zero=0.0 ! \n"
-        lines = lines + line
-        line = "TRoomStore=15 ! \n"
         lines = lines + line
         line = "VStoreRef = 0.763\n"
         lines = lines + line
