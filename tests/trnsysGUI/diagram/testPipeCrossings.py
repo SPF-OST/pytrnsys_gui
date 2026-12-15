@@ -86,3 +86,72 @@ class TestMergeStraightContinuations:
         lines: list[_pc.Line],
     ) -> list[tuple[_qtc.QPointF, _qtc.QPointF]]:
         return [(line.start, line.end) for line in lines]
+
+
+class TestGetCrossing:
+    _HORIZONTAL_PEN = _qtg.QPen(_qtc.Qt.red)
+    _VERTICAL_PEN = _qtg.QPen(_qtc.Qt.blue)
+
+    def testHorizontalPipeJumpsWhereBothGoThrough(self) -> None:
+        horizontal = self._horizontal(_P(0, 10), _P(40, 10))
+        vertical = self._vertical(_P(20, 0), _P(20, 40))
+
+        crossing = _pc.getCrossing(horizontal, vertical)
+
+        assert crossing == _pc.Crossing(
+            _P(20, 10), self._HORIZONTAL_PEN, self._VERTICAL_PEN, True, None
+        )
+
+    def testPipeGoingThroughJumpsOverTheEndOfTheOther(self) -> None:
+        horizontal = self._horizontal(_P(0, 10), _P(40, 10))
+        verticalEndingFromBelow = self._vertical(_P(20, 10), _P(20, 40))
+
+        crossing = _pc.getCrossing(horizontal, verticalEndingFromBelow)
+
+        assert crossing == _pc.Crossing(
+            _P(20, 10), self._HORIZONTAL_PEN, self._VERTICAL_PEN, True, 1
+        )
+
+    def testVerticalPipeJumpsOverTheEndOfAHorizontalOne(self) -> None:
+        horizontalEndingFromTheLeft = self._horizontal(_P(0, 10), _P(20, 10))
+        vertical = self._vertical(_P(20, 0), _P(20, 40))
+
+        crossing = _pc.getCrossing(horizontalEndingFromTheLeft, vertical)
+
+        assert crossing == _pc.Crossing(
+            _P(20, 10), self._VERTICAL_PEN, self._HORIZONTAL_PEN, False, -1
+        )
+
+    def testNoCrossingCloseToTheEndsOfBoth(self) -> None:
+        horizontal = self._horizontal(_P(0, 10), _P(40, 10))
+        vertical = self._vertical(_P(35, 5), _P(35, 40))
+
+        crossing = _pc.getCrossing(horizontal, vertical)
+
+        assert crossing is None
+
+    def _horizontal(self, start: _qtc.QPointF, end: _qtc.QPointF) -> _pc.Line:
+        owner = _qtw.QGraphicsRectItem()
+        return _pc.Line(owner, start, end, self._HORIZONTAL_PEN)
+
+    def _vertical(self, start: _qtc.QPointF, end: _qtc.QPointF) -> _pc.Line:
+        owner = _qtw.QGraphicsRectItem()
+        return _pc.Line(owner, start, end, self._VERTICAL_PEN)
+
+
+class TestWithoutDuplicates:
+    _PEN = _qtg.QPen()
+
+    def testDropsCrossingsLessThanThreePixelsFromAnEarlierOne(self) -> None:
+        crossings = [
+            self._crossing(_P(10, 10)),
+            self._crossing(_P(12.9, 7.1)),
+            self._crossing(_P(13, 10)),
+        ]
+
+        unique = _pc.withoutDuplicates(crossings)
+
+        assert [c.point for c in unique] == [_P(10, 10), _P(13, 10)]
+
+    def _crossing(self, point: _qtc.QPointF) -> _pc.Crossing:
+        return _pc.Crossing(point, self._PEN, self._PEN, True, None)
