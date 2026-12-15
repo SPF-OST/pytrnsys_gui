@@ -142,7 +142,7 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         )
 
         self.graphicalObj = []
-        self.electricalConnections: list = []
+        self.electricalConnections: list[_econn.ElectricalConnection] = []
         self.fluids = _hlm.Fluids.createDefault()
         self.hydraulicLoops = _hlm.HydraulicLoops([])
         # New projects use the Julia solver; projects saved without the key
@@ -195,13 +195,16 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         elif loadValue == "json":
             self._decodeDiagram(jsonPath, loadValue=loadValue)
 
-        # bridges where pipes cross without being connected
-        self.pipeCrossingsOverlay = _pcross.PipeCrossingsOverlay(self)
-        self.diagramScene.addItem(self.pipeCrossingsOverlay)
+        self.pipeCrossingsOverlay = self._createPipeCrossingsOverlay()
+
+    def _createPipeCrossingsOverlay(self) -> _pcross.PipeCrossingsOverlay:
+        pipeCrossingsOverlay = _pcross.PipeCrossingsOverlay(self)
+        self.diagramScene.addItem(pipeCrossingsOverlay)
         self.diagramScene.changed.connect(
-            self.pipeCrossingsOverlay.scheduleRecompute
+            pipeCrossingsOverlay.scheduleRecompute
         )
-        self.pipeCrossingsOverlay.recompute()
+        pipeCrossingsOverlay.recompute()
+        return pipeCrossingsOverlay
 
     def _setupWidgetHierarchy(self):
         libraryBrowserView = self._createLibraryBrowserView()
@@ -979,9 +982,10 @@ weatherTcwAvg=1
         self.fluids = self._decodeFluids(blocklist)
         self._decodeHydraulicLoops(blocklist)
 
-        _econn.decodeConnections(
-            self, blocklist.get("electricalConnections", [])
+        serializedElectricalConnections = blocklist.get(
+            "electricalConnections", []
         )
+        _econn.decodeConnections(self, serializedElectricalConnections)
 
         self._setHydraulicLoopsOnStorageTanks()
 
