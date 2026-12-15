@@ -28,6 +28,7 @@ from . import _testHelper as _th
 
 def getProjects() -> _tp.Iterable[_th.Project]:
     yield from getTestProjects()
+    yield from getExampleProjects()
 
 
 def getTestProjects() -> _tp.Iterable[_th.Project]:
@@ -56,6 +57,19 @@ def _createTestProject(projectName: str) -> _th.Project:
     return _th.Project.createForTestProject(projectName)
 
 
+def getExampleProjects() -> _tp.Iterable[_th.Project]:
+    yield _th.Project.createForExampleProject("ASHP_COMBITES_SFH45")
+    yield _th.Project.createForExampleProject(
+        "ASHP_SH_DHW_SFH45",
+        loadDiagramWarning=_createOrphanedDdckFolderWarning("plotter"),
+    )
+    yield _th.Project.createForExampleProject("PV_ASHP_SH_DHW_MFB")
+    yield _th.Project.createForExampleProject(
+        "SOLAR_ASHP_COMBITES_SFH45",
+        loadDiagramWarning=_createOrphanedDdckFolderWarning("plotter"),
+    )
+
+
 def _createOrphanedDdckFolderWarning(
     folderName: str,
 ) -> _th.LoadDiagramWarning:
@@ -65,7 +79,16 @@ def _createOrphanedDdckFolderWarning(
     )
 
 
+def _hasRunConfig(project: _th.Project) -> bool:
+    # PV_ASHP_SH_DHW_MFB has its run.config files only in its variants' folders
+    return project.projectName != "PV_ASHP_SH_DHW_MFB"
+
+
 TEST_CASES = [_pt.param(p, id=p.testId) for p in getProjects()]
+
+DECK_TEST_CASES = [
+    _pt.param(p, id=p.testId) for p in getProjects() if _hasRunConfig(p)
+]
 
 
 class TestEditor:
@@ -116,7 +139,7 @@ class TestEditor:
             editor, helper, monkeypatch
         )
 
-    @_pt.mark.parametrize("testProject", TEST_CASES)
+    @_pt.mark.parametrize("testProject", DECK_TEST_CASES)
     def testExportDeck(
         self,
         testProject: _th.Project,
@@ -878,7 +901,7 @@ class TestEditor:
     @_pt.mark.skip(
         "This test is really a script to be run by the user from the IDE to update the expected files."
     )
-    @_pt.mark.parametrize("testProject", TEST_CASES)
+    @_pt.mark.parametrize("testProject", DECK_TEST_CASES)
     def testToolUpdateExportDeckExpectedFiles(
         self, testProject: _th.Project, qtbot, monkeypatch
     ) -> None:

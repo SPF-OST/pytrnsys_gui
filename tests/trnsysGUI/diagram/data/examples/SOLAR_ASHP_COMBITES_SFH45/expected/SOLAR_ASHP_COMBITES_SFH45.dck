@@ -1,0 +1,2963 @@
+**********************************************************************
+** head.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck 
+**********************************************************************
+*******************************
+**BEGIN Head.ddck
+*******************************
+VERSION 18    
+CONSTANTS 3
+START = 0     
+STOP = 8760     
+dtSim = 1/30.  ! time step in hours
+CONSTANTS 13
+nIteTrnsys = 30      ! TRNSYS Limit of iterations
+nWarnTrnsys = 12000  ! TRNSYS Limit of warnings
+nCallTraceTrnys = 31 ! TRNSYS limit of calls to a component before it will be traced
+FrInte_Tol = 0.003   ! TRNSYS solver tolerances      
+FrConv_Tol = 0.0005  ! TRNSYS solver tolerances    
+nan_check_bool = 1   ! TRNSYS nan check boolean
+time_report = 1      ! TRNSYS time report
+solver_equation = 0  ! TRNSYS EQUATION SOLVER statement
+debug_statement = 0  ! TRNSYS Overwrite DEBUG statement
+solver_statement = 0 ! TRNSYS Solver statement
+min_relax_factor = 1 ! TRNSYS Minimum relaxation factor
+max_relac_factor = 1 ! TRNSYS Maximum relaxation factor 
+solver_integration = 1    ! TRNSYS numerical integration solver method
+SIMULATION START STOP dtSim     
+TOLERANCES    FrInte_Tol  FrConv_Tol     
+LIMITS nIteTrnsys nWarnTrnsys nCallTraceTrnys ! Limit of Iterations, limit of warnings, limit of calls to a component before it will be traced
+DFQ solver_integration                        ! TRNSYS numerical integration solver method
+WIDTH 132                                     ! TRNSYS output file width, number of characters
+LIST                                          ! NOLIST statement
+SOLVER solver_statement min_relax_factor max_relac_factor      ! Solver statement, Minimum relaxation factor, Maximum relaxation factor
+NAN_CHECK nan_check_bool  ! Nan DEBUG statement
+OVERWRITE_CHECK debug_statement     ! Overwrite DEBUG statement
+EQSOLVER solver_equation           ! EQUATION SOLVER statement
+TIME_REPORT time_report
+CONSTANTS 3
+mfrSolverAbsTol = 1e-8
+mfrSolverRelTol = 1e-8
+mfrTolSwitchThreshold = 1e2
+CONSTANTS 3    
+tStrtUser = START     ! START start time of user defined printer
+tEndUser  = STOP      ! END time of user defined printer
+dtPrUser  = dtSim     ! timestep of user defined printer
+CONSTANTS 6 
+versionDeck = 1 !can be changed from config file to adapt processes and so on
+PI   = 3.1415926     
+Zero = 0
+Nix  = 0
+notused  = 0
+NPlotsPerSim = 18
+CONSTANTS 4
+kJhTokW = 1/3600.
+kWTokJh = 3600.
+kJTokWh = 1/3600.
+kWhTokJ = 3600.
+**********************************************************************
+** city-CH-Zuerich-Kloten.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Weather_SPF\Meteonorm\Europe 
+**********************************************************************
+*******************************
+**BEGIN City.ddck
+*******************************
+CONSTANTS 9
+weatherLat = 47.38     ! Latitude, °
+weatherTambD = -13.2     ! ambient design temperature of heating system, °C
+weatherTambAvg = 9.99    ! average outdoor temperature, °C
+weatherdTambAmpl = 9.3   ! amplitude of outside temperature, K
+weathertTambShift = 488  ! Offset of outside air temperature minimum , h
+weatherddTcwOffset = 40  ! time shift of minimum cold water temperature, d
+weatheraltid = 556
+weatherformatWeatherData  = 2  ! 1 = user format, 2 = Standard weather file in the TMY2 format
+weatherunitWeatherData = 10
+ ASSIGN "C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Weather\Meteonorm\Europe\CH-Zuerich-Kloten-66700.tm2" weatherunitWeatherData 
+**********************************************************************
+** weather_data_base.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Weather_SPF 
+**********************************************************************
+*******************************
+**BEGIN WeatherData.dck
+*******************************
+CONSTANTS 2
+weathermyUnitWeatherData   = weatherunitWeatherData     !from the specific weatherFile
+weathermyFormatWeatherData = weatherformatWeatherData   !formatWeatherData from the specific weatherFile
+CONSTANTS 7    ! Turn the North,South,East and West orientations with "TURN"
+weatherTURN = 0.0
+weatherAA_N = 180.0 + weatherTURN
+weatherAA_S = weatherTURN
+weatherAA_E = 270.0 + weatherTURN
+weatherAA_W = 90.0 + weatherTURN
+weathergroundRef = 0.2
+weatherslope90 = 90.0
+CONSTANTS 1
+weatherTcwAvg = weatherTambAvg
+EQUATIONS 11
+weathertAmbDry = [12,1]       !Changed automatically
+weatherrelHum  = [12,2]	    !Changed automatically
+weathervWind   = [12,3]       !Changed automatically
+weatherdirWind = [12,4]       !Changed automatically
+weatherpAmb_Pa = [12,5]       !Changed automatically
+weatherAISZ = [12,10]         !Changed automatically
+weatherAISA = [12,11]         !Changed automatically
+weatherIT_H = Max([12,12],0)  !Changed automatically
+weatherIB_H = Max([12,13],0)  !Changed automatically
+weatherID_H = [12,14]         !Changed automatically
+weatherAI_H = [12,16]         !Changed automatically
+EQUATIONS 39
+weatherIT_N = [12,18]      !Changed automatically
+weatherAI_N = [12,22] !Changed automatically
+weatherIB_N = [12,19] * LT(weatherAI_N,90) !Changed automatically
+weatherIT_S = [12,24]      !Changed automatically
+weatherIB_S = [12,25] !Changed automatically
+weatherID_S = [12,26]+[12,27] !Changed automatically
+weatherAI_S = [12,28] !Changed automatically
+weatherIT_E = [12,30]     !Changed automatically
+weatherIB_E = [12,31] !Changed automatically
+weatherID_E = [12,32]+[12,33] !Changed automatically
+weatherAI_E = [12,34] !Changed automatically
+weatherIT_W = [12,36]     !Changed automatically
+weatherIB_W = [12,37] !Changed automatically
+weatherID_W = [12,38]+[12,39] !Changed automatically
+weatherAI_W = [12,40] !Changed automatically
+weatherIT_surfUser_1 = [12,42] !Changed automatically
+weatherIB_surfUser_1 = [12,43] !Changed automatically
+weatherID_surfUser_1 = [12,44] +[12,45] !Changed automatically
+weatherIDS_surfUser_1 = [12,44] !Changed automatically
+weatherIDG_surfUser_1 = [12,45] !Changed automatically
+weatherAI_surfUser_1 = [12,46] !Changed automatically
+weatherIT_surfUser_2 = [12,48] !Changed automatically
+weatherIB_surfUser_2 = [12,49] !Changed automatically
+weatherID_surfUser_2 = [12,50] +[12,51] !Changed automatically
+weatherIDS_surfUser_2 = [12,50] !Changed automatically
+weatherIDG_surfUser_2 = [12,51] !Changed automatically
+weatherAI_surfUser_2 = [12,52] !Changed automatically
+weatherIT_surfUser_3 = [12,54] !Changed automatically
+weatherIB_surfUser_3 = [12,55] !Changed automatically
+weatherID_surfUser_3 = [12,56] +[12,57] !Changed automatically
+weatherIDS_surfUser_3 = [12,56] !Changed automatically
+weatherIDG_surfUser_3 = [12,57] !Changed automatically
+weatherAI_surfUser_3 = [12,58] !Changed automatically
+weatherIT_surfUser_4 = [12,60] !Changed automatically
+weatherIB_surfUser_4 = [12,61] !Changed automatically
+weatherID_surfUser_4 = [12,62] +[12,63] !Changed automatically
+weatherIDS_surfUser_4 = [12,62] !Changed automatically
+weatherIDG_surfUser_4 = [12,63] !Changed automatically
+weatherAI_surfUser_4 = [12,64] !Changed automatically
+EQUATIONS 8
+weatherIT_surfUser_4_Wm2 = weatherIT_surfUser_4/3.6
+weatherIT_surfUser_3_Wm2 = weatherIT_surfUser_3/3.6
+weatherIT_surfUser_2_Wm2 = weatherIT_surfUser_2/3.6
+weatherIT_surfUser_1_Wm2 = weatherIT_surfUser_1/3.6
+weatherIT_S_Wm2 = weatherIT_S/3.6
+weatherIT_N_Wm2 = weatherIT_N/3.6
+weatherIT_W_Wm2 = weatherIT_W/3.6
+weatherIT_E_Wm2 = weatherIT_E/3.6
+EQUATIONS 4
+weatherIT_H_kW = weatherIT_H/3600
+weatherIB_H_kW = weatherIB_H/3600
+weatherIT_S_kW = weatherIT_S/3600     ! Irradiation on south plane in kW/m2
+weatherIB_S_kW = weatherIB_S/3600     ! Direct Irradiation on south plane in kW/m3
+EQUATIONS 2
+weatherIT_H_Wm2 = weatherIT_H_kW*100
+weatherIB_H_Wm2 = weatherIB_H_KW*100
+EQUATIONS 3    ! pressure conversions
+weatherpamb_kPa = weatherpamb_Pa/1000     ! ambient pressure [kPa]
+weatherpamb_atm = weatherpamb_kPa/101.325 ! Ambient pressure [atm]
+weatherpamb_bar = weatherpamb_kPa/100     ! Ambient pressure [bar]
+EQUATIONS 2
+weatherTsky = [11,1]      !Changed automatically
+weatherdTsky = weatherTsky - weatherTamb     ! delta-T from sky to ambient (K)
+CONSTANTS 9
+weatherslopeSurfUser_1 = 45. ! Slope of surface-5. By default used in solar thermal colelctors
+weatheraziSurfUser_1   = 0.  ! Azimuth of surface-5.
+weatherslopeSurfUser_2 = 10. ! Slope of surface-6. By default used in PV panels
+weatheraziSurfUser_2   = 110.! Azimuth of surface-6
+weatherslopeSurfUser_3 = 10. ! Slope of surface-7
+weatheraziSurfUser_3   = 70. ! Azimuth of surface-7
+weatherslopeSurfUser_4 = 10. ! Slope of surface-8
+weatheraziSurfUser_4   = 70. ! Azimuth of surface-8
+weatherModeTracking = 1
+UNIT 12 TYPE 109  !Changed automatically
+PARAMETERS 4
+weathermyFormatWeatherData  ! 1 = user format, 2 = Standard weather file in the TMY2 format  FROM CITY...
+weathermyUnitWeatherData    ! 2 Logical unit 
+4     ! 3 Sky model for diffuse radiation: 1: Isotropic sky model; 2: Hay and Davies model; 3: Reindl model; 4: Perez model
+weatherModeTracking     ! 4 Tracking mode: 1: Fixed surface; 2: single-axis tracking,vertical axis (fixed slope); 3: single-axis tracking in the plane of the surface; 4 two axis tracking
+INPUTS 17 ! these inputs don't accept numbers but variables
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+0,0
+weathergroundRef ! ground reflectance
+weatherslope90   ! Slope of surface-1
+weatherAA_N      ! Azimuth of surface-1
+weatherslope90   ! Slope of surface-2
+weatherAA_S      ! Azimuth of surface-2
+weatherslope90   ! Slope of surface-3
+weatherAA_E      ! Azimuth of surface-3
+weatherslope90   ! Slope of surface-4
+weatherAA_W      ! Azimuth of surface-4
+weatherslopeSurfUser_1 ! Slope of surface-5
+weatheraziSurfUser_1   ! Azimuth of surface-5
+weatherslopeSurfUser_2 ! Slope of surface-6
+weatheraziSurfUser_2   ! Azimuth of surface-6
+weatherslopeSurfUser_3 ! Slope of surface-7
+weatheraziSurfUser_3   ! Azimuth of surface-7
+weatherslopeSurfUser_4 ! Slope of surface-8
+weatheraziSurfUser_4   ! Azimuth of surface-8
+UNIT 13 TYPE 33      !Changed automatically
+PARAMETERS 3     
+2     ! 1 Psychrometrics mode 2: dry bulb and relative humidity known
+1     ! 2 Wet bulb mode 1: calculate wet bulb temperature; 0: do not calculate wet bulb temperature
+1     ! 3 Error mode 1: only one warning will be printed for the whole simulation; 2: all warnings will be printed
+INPUTS 3     
+weathertAmbDry ! Ambient dry bulb temperature [°C]
+weatherrelHum  ! Relative humidity [0..100]
+weatherpamb_atm ! Ambient pressure [atm]
+20 50 1      
+EQUATIONS 5
+weathertAmb_Met = [13,7] !Changed automatically
+weathertAmbDewPoint = [13,8]      !Changed automatically
+weatherRHamb_100 = [13,6]       !Changed automatically
+weathertAmb = weatherTamb_Met     ! Psychrometrics:Dry bulb temperature
+weatherRHamb_1 = weatherRHamb_100/100
+UNIT 11 TYPE 69      !Changed automatically
+PARAMETERS 2     
+0     ! 1 mode for cloudiness factor
+weatheraltid     ! 2 height over sea level
+INPUTS 4     
+weathertamb_Met        ! Psychrometrics:Dry bulb temperature ->Ambient temperature
+weathertambDewPoint        ! Psychrometrics:Dew point temperature. ->Dew point temperature at ambient conditions
+weatherIB_H       ! Weather data:beam radiation on horizontal ->Beam radiation on the horizontal
+weatherID_H      ! Weather data:sky diffuse radiation on horizontal ->Diffuse radiation on the horizontal
+0 20 0 0     
+CONSTANTS 1
+weatherunitPrinterWeather = 15
+ ASSIGN    temp\WEATHER_BASE_MO.dat    weatherunitPrinterWeather
+UNIT 14 Type 46      !Changed automatically
+PARAMETERS 6
+weatherunitPrinterWeather    ! 1: Logical unit number, -
+-1     ! 2: Logical unit for monthly summaries, -
+1     ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1     ! 4: Printing & integrating interval, h. -1 for monthly integration
+1     ! 5: Number of inputs to avoid integration, -
+1     ! 6: Output number to avoid integration
+INPUTS 4
+TIME weatherIT_H weatherIB_H weatherID_H
+TIME weatherIT_H weatherIB_H weatherID_H
+**********************************************************************
+** dhw.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures_SPF\DHW 
+**********************************************************************
+*******************************
+**BEGIN dhw_mfh.ddck 
+*******************************
+EQUATIONS 3
+WtTpTdhw = TMixDhw_WtTp			! Warm water supply temperature from WW heat exchanger or mixing valve [ºC]
+WtTpMfrDhw = ABS(MWtTp_A)		! Mass flow on consumption side mixed down, kg/h = MfrDHWSet
+WtTpcpDhw = Lloop2Cp
+EQUATIONS 2
+qSysOut_DhwDemand = WtTpPdhw_kW
+elSysOut_DHWpenalty  = WtTpPpenDHW_kW
+CONSTANTS 2
+WtTpTAvgCold       = weatherTcwAvg		! Standard cold water temperature (�C)   TcwAvg  from weatherData
+WtTpunitReadDhw    = dhw_unitReadDhw
+EQUATIONS 2
+dhw_MfrDHWset = WtTpMfrDHWset
+dhw_TdhwSet   = WtTpTdhwSetProfile
+CONSTANTS 3
+WtTpscaleDHW = 1
+WtTpdtDHWdata = 1/30.	! timestep of DHW data-file
+WtTpTAvgColdAbove0 = MAX(weatherTcwAvg,0.1)
+UNIT 16 TYPE 9		 !Changed automatically
+PARAMETERS 18
+6     			! 1: Mode
+2     			! 2: Header Lines to Skip
+3     			! 3: No. of values to read
+WtTpdtDHWdata		! 4: Time interval of data
+-1  1  0  0		! 5: Interpolate (+) or not (-)? 6: Multuplication factor, 7: Addition factor, 8: Average (0) or instantaneous (1) value
+-1  1  0  0  	! 5: Interpolate (+) or not (-)? 6: Multuplication factor, 7: Addition factor, 8: Average (0) or instantaneous (1) value
+-1  1  0  0  	! 5: Interpolate (+) or not (-)? 6: Multuplication factor, 7: Addition factor, 8: Average (0) or instantaneous (1) value
+WtTpunitReadDhw		! 9: Logical unit for input file
+-1           	! 10: Free format mode
+EQUATIONS 2
+WtTpMfrDHWreal     = [16,2]*WtTpscaleDHW	 !Changed automatically
+WtTpTdhwSetProfile = [16,3]				 !Changed automatically
+EQUATIONS 3
+WtTpdtDhwCorrect = (WtTpTdhwSetProfile-WtTpTAvgCold)/(WtTpTdhwSetProfile-WtTpTAvgColdAbove0)
+WtTpMfrDHWset    = WtTpdtDhwCorrect*WtTpMfrDHWreal
+WtTpPdhw_kW      = WtTpMfrDhw*(WtTpTdhw-WtTpTAvgColdAbove0)*WtTpcpDhw/3600		   ! DHW-consumption power [kW]
+EQUATIONS 2
+WtTpdTdhwFlow = GT(WtTpMfrDHWset,0)*(WtTpTdhwSetProfile-WtTpTdhw)				! missed temperature of warm water, K
+WtTpPpenDHW_kW = 1.5*WtTpMfrDHWset*WtTpcpDhw*WtTpdTdhwFlow/3600
+CONSTANTS 1
+WtTpunitPrinterDHW = 19
+ ASSIGN    temp\DHW_MO.dat  WtTpunitPrinterDHW
+UNIT 17 TYPE 46		 !Changed automatically
+PARAMETERS 5     
+WtTpunitPrinterDHW		! 1: Logical unit number, -
+-1     				! 2: Logical unit for monthly summaries, -
+1     				! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1     				! 4: Printing & integrating interval, h. -1 for monthly integration
+0     				! 5: Number of inputs to avoid integration, -
+INPUTS 3
+Time  WtTpPdhw_kW  WtTpPpenDHW_kW
+Time  WtTpPdhw_kW  WtTpPpenDHW_kW
+CONSTANTS 1
+WtTpunitHourlyDHW = 20
+ ASSIGN    temp\DHW_HR.dat WtTpunitHourlyDHW
+UNIT 18 TYPE 46		 !Changed automatically
+PARAMETERS 6   
+WtTpunitHourlyDHW		! 1: Logical unit number, -
+-1     				! 2: Logical unit for monthly summaries, -
+1     				! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1     				! 4: Printing & integrating interval, h. -1 for monthly integration
+1     				! 5: Number of inputs to avoid integration, -
+1					! 6: Output number to avoid integration
+INPUTS 3
+WtTpTdhw WtTpPdhw_kW  WtTpPpenDHW_kW
+WtTpTdhw WtTpPdhw_kW  WtTpPpenDHW_kW
+**********************************************************************
+** sfh_Task44.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures_SPF\DHW\Database 
+**********************************************************************
+*******************************
+**BEGIN sfh_Task44.ddck
+*******************************
+CONSTANTS 1
+dhw_unitReadDhw = 21
+ ASSIGN "C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures\DHW\Profiles\T44A38_DHW_2min_tSet45.dat" dhw_unitReadDhw 
+**********************************************************************
+** HP08L-M-BC.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\HVAC_Library_SPF\Air-Source_Heat_Pump\BiQuadraticFit\database\Heliotherm\HP08L-M-BC 
+**********************************************************************
+*********************************************
+** BEGIN HP08L-M-BC.ddck
+*********************************************
+CONSTANTS 21
+AshpTEvapMaxHp = 45   ! including inlet and outlet
+AshpTEvapMinHp = -20. ! including inlet and outlet
+AshpTCondMaxHp = 65.  ! including inlet and outlet
+AshpTCondMinHp = 1.   ! including inlet and outlet
+AshpsizeHpNom = 11.3
+AshpMfrHpCondRef = 2900
+AshpMfrHpEvapRef = 7250
+AshpCOPNom = 4.242280
+AshpCHPM_c1 = AshpsizeHpRatio*13.10520725
+AshpCHPM_c2 = AshpsizeHpRatio*108.26821046
+AshpCHPM_c3 = AshpsizeHpRatio*7.62723462
+AshpCHPM_c4 = AshpsizeHpRatio*-84.26501889
+AshpCHPM_c5 = AshpsizeHpRatio*192.68685526
+AshpCHPM_c6 = AshpsizeHpRatio*-127.13728101
+AshpCOP_c1 = 10.16619989
+AshpCOP_c2 = 58.83247172
+AshpCOP_c3 = -59.00621178
+AshpCOP_c4 = -204.36295107
+AshpCOP_c5 = 78.24401583
+AshpCOP_c6 = 99.32578169
+AshpCpEvap = 1.004
+**********************************************************************
+** type977.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\HVAC_Library_SPF\Air-Source_Heat_Pump\BiQuadraticFit 
+**********************************************************************
+*******************************
+**BEGIN BW-HeatPump.dck
+*******************************
+EQUATIONS 5
+AshpTEvapIn   = weatherTAmb
+AshpMfrEvapIn = ABS(AshpMfrHpEvapNom)     
+AshpTCondIn   = TTee_Ashp
+AshpMfrCondIn = ABS(MAshp_A)
+AshpCpCond    = Lloop3Cp
+EQUATIONS 3
+AshpTEvapOut   = [26,1]		 !Changed automatically
+TAshp = [26,3]		 !Changed automatically
+AshpTCondOut   = TAshp
+EQUATIONS 4
+qSysIn_HpCompD = AshpPelAuxComp_kW
+qSysOut_HpLoss = AshpPAuxDefrost_kW + AshpPAuxLossStart_kW
+qSysIn_QEvap   = AshpPauxEvap_kW
+elSysOut_HpCompD  = AshpPelAuxComp_kW
+EQUATIONS 2
+AshpHpIsOn  = userControl_hpIsOn		! control signal for the heat pump. this is coming from the control file PvAshpDhwShMFh_controller.ddck
+AshpRHamb_1 = weatherRHamb_1
+CONSTANTS 7		! Heat Pump: Size
+AshpsizeHpUsed = AshpsizeHpNom						! change this to scale the heat pump   
+AshpratioCondEvap = AshpMfrHpCondRef/AshpMfrHpEvapRef
+AshpSizeHpDefined = AshpsizeHpUsed/AshpsizeHpNom          
+AshpSizeHpRatio = AshpSizeHpDefined          
+AshpMfrHpEvapNom = AshpSizeHpRatio*AshpMfrHpEvapRef
+AshpMfrHpCondNom = AshpSizeHpRatio*AshpMfrHpCondRef		! adapt cond to corrected evap MfrHpEvapNom*ratioCondEvap                                     !  
+AshptimeHpBlock = 5
+CONSTANTS 5
+AshpMoloss = 0     
+AshpCtherm = 4		!1     
+AshpUaloss = 0     
+AshpfrCOP = 1     
+AshpfrCond = 1
+CONSTANTS 6
+AshptauWPstart = 10
+AshptauWPstop = 20
+AshpTWPEvapIce = 7			! JS: 7 seems to give somewhat realistic results. the dCOP distribution is different from type 401, needs to be checked further...
+AshpEtaDefrost = 0.3		! JS: was 0.4 before, dCOP was too small, so this efficiency was decreased
+AshpPelWPVen = 0
+AshpPelAuxCtr_kW = 0
+EQUATIONS 1
+AshptAmbHp = 15
+UNIT 26 TYPE 977		 !Changed automatically
+PARAMETERS 28     
+AshpCHPM_c1				! 1: c1
+AshpCHPM_c2				! 2: c2
+AshpCHPM_c3				! 3: c3
+AshpCHPM_c4				! 4: c4
+AshpCHPM_c5				! 5: c5
+AshpCHPM_c6				! 6: c6
+AshpCOP_c1				! 7: cop1
+AshpCOP_c2				! 8: cop2
+AshpCOP_c3				! 9: cop3
+AshpCOP_c4				! 10: cop4
+AshpCOP_c5				! 11: cop5
+AshpCOP_c6				! 12: cop6
+AshptauWPstart			! 13: tau_start, s
+AshptauWPstop			! 14: tau_stop, s
+AshpTWPEvapIce			! 15: tevapIce, �C
+AshpEtaDefrost			! 16: eta_defrost, -
+AshpPelWPVen			! 17: ventilator electricity consumption, kW
+AshpPelAuxCtr_kW		! 18: controller electricity consumption, kW
+AshpTEvapMinHp   		! 19: tevap,min, �C
+AshpTEvapMaxHp			! 20: tevap,max, �C
+AshptCondMinHp		    ! 21: tcond,min, �C
+AshptCondMaxHp			! 22: tcond,max, �C
+AshpCpEvap				! 23: cp,evap, kJ/kgK
+AshpCpCond				! 24: cp,cond, kJ/kgK
+AshptimeHpBlock			! 25: tau_error, hr
+AshpMoloss				! 26: 0-3
+AshpCtherm				! 27: kJ/K
+AshpUaloss				! 28: W/k
+INPUTS 9     
+AshpTEvapIn		! 1: tevap,in, �C
+AshpMfrEvapIn		! 2: Mfr,evap,in, kg/h
+AshpTCondIn		! 3: tcond,in, �C
+AshpMfrCondIn		! DC LET IS AS IT WAS BEFORE (CHECK) MfrHpCond !      ! 4: Mfr,cond,in, kg/h
+AshpHpIsOn		! 5: gamma_ON, -
+AshpRHamb_1		! 6: RH_air_in
+AshptAmbHp			! 7
+AshpfrCond			! 8
+AshpfrCOP			! 9
+0  0  0  0  0  0.5 21 1 1     
+EQUATIONS 11		! Heat Pump: Outputs
+AshpMfrAuxEvapOut = [26,2]					 !Changed automatically
+AshpHpIsBlock = AshpBrineTooColdTimer			! OR([162,18],BrineTooColdTimer) !      
+AshpBrineTooCold = OR(LT(AshpTEvapIn,AshpTEvapMinHp),(LT(AshpTEvapOut,AshpTEvapMinHp)))
+AshpMfrAuxOut = [26,4]*NOT(AshpHpIsBlock)		 !Changed automatically
+AshpPelAuxComp_kW = [26,5]					 !Changed automatically
+AshpPelAuxTot_kW = [26,6]					 !Changed automatically
+AshpPauxEvap_kW = [26,7] !Changed automatically
+AshpPauxCond_kW = [26,8]					 !Changed automatically
+AshpCOPAux = AshpPauxCond_kW/(AshpPelAuxTot_kW+0.000001)
+AshpPAuxLossStart_kW = [26,10]				 !Changed automatically
+AshpPAuxDefrost_kW = [26,11]				 !Changed automatically
+UNIT 27 TYPE 817		 !Changed automatically
+PARAMETERS 10    
+1				! 1: mode of timer 1: 1= from first trigger on; 2 = from last trigger on
+AshptimeHpBlock		! 2: lenght of time for timer 1 [h]
+0				! 3: mode of timer 2: 1= from first trigger on; 2 = from last trigger on
+0				! 4: lenght of time for timer 2 [h]
+0				! 5: mode of timer 3: 1= from first trigger on; 2 = from last trigger on
+0				! 6: lenght of time for timer 3 [h]
+0				! 7: mode of timer 4: 1= from first trigger on; 2 = from last trigger on
+0				! 8: lenght of time for timer 4 [h]
+0
+0
+INPUTS 5    
+AshpBrineTooCold 0,0 0,0 0,0 0,0
+0.0 0.0 0.0 0.0 0.0
+EQUATIONS 1
+AshpBrineTooColdTimer = [27,1] !Changed automatically
+UNIT 24 TYPE 993		 !Changed automatically
+PARAMETERS 1     
+3		! 1: number of variables to be remembered
+INPUTS 3
+AshpHpIsBlock TAshp  AshpHpIsOn  !ImbHpOnErr_kWh EImbPPiShHot_kWh ImbHpDhwOnErr_kWh
+0 0  0 		!0 0 0
+EQUATIONS 5
+AshpBoHpStart = AshpHpIsOn*NOT(AshpHpIsOnRc)
+AshpHpStartPerH = AshpBoHpStart/dtsim
+AshpHpIsBlockRc = [24,1] !Changed automatically
+AshpTHpOutRc = [24,2] !Changed automatically
+AshpHpIsOnRc = [24,3] !Changed automatically
+EQUATIONS 2
+AshpdtEvap = AshpTEvapIn-AshpTEvapOut
+AshpdtCond = AshpTCondOut-AshpTCondIn
+CONSTANTS 1
+AshpunitPrintHp = 28
+ ASSIGN temp\HEAT_PUMP_MO.Prt AshpunitPrintHp 
+UNIT 22 TYPE 46       !Changed automatically
+PARAMETERS 6   
+AshpunitPrintHp		! 1: Logical unit number, -
+-1				! 2: Logical unit for monthly summaries, -
+1				! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1				! 4: Printing & integrating interval, h. -1 for monthly integration
+1				! 5: Number of inputs to avoid integration, -
+1				! 6: Output number to avoid integration
+INPUTS 5
+Time  AshpPauxEvap_kW  AshpPauxCond_kW  AshpPelAuxComp_kW AshpPelAuxTot_kW
+Time  AshpPauxEvap_kW  AshpPauxCond_kW  AshpPelAuxComp_kW AshpPelAuxTot_kW
+CONSTANTS 1
+AshpunitHourlyHp = 29
+ ASSIGN    temp\HEAT_PUMP_HR.Prt    AshpunitHourlyHp     
+UNIT 23 TYPE 46		 !Changed automatically
+PARAMETERS 10   
+AshpunitHourlyHp		! 1: Logical unit number, -
+-1					! 2: Logical unit for monthly summaries, -
+1					! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1					! 4: Printing & integrating interval, h. -1 for monthly integration
+5					! 5: Number of inputs to avoid integration, -
+6					! 6: Output number to avoid integration
+7					! 7: Output number to avoid integration
+8					! 8: Output number to avoid integration
+9					! 9: Output number to avoid integration
+10					! 10: Output number to avoid integration
+INPUTS 10
+Time   AshpPauxEvap_kW  AshpPauxCond_kW  AshpPelAuxComp_kW AshpPelAuxTot_kW AshpTEvapIn AshpTEvapOut AshpTCondIn TAshp AshpCOPAux
+Time  AshpPauxEvap_kW  AshpPauxCond_kW  AshpPelAuxComp_kW AshpPelAuxTot_kW AshpTEvapIn AshpTEvapOut AshpTCondIn TAshp AshpCOPAux
+UNIT 25 TYPE 65		 !Changed automatically
+PARAMETERS 12     
+6					! 1: Nb. of left-axis variables
+8					! 2: Nb. of right-axis variables
+-10					! 3: Left axis minimum
+70					! 4: Left axis maximum
+0					! 5: Right axis minimum
+100					! 6: Right axis maximum
+nPlotsPerSim		! 7: Number of plots per simulation
+12					! 8: X-axis gridpoints
+1					! 9: Shut off Online w/o removing
+-1					! 10: Logical unit for output file
+0					! 11: Output file units
+0					! 12: Output file delimiter
+INPUTS 14
+AshpTEvapIn AshpTEvapOut AshpTCondIn TAshp AshpHpIsOn AshpHpIsBlock
+AshpMfrEvapIn AshpMfrCondIn AshpPauxEvap_kW AshpPauxCond_kW   AshpfrCond AshpdtEvap AshpdtCond AshpPAuxLossStart_kW
+AshpTEvapIn AshpTEvapOut AshpTCondIn TAshp AshpHpIsOn AshpHpIsBlock
+AshpMfrEvapIn AshpMfrCondIn AshpPauxEvap_kW AshpPauxCond_kW   AshpfrCond AshpdtEvap AshpdtCond AshpPAuxLossStart_kW
+LABELS  3     
+Temperatures     
+massFlow_and_Heat_transf     
+HP    
+**********************************************************************
+** PID_HpCond.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Controllers_Library_SPF\Controllers_for_mass_flow_rates 
+**********************************************************************
+*******************************
+**BEGIN PID_HpCond.ddck
+*******************************
+ ***************************************************************************************
+EQUATIONS 4
+PIDHpHpIsOn = HpIsOn_forPID
+PIDHpMfrHpCondNom = MfrHpCondNom_forPID
+PIDHpTCondIn = TCondIn_forPID
+PIDHpTCondOut = TCondOut_forPID
+EQUATIONS 1
+PID_HPCond_Mfr = PIDHpMfrHpPD !controlled mass flow rate for fixed delta T
+CONSTANTS 5
+PIDHpMfrHpCondMin = PIDHpMfrHpCondNom*0.4		! chosen without any knowledge of actual system
+PIDHpMfrHpCondMax = PIDHpMfrHpCondNom			! chosen without any knowledge of actual system
+PIDHpdMfrHpCondInc = 4*PIDHpMfrHpCondNom
+PIDHpdMfrHpCondDec = -PIDHpdMfrHpCondInc
+PIDHpdtSetHp = 5
+EQUATIONS 1
+PIDHpdTProPID= PIDHpHpIsOn*(PIDHpTCondOut-PIDHpTCondIn)+NOT(PIDHpHpIsOn)*5 !$HpIsOn from control
+UNIT 30 TYPE 889		 !Changed automatically
+PARAMETERS 9
+1					! 1: mode of timesteps: 1= use previous value, 0 = use current value
+PIDHpMfrHpCondMin		! 2: lowest possible output value
+PIDHpMfrHpCondMax		! 3: highest possible output value
+-1					! 4: mode of action: 1 = positive, (increase in manipulated value causes increase in process variable), -1 = negative
+PIDHpMfrHpCondNom		! 5: By how much shall the manipulated variable be changed per hour if the process variable is 1 unit off?
+4					! 6: A high value for D counteracts overshoot / counteracts high rates of increase or decrease in the process variable.
+120					! 7: maximum rate of setpoint change per hour
+PIDHpdMfrHpCondInc		! 8: maximum rate of increase of the manipulated variable (positive value)
+PIDHpdMfrHpCondDec		! 9: maximum rate of decrease of the manipulated variable (negative value)
+INPUTS 5
+PIDHpdTProPID		! 1: process variable
+PIDHpdtSetHp			! 2: setpoint
+0,0				! 3: freeze manipulated variable (1) or let act (0)
+0,0			    ! 4: Manual (1) or automatic (0) manipulated variable
+0,0				! 5: manual manipulated variable
+0.0   0.0   0.0   0.0    0.0
+EQUATIONS 4		! ASHP ON-Signal and mass flow
+PIDHpMfrPD  = [30,1] !Changed automatically
+PIDHpSetpPD = [30,2] !Changed automatically
+PIDHpDevPD  = [30,3] !Changed automatically
+PIDHpMfrHpPD = PIDHpHpIsOn*PIDHpMfrPD
+**********************************************************************
+** IG.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures_SPF\InternalGains 
+**********************************************************************
+*******************************
+**BEGIN IG.ddck (internal gains)
+*******************************
+EQUATIONS 4
+intGains_PbuiIntGain_kJh = ig_PbuiGainE_kJh           ! Internal Gains [kJ/h]
+intGains_PBuiGainEq_kW   = ig_PbuiGainE_kJh*kJhTokW  ! sensible gain of equipment in Building (kW)
+intGains_PBuiGainPers_kW = ig_Npers*0.06              ! sensible gain of persons in Building (kW)
+intGains_Npers           = ig_Npers
+CONSTANTS 2
+ig_unitPersScheme = 33
+ ig_unitIgains = 34
+ ASSIGN "C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures\InternalGains\Profiles\T44A38_person_scheme.txt" ig_unitPersScheme 
+ASSIGN "C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures\InternalGains\Profiles\T44A38_Igains.txt" ig_unitIgains 
+UNIT 31 TYPE 9      !Changed automatically
+PARAMETERS 14
+5     ! 1 Mode
+1     ! 2 Header Lines to Skip
+2     ! 3 No. of values to read
+1     ! 4 Time interval of data
+ -1 1 0 0     ! 1st Data to read: 1: Interpolate (+) or not? (-); 2: Multiplication factor; 3: Addition factor; 4: average (0) or instantaneous (1)
+ -1 1 0 0     ! 1st Data to read: 1: Interpolate (+) or not? (-); 2: Multiplication factor; 3: Addition factor; 4: average (0) or instantaneous (1)
+ig_unitPersScheme     ! 9 Logical unit for input file (vorher 17)
+-1     ! 10 Free format mode
+UNIT 32 TYPE 9      !Changed automatically
+PARAMETERS 14
+5     ! 1 Mode
+1     ! 2 Header Lines to Skip
+2     ! 3 No. of values to read
+1     ! 4 Time interval of data
+ -1 1 0 0     ! 1st Data to read: 1: Interpolate (+) or not? (-); 2: Multiplication factor; 3: Addition factor; 4: average (0) or instantaneous (1)
+ -1 1 0 0     ! 1st Data to read: 1: Interpolate (+) or not? (-); 2: Multiplication factor; 3: Addition factor; 4: average (0) or instantaneous (1)
+ig_unitIgains     ! 9 Logical unit for input file (vorher 18)
+-1     ! 10 Free format mode
+EQUATIONS 2
+ig_Npers         = [31,2]       !Changed automatically
+ig_PbuiGainE_kJh = [32,2]*3.6   !Changed automatically
+**********************************************************************
+** sfh45.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures\Multi_Zone_Models\type56\database 
+**********************************************************************
+**************************************
+**BEGIN sfh45.ddck
+**************************************
+CONSTANTS 3
+bui_UaBui    = 168     ! Heat loss rate, W/K
+bui_Vbui     = 389.45    ! air volume of the building [m3]
+bui_UGrFloor = 0.183   ! U-Value of Ground floor, W/m2K
+CONSTANTS 7
+bui_PheatBuiD    = 12830  ! design heating rate for building an location [kJ/h]
+bui_TBuiFlNom    = 35     ! Design flow temp. heating syst. [ºC]
+bui_TBuiRtNom    = 30     ! Design return temp. heating syst. [ºC]
+bui_AreaBui      = 120
+bui_TroomSetCool = 24
+bui_TroomSet     = 21.00     ! Setpoint for Room temperature, [ºC]
+bui_m_Rd         = 1.3
+CONSTANTS 4
+type56factorMfrBuiNom = 1 !adapt this factor to achieve the nominal DeltaT you need in the distribution loop
+bui_QPeak_kW   = 5
+bui_MfrBuiNom  = type56factorMfrBuiNom*bui_QPeak_kW/(FwaterCp*(bui_TBuiFlNom-bui_TBuiRtNom))*3600 ! Nominal mass flow of heat distribution system [kg/h]
+type56unitAssignBuilding = 35
+ ASSIGN "C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures\Multi_Zone_Models\type56\database\buifiles\T44A38sfh045.bui" type56unitAssignBuilding 
+**********************************************************************
+** type985.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Ground_Coupling_Library_SPF 
+**********************************************************************
+
+**************************************
+**BEGIN type985.ddck
+EQUATIONS 9
+type985TambAvg    = weatherTambAvg      ! Average ambient temperature over the year (C)
+type985tTambShift = weathertTambShift   ! time shift for coldest average temp. according to sine-curve fit (h)
+type985dTambAmpl  = weatherdTambAmpl    ! amplitude of sine-curve that fits ambient temp. over the year (K)
+type985TambD      = weatherTambD
+type985Tamb       = weatherTamb
+type985TBuiFlNom  = bui_TBuiFlNom
+type985TBuiRtNom  = bui_TBuiFlNom
+type985UGrFloor   = bui_UGrFloor
+type985m_Rd       = bui_m_Rd
+EQUATIONS 5
+type985_PBuiGrd_kJh = type985PBuiGrd_kJh
+type985_PBuiGrd_kW  = type985PBuiGrd_kW
+type985_Tgrd1 = type985Tgrd1 ! at 1 m
+type985_Tgrd2 = type985Tgrd2 ! at 2 m  
+type985_Tgrd3 = type985Tgrd3 ! at 3 m
+EQUATIONS 6     ! Inputs for building coupling to ground calculation
+type985lamGroundBui = 7.2     ! thermal conductivity of ground below building, kJ/hmK
+type985cpGroundBui = 0.8     ! cp of ground below building, kJ/kgK
+type985rhoGroundBui = 2500     ! density of ground below building, kg/m3
+type985zGr1 = 1     ! bottom of first ground layer, m
+type985zGr2 = 10     ! bottom of second ground layer, m
+type985Aground = 70     ! surface of ground-building contact, m2
+EQUATIONS 4     ! Ground Properties
+type985lamGrd = 2      ! Thermal ground conductivity (W/mK)
+type985RhoGrd = 2500   ! Density of the ground (kg/m3)
+type985CpGrd = 0.8     ! specific heat of the ground (kJ/kgK)
+type985Gt = 0.025      ! Geothermal gradient (K/m)
+EQUATIONS 8     ! Inputs for Undisturbed Ground temperature calculation and ground coupling losses
+type985zGrd1 = 1     ! depth 1 for evaluation of undisturbed ground temperature (m)
+type985zGrd2 = 2     ! depth 2 for evaluation of undisturbed ground temperature (m)
+type985zGrd3 = 3     ! depth 3 for evaluation of undisturbed ground temperature (m) !DC changed from 5 to 3 as Toni's file
+type985lFl = 10     ! lenght of building floor in contact with ground (m)
+type985bFl = 7     ! width of building floor in contact with ground (m)
+type985w = 0.4     ! width of sidewalls of floor (m)
+type985RGrTot = 1/type985UGrFloor     ! total thermal resistance of floor (Km2/W)
+type985Psi = 0     ! Linear thermal transmittance associated with wall/floor junction (W/mK)
+EQUATIONS 3     ! Determine TiAvg and dTi for floor heating
+type985TiMax =20+  ((type985TBuiFlNom + type985TBuiRtNom)/2-20)/(20-type985TambD)*(20-(type985TambAvg-type985dTambAmpl))     ! Maximum floor temperature average in coldest time of the year (�C)
+type985TiAvg = LT(type985m_Rd,1.2)*(type985TiMax+20)/2+GT(type985m_Rd,1.2)*20   ! Average of floor temperature over the year (�C)
+type985dTi = LT(type985m_Rd,1.2)*(type985TiMax-type985TiAvg)+GT(type985m_Rd,1.2)*0     ! amplitude of floor temperature sine-curve (K)
+UNIT 36 TYPE 985      !Changed automatically
+PARAMETERS 17
+type985TambAvg      ! 1: Average ambient temperature over the year (�C)
+type985dTambAmpl     ! 2: amplitude of sine-curve that fits ambient temp. over the year (K)
+type985tTambShift     ! 3: time shift for coldest average temp. according to sine-curve fit (h)
+type985lamGrd     ! 4: Thermal ground conductivity (W/mK)
+type985RhoGrd     ! 5: Density of the ground (kg/m3)
+type985CpGrd     ! 6: specific heat of the ground (kJ/kgK)
+type985Gt     ! 7: Geothermal gradient (K/m)
+type985zGrd1     ! 8: depth 1 for evaluation of undisturbed ground temperature (m)
+type985zGrd2     ! 9: depth 2 for evaluation of undisturbed ground temperature (m)
+type985zGrd3     ! 10: depth 3 for evaluation of undisturbed ground temperature (m)
+type985TiAvg     ! 11: average inside temperature over the year (�C)
+type985dTi     ! 12: amplitude of sine-curve that fits inside temp. over the year (K)
+type985lFl     ! 13: lenght of building floor in contact with ground (m)
+type985bFl     ! 14: width of building floor in contact with ground (m)
+type985w     ! 15: width of sidewalls of floor (m)
+type985RGrTot     ! 16: total thermal resistance of floor (Km2/W)
+type985Psi     ! 17: Linear thermal transmittance associated with wall/floor junction (W/mK)
+EQUATIONS 5
+type985Tgrd1 = [36,1] !Changed automatically
+type985Tgrd2 = [36,2] !Changed automatically
+type985Tgrd3 = [36,3] !Changed automatically
+type985PBuiGrd_kJh = [36,4]      !Changed automatically
+type985PBuiGrd_kW = type985PBuiGrd_kJh*kJhTokW     ! gains are positive, losses are negative [kW]
+**********************************************************************
+** type56.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Loads_and_structures\Multi_Zone_Models\type56 
+**********************************************************************
+**************************************
+**BEGIN type56.ddck (TRNSYS-model)
+**************************************
+EQUATIONS 1
+elSysOut_penaltySH = type56PpenSH_kW
+EQUATIONS 35
+type56IT_H   = weatherIT_H
+type56IT_N   = weatherIT_N
+type56IT_W   = weatherIT_W
+type56IT_E   = weatherIT_E
+type56IT_S   = weatherIT_S
+type56vWind  = weathervWind
+type56Tamb   = weatherTamb
+type56Tamb24 = type888_tAmb24 !average temperature over a period (It can the average over 24, 48 or 96 h that define the heating season on/off)
+type56RHamb_100 = weatherRHamb_100
+type56Tsky      = weatherTsky
+type56AISZ      = weatherAISZ
+type56AISA      = weatherAISA
+type56IT_surfUser_1 = weatherIT_surfUser_1 !IT_S60
+type56IT_surfUser_3 = weatherIT_surfUser_3 !IT_N20
+type56IB_N    = weatherIB_N
+type56IB_S    = weatherIB_S
+type56IB_E    = weatherIB_E
+type56IB_W    = weatherIB_W
+type56IB_surfUser_1 = weatherIB_surfUser_1 !IB_S60
+type56IB_surfUser_3 = weatherIB_surfUser_3 !IB_N20
+type56AI_N   = weatherAI_N
+type56AI_S   = weatherAI_S
+type56AI_E   = weatherAI_E
+type56AI_W   = weatherAI_W
+type56AI_surfUser_1 = weatherAI_surfUser_1 !AI_S60
+type56AI_surfUser_3 = weatherAI_surfUser_3 !AI_N20
+type56Vbui    = bui_Vbui
+type56UaBui   = bui_UaBui
+type56AreaBui = bui_AreaBui
+type56time       = Time
+type56PheatBuiRad_Jh  = heatDisSys_PheatBuiRad_kJh
+type56PheatBuiConv_Jh = heatDisSys_PheatBuiConv_kJh
+type56PbuiGainEq_Jh   = intGains_PbuiIntGain_kJh
+type56PBuiGrd_Jh      = type985_PBuiGrd_kJh
+type56Npers           = intGains_Npers
+EQUATIONS 2
+bui_Troom     = type56TRoom
+bui_TroomStar = type56TRoomStar
+CONSTANTS 2
+type56TIdCoolSet = 100
+type56TIdHeatSet = 0     
+UNIT 37 TYPE 2      !Changed automatically
+PARAMETERS 2     
+5     ! 1 No. of oscillations
+5000     ! 2 High limit cut-out
+INPUTS 6     
+type56IT_H           ! Radiation:IT_H ->Upper input value
+0,0            ! Lower input value
+0,0            ! Monitoring value
+type56shadingControlR          ! Output control function ->Input control function
+0,0            ! Upper dead band
+0,0            ! Lower dead band
+15 0 0 0 1080.0 720.0     
+EQUATIONS 1
+type56shadingControlR=[37,1]  !Changed automatically
+UNIT 43 TYPE 2      !Changed automatically
+PARAMETERS 2     
+5     ! 1 No. of oscillations
+95     ! 2 High limit cut-out
+INPUTS 6     
+type56Troom    		! Building:    1- (air temperature of zone)  TAIR   1 ->Upper input value
+0,0           	! Lower input value
+0,0           	! Monitoring value
+type56shadingControlT	! Output control function ->Input control function
+0,0           	! Upper dead band
+0,0           	! Lower dead band
+20 0 0 0 23.8 22.8      
+EQUATIONS 1
+type56shadingControlT=[43,1]  !Changed automatically
+UNIT 38 TYPE 14      !Changed automatically
+PARAMETERS 26     
+0     ! 1 Initial value of time
+11.3     ! 2 Initial value of function
+730 13.2  1460  17.2  2190  23.8  2920  28.0     
+3650  29.8  4380  28.7  5110  24.7  5840  19.0     
+6570  14.8  7300  14.7  8030  12.3  8760  11.3     
+EQUATIONS 1     ! Variable Shading
+type56i_SHD = [43,1]*[37,1]*((100.0-[38,1])/100.0)   !Changed automatically
+UNIT 39 TYPE 91   !Changed automatically
+PARAMETERS 3     
+0.6     ! 1 HX effectiveness / ATMOS 175DC (www.paul-lueftung.de) 88% (orig) - changed to nes. 70% 
+1.0048     ! 2 Specific heat of hot side fluid - air
+1.0048     ! 3 Specific heat of cold side fluid - air
+INPUTS 4     
+type56Troom        ! Hot side inlet temperature
+type56MfrHxBuiAir  ! Hot side flow rate
+type56Tamb         ! Cold side inlet temperature
+type56MfrHxBuiAir  ! Cold side flow rate
+20.0 141.6 20.0 141.6      
+EQUATIONS 4     ! air exchange between building and ambient
+type56i_vent = 0 ! LT(Nbui,1.5)*0.4     
+type56MfrHxBuiAir = type56i_vent*type56Vbui                                          ! relative air mass flow rate for the SFH, -
+type56BoHRSOn = LE(type56Tamb24,12)     ! mass flow rate of the building ventilation (passive or active), kg/h
+type56T_HRSi = type56BoHRSOn*[39,3]+NOT(type56BoHRSOn)*type56Tamb      !Changed automatically
+UNIT 40 TYPE 2      !Changed automatically
+PARAMETERS 2     
+5     ! 1 No. of oscillations
+95     ! 2 High limit cut-out
+INPUTS 6     
+type56Troom     ! Building room temp. �C
+0,0            ! Lower input value
+0,0            ! Monitoring value
+type56BoWinTilt2          ! Output control function ->Input control function
+0,0            ! Upper dead band
+0,0            ! Lower dead band
+20 0 0 0 24 23      
+EQUATIONS 2     
+type56BoWinTilt1 = NOT(GT(24*(type56time/24-int(type56time/24)),8)*LT(24*(type56time/24-int(type56time/24)),21))     ! Boolean indicating if time is between 9 p.m. and 8 a.m.)
+type56BoWinTilt2 = [40,1]      !Changed automatically
+UNIT 41 TYPE 2      !Changed automatically
+PARAMETERS 2     
+5     ! 1 No. of oscillations
+50     ! 2 High limit cut-out
+INPUTS 6     
+type56Troom     !  T_room    -> Upper input value
+type56Tamb     !  T_ambient -> Lower input value
+0,0          !  Monitoring value
+type56BoWinTilt3        !  Output control function ->Input control function
+0,0          !  Upper dead band
+0,0          !  Lower dead band
+20 0 0 0 2.0 1.0     
+EQUATIONS 3     
+type56BoWinTilt3 = [41,1]      !Changed automatically
+type56BoWinTilt = type56BoWinTilt1*type56BoWinTilt2*type56BoWinTilt3*GT(type56Tamb24,12)     ! Combined boolean values for window tilt (open) for increased air-exchange (without heat recovery)
+type56a_WIN = 10*type56BoWinTilt     ! aperture angle of windows, �
+UNIT 42   TYPE 358      !Changed automatically
+PARAMETERS 4     
+1     ! 1  Mode (not used)
+1     ! 2  number windows (max. 20)
+1     ! 3  height windows  1 [m]
+1     ! 4  width  windows  1 [m]
+INPUTS 3     
+type56Tamb     !  1    ambient temperature         
+type56Troom     !  2    room temperature window 1  [�C]   
+type56a_WIN      !  3    aperture angle   window 1  [�]                 
+ 0    20   10      
+EQUATIONS 3     
+type56V_inf_win = 6*[42,1]      !Changed automatically
+type56i_inf_win = type56V_inf_win/type56Vbui     ! air change rate through windows relative to building air volume [1/h]
+type56i_inf = type56i_inf_win + 0.4     ! total air change rate: 0.4 is added if not passive house
+EQUATIONS 1     
+type56Alpha_ext = 3.6*(4*type56vWind+4)     ! Building outside heat transfer coefficient (kJ/hm2K)
+UNIT 44 TYPE 56 !Changed automatically
+PARAMETERS 3
+type56unitAssignBuilding
+1
+0.5
+INPUTS 37
+type56Tamb
+type56RHamb_100
+type56Tsky
+type56Tamb
+type56AISZ
+type56AISA
+type56IT_N      
+type56IT_S
+type56IT_E      
+type56IT_W      
+type56IT_surfUser_1 !IT_S60
+type56IT_surfUser_3 !IT_N20
+type56IB_N      
+type56IB_S
+type56IB_E      
+type56IB_W      
+type56IB_surfUser_1 !IB_S60
+type56IB_surfUser_3 !IB_N20
+type56AI_N      
+type56AI_S      
+type56AI_E      
+type56AI_W      
+type56AI_surfUser_1 !AI_S60
+type56AI_surfUser_3 !AI_N20
+0,0
+type56TIdHeatSet
+type56TIdCoolSet
+type56Npers
+type56PbuiGainEq_Jh
+type56PheatBuiRad_Jh
+type56PheatBuiConv_Jh
+type56i_SHD     
+type56i_Inf
+type56i_vent
+type56T_HRSi    
+type56Alpha_ext
+type56PBuiGrd_Jh
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 
+EQUATIONS 20
+type56Troom = [44,1] !Changed automatically
+type56RHroom = [44,9] !Changed automatically
+type56PbuiSurfIns_kW =[44,3]/3600 !Changed automatically
+type56PbuiInf_kW = [44,4]/3600 !Changed automatically
+type56PbuiVent_kW = [44,5]/3600 !Changed automatically
+type56PbuiCoupl_kW = [44,6]/3600 !Changed automatically
+type56PBuiGainsConv_kW = [44,7]/3600 !Changed automatically
+type56PBuiGainsRad_kW = [44,8]/3600 !Changed automatically
+type56Rhbui = [44,9] !Changed automatically
+type56PBuiSol_kW = [44,10]/3600 !Changed automatically
+type56PBuiGains_kW = type56PBuiGainsConv_kW + type56PBuiGainsRad_kW
+type56TroomStar = [44,11] !Changed automatically
+type56TroomOp = [44,12] !Changed automatically
+type56PBuiUAstatic_kW = [44,13]/3600 !Changed automatically
+type56PBuiHeatDem_kW = [44,14]/3600 !Changed automatically
+type56PBuiCoolDem_kW = [44,15]/3600 !Changed automatically
+type56PBuiWallGain_kW = [44,16]/3600 !Changed automatically
+type56PbuiTsky_kW = [44,17]/3600 !Changed automatically
+type56PBuiDQair_kW = [44,18]/3600 !Changed automatically
+type56PBuiSol2_kW = [44,19]/3600 !Changed automatically
+CONSTANTS 1
+type56PAcumBui_kW  = 0 ! to be calculated		
+EQUATIONS 7     ! penalty calculation for space haeting / cooling according to Task 26 and Task 32
+type56X = 2     ! exponent for penalty calculation
+type56NightPen = GT(MOD(type56time,24),23)+LT(MOD(type56time,24),6)   !GT(tDRdhw,23)+LT(tDRdhw,6)
+type56DayPen = Not(type56NightPen)       
+type56dTsh = MAX(0,19.5-type56Troom)*type56DayPen+MAX(0,16-type56Troom)*type56NightPen      ! delta-T for room heating not met
+type56PpenSH_kW = type56UaBui*(type56dTsh+(type56dTsh+1)^type56X-1)/1000.0     ! penalty function for room-temperature below 19.5�C [kW]
+type56dTsc = MAX(0,(type56Troom-MAX(25,26+(type56Tamb-29)/3)))     ! delta-T for room cooling not met
+type56PpenSC_kW = type56UaBui*(type56dTsc+(type56dTsc+1)^type56X-1)/1000.0     ! penalty function for room-temperatures above limits of DIN 1946-2 [kW]
+CONSTANTS 1
+type56unitPrinterBui = 47
+ ASSIGN    temp\BUILDING_MO.Prt     type56unitPrinterBui
+UNIT 45 Type 46  !Changed automatically
+PARAMETERS 6    
+type56unitPrinterBui ! 1: Logical unit number, -
+-1             ! 2: Logical unit for monthly summaries, -
+1              ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1             ! 4: Printing & integrating interval, h. -1 for monthly integration
+1              ! 5: Number of inputs to avoid integration, -
+1              ! 6: Output number to avoid integration
+INPUTS 8
+Time  type56PBuiSol_kW type56PBuiGains_KW
+type56PBuiUAstatic_kW type56PbuiInf_kW type56PbuiVent_kW type56PAcumBui_kW type56dTsc
+Time  type56PBuiSol_kW type56PBuiGains_KW
+type56PBuiUAstatic_kW type56PbuiInf_kW type56PbuiVent_kW type56PAcumBui_kW type56dTsc
+CONSTANTS 1
+type56unitPrintHouVar = 48
+ ASSIGN temp\Building_HR.hr      type56unitPrintHouVar  
+UNIT 46 Type 46      !Changed automatically
+PARAMETERS 5    
+type56unitPrintHouVar   ! 1: Logical unit number, -
+-1     ! 2: Logical unit for monthly summaries, -
+1     ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1     ! 4: Printing & integrating interval, h. -1 for monthly integration
+0     ! 5: Number of inputs to avoid integration, -
+ ! 6: Output number to avoid integration
+INPUTS 3
+Time type56Tamb  type56Troom
+Time type56Tamb  type56Troom
+**********************************************************************
+** type1792.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Ground_Coupling_Library_SPF\Detailed_Radiant_Floor 
+**********************************************************************
+**************************************
+**BEGIN type1792.ddck 
+**************************************
+EQUATIONS 3
+RadTRdFl    = TVal3_Rad
+RadMfrBuiRd = MRad_A
+Radcp       = Lloop1Cp
+EQUATIONS 2
+TRad = [49,1]		 !Changed automatically
+RadTRdRt = [49,1] !Changed automatically
+EQUATIONS 1
+qSysOut_buiDemand = RadPheatBui_kW
+EQUATIONS 2
+RadAFloor  = bui_AreaBui ! m2 of heated surface area
+RadTroom   = bui_Troom
+EQUATIONS 3
+heatDisSys_PHeatBui_kJh      = RadPheatBui_kW*kWTokJh      ! Heat to Building from heating distribution system: kW -> kJ/h
+heatDisSys_PheatBuiRad_kJh   = RadPheatBuiRad_kW*kWTokJh   ! total useful radiation
+heatDisSys_PheatBuiConv_kJh  = RadPheatBuiConv_kW*kWTokJh  ! total useful convection
+UNIT 50 TYPE 993 !Changed automatically
+PARAMETERS 1
+1   ! 1: number of variables to be remembered
+INPUTS 1
+RadTroom
+0.0
+EQUATIONS 1   ! outputs of Input Value Recall
+RadTroomRc = [50,1] !Changed automatically
+CONSTANTS 16
+RaddxBetweenTubes = 0.144
+RadLFloorPipe = 50 									! 50 m/pipe. If mass flow rate per tube is too small adapt this value
+RadLFloorPipeTotal = 7*RadAFloor							! m tube/m2 * m2 => 1 m / 15 cm distance = 7 m/m2
+RaddFloorPipe = 0.015 
+RadnParallelPipe = RadLFloorPipeTotal/RadLFloorPipe+1		! usually distance 10-15 cm
+RadindexPipeLayer = 2 									! from bottom !!!! IT SHOULD BE CHANGED !!!!!
+RadpipeFloorWallThick = 0.002 							! 2 mm thickness
+RadlambdaFloorPipe = 0.4 								! W/mK multi layer tube (pastic PE-RT +  aluminium (oxygen tight) + PE-HD)
+RadalphaMode = 0 										! calculated internally -1 alpha for all Cv, 1 using tin, 0 fixed
+Radaccelerator = 0
+RadnCvFloorPipe = 100
+RadTiniFloor = 30
+RadepsilonWood = 0.9 
+RadnMatType1792 = 4 									! LAYERS FROM TOP TO BOTTOM : (1) wood, (2) beton, (3) pipe, (4) insulation
+RadnParType1792 = 15+RadnMatType1792*5
+RadbocoDown = 0 										! U and T below the floor
+CONSTANTS 18
+RadthickInsFloor = 0.042
+RadlambdaInsFloor = 0.037
+RadcpInsFloor = 2.1		! kJ/kgK
+RadrhoInsFloor = 280
+RadnCvInsFloor = 1
+RadthickBetonPipe = RaddFloorPipe
+RadnCvBetonPipe = 1
+RadthickBeton = 0.04 - RadthickBetonPipe
+RadlambdaBeton = 2
+RadcpBeton = 0.950			! kJ/kgK
+RadrhoBeton = 250 
+RadnCvBeton = 1 
+RadthickWood = 0.01
+RadlambdaWood = 0.1
+RadcpWood = 2.3
+RadrhoWood = 600
+RadnCvWood = 1
+RadepsilonDown = 0
+EQUATIONS 6	!TRY WITH RC to see if It problems are solved
+RadTfloorUp = RadTroomRc
+RadTBelowFloor = RadTroomRc		!To avoid bot losses we use U=0 (adiabatic) since losses has been already included in the building model
+RadTviewUp = RadTroomRc
+RadTviewDown = 0
+RadUBelowFloor = 0.0 			! adiabatic
+RadUconvUp = -1
+UNIT 49 TYPE 1792		 !Changed automatically
+PARAMETERS RadnParType1792
+RadAFloor					! [m^2] total area of floor
+RaddxBetweenTubes       	! [m] total length of heating pipe 
+RaddFloorPipe       		! [m] diameter of heating pipe
+RadnParallelPipe    		! [-] number of parallel pipes
+RadindexPipeLayer   		! [-] index pipe layer from the bottom
+RadpipeFloorWallThick		! [m] thickness of pipe wall
+RadlambdaFloorPipe  		! [W/m/K] heat conductivity pipe wall
+RadalphaMode        		! [-] Mode of forced heat transfer coefficient computation
+Radaccelerator		 		! calculation acceleration		
+Radcp            		! [kJ/K/kg] specific heat of fluid
+RadnCvFloorPipe     		! [-] number of control volumes (cells) in fluid model
+RadTiniFloor        		! [°C] initial floor temperature
+RadepsilonWood      		! [-] emissivity of layer at the interface to the room
+RadepsilonDown     		! [-] number of different materials
+RadnMatType1792
+RadthickWood 
+RadlambdaWood
+RadcpWood    		    
+RadrhoWood           
+RadnCvWood   
+RadthickBeton				! [m] thickness of material
+RadlambdaBeton				! [W/m/K] heat conduction coefficient of material
+RadcpBeton					! [kJ/K/kg] -> [J/K/kg]  specific heat of material
+RadrhoBeton				! [kg/m^3]
+RadnCvBeton				! [-] number of control volumes for this material
+RadthickBetonPipe			! [m] thickness of material
+RadlambdaBeton				! [W/m/K] heat conduction coefficient of material
+RadcpBeton					! [kJ/K/kg] -> [J/K/kg]  specific heat of material
+RadrhoBeton				! [kg/m^3]
+RadnCvBetonPipe			! [-] number of control volumes for this material
+RadthickInsFloor			! [m] thickness of material
+RadlambdaInsFloor			! [W/m/K] heat conduction coefficient of material
+RadcpInsFLoor				! [kJ/K/kg] -> [J/K/kg]  specific heat of material
+RadrhoInsFloor				! [kg/m^3]
+RadnCvInsFloor				! [-] number of control volumes for this material
+INPUTS 8
+RadTRdFl			! supply Temperature
+RadMfrBuiRd		! mass flow rate	[kg/h
+RadTfloorUp		! room air temperature  Top	[°C]
+RadTBelowFloor		! ground temperature at 1 m depth	[°C] 
+RadTviewUp			! room field temperature	[°C]
+RadTviewDown		! lower room field temperature
+RadUconvUp			! upper room U value (if set to negtive value-->internal calculation)
+RadUBelowFloor		! room field temperature below if bocoDown=1, if bocoDown=0 UA between floor and ground (TfloorBot)	[°C]
+35 RadMfrBuiRd 21 21 21 21 -1 0
+EQUATIONS 15
+RadmFlowPerRadFloorTube = [49,2]  !Changed automatically
+RadPRdIn_kW    = [49,4]/1000 					 !Changed automatically
+RadPtotBui_kW  = [49,3]/1000      				 !Changed automatically
+RadPheatBui_kW = RadPRdIn_kW*GT(RadPRdIn_kW,0)  		! total heat (without cooling)  Heat to Building from Radiator: W --> kW
+RadPcoolBui_kW = -RadPRdIn_kW*LE(RadPRdIn_kW,0)  	! total cooling
+RadQAcumRadiator    = -[49,5]/1000     		 !Changed automatically
+RadRadFloorLoss_kW  =  [49,6]/1000 !Changed automatically
+RadTWood            = [49,7] !Changed automatically
+RadPheatBuiRad_kW   = [49,9]/1000  			 !Changed automatically
+RadPheatBuiConv_kW  = [49,10]/1000 			 !Changed automatically
+RadPheatBuiRadBot_kW = [49,11]/1000  			 !Changed automatically
+RadPheatBuiConvBot_kW = [49,12]/1000 			 !Changed automatically
+RadPheatBuiBot_KW     = RadPheatBuiRadBot_kW+RadPheatBuiConvBot_kW		! we assume losses below are inputs to lower flat.
+RadImbRad             = RadPRdIn_KW+RadQAcumRadiator-RadPtotBui_kW
+RadTfloorLayerBot = [49,13] !Changed automatically
+EQUATIONS 2
+RadPheatBuiRad = [49,9]*3.6		 !Changed automatically
+RadPheatBuiConv = [49,10]*3.6		 !Changed automatically
+CONSTANTS 1
+RadunitPrinterHeat = 53
+ ASSIGN    temp\HEATING_DISTR_MO.dat   RadunitPrinterHeat
+UNIT 51 Type 46		 !Changed automatically
+PARAMETERS 6    
+RadunitPrinterHeat		! 1: Logical unit number, -
+-1					! 2: Logical unit for monthly summaries, -
+1					! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1					! 4: Printing & integrating interval, h. -1 for monthly integration
+1					! 5: Number of inputs to avoid integration, -
+1					! 6: Output number to avoid integration
+INPUTS 4
+Time  RadPheatBui_kW  RadPRdIn_kW  RadQAcumRadiator
+Time  RadPheatBui_kW  RadPRdIn_kW   RadQAcumRadiatorc
+CONSTANTS 1
+RadunitPrinterHeatHr = 54
+ ASSIGN temp\HEATING_DISTR_HR.dat      RadunitPrinterHeatHr
+UNIT 52 Type 46		 !Changed automatically
+PARAMETERS 6    
+RadunitPrinterHeatHr		! 1: Logical unit number, -
+-1						! 2: Logical unit for monthly summaries, -
+1						! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1						! 4: Printing & integrating interval, h. -1 for monthly integration
+1						! 5: Number of inputs to avoid integration, -
+1						! 6: Output number to avoid integration
+INPUTS 7
+Time RadTRdFl TRad RadImbRad
+RadMfrBuiRd RadPRdIn_KW  RadPheatBui_kW
+Time RadTRdFl TRad RadImbRad
+RadMfrBuiRd RadPRdIn_KW  RadPheatBui_kW
+**********************************************************************
+** PID_HeatDisSys.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Controllers_Library_SPF\Controllers_for_mass_flow_rates 
+**********************************************************************
+*******************************
+**BEGIN PID_HeatDisSys.ddck
+*******************************
+EQUATIONS 3
+radCntrTroomSet  = bui_TroomSet
+radCntrTroom     = bui_Troom
+PID_SHD_Mfr = radCntrPIDRadBui
+CONSTANTS 3
+radCntrpGainRad = 0.6
+radCntriGainRad = 0.05
+radCntrinversionHeat = 2
+UNIT 56 TYPE 320	 !Changed automatically
+PARAMETERS 7
+3				! 1: Temperature width of PID band
+radCntrpGainRad		! 2: Proportional gain PID band
+radCntriGainRad		! 3: Integral gain PID band
+0				! 4: Differential gain PID band
+0.5				! 5: Proportional gain P-band
+0     			! 6: Saturation mode
+0				! 7: Minimum value controller action in saturation mode
+INPUTS 3
+radCntrTroomSet		! Set temperature
+radCntrTroomRc		    ! Building: 1- (air temperature of zone)  TAIR   1 ->Feedback room temperature
+0,0     		! Control inversion option 1: increasing, 2: decreasing action
+22 18 radCntrinversionHeat
+EQUATIONS 3
+radCntrPIDRadBuiMin = 0.15																		! 0.05		!0.01
+radCntrPIDBuiOut =  [56,1] !Changed automatically
+radCntrPIDRadBui  = MIN(GT(radCntrPIDBuiOut,radCntrPIDRadBuiMin)*radCntrPIDBuiOut,1)
+UNIT 55 TYPE 993 !Changed automatically
+PARAMETERS 1
+1   ! 1: number of variables to be remembered
+INPUTS 1
+radCntrTroom
+0.0
+EQUATIONS 1   ! outputs of Input Value Recall
+radCntrTroomRc = [55,1] !Changed automatically
+**********************************************************************
+** collectorOnOff.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Controllers_Library_SPF\Controllers_for_solar_collectors 
+**********************************************************************
+*******************************
+**BEGIN collectorOnOff.ddck
+*******************************
+EQUATIONS 3
+ColCntrtCollOut     = tCollOut
+ColCntrtTesSolarTop = userControl_tTesSolarTop
+ColCntrtTesSolarBot = userControl_tTesSolarBot
+EQUATIONS 1
+solarController_puColOn = ColCntrpuColOn
+CONSTANTS 2
+ColCntrdtColOn = 10    ! Upper dead band coll. pump ON
+ColCntrdtColOff = 3    ! Lower dead band coll. pump OFF
+UNIT 57 TYPE 2 !Changed automatically
+PARAMETERS 2
+5     ! 1 No. of oscillations
+98   ! 2 High limit cut-out
+INPUTS 6
+ColCntrtCollOut     ! Upper input temperature Th
+ColCntrtTesSolarBot ! Lower input temperature Tl
+ColCntrtTesSolarTop ! Monitoring temperature Tin
+ColCntrpuColOn        ! 70,1 Input control function
+ColCntrdtColOn        ! Upper dead band dT
+ColCntrdtColOff       ! Lower dead band dT
+0.0 20.0 0.0 0 ColCntrdtColOn ColCntrdtColOff
+EQUATIONS 1
+ColCntrpuColOn = [57,1] !Changed automatically
+**********************************************************************
+** variableMassFlow.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Controllers_Library_SPF\Controllers_for_solar_collectors 
+**********************************************************************
+*******************************
+**BEGIN variableMassFlow.ddck
+*******************************
+EQUATIONS 3
+ColCntrAcollAp = AcollAp
+ColCntrTProPID = tCollOut
+ColCntrTCollIn = tCollIn
+EQUATIONS 1
+solarController_mfr = ColCntrMfrPD
+CONSTANTS 7
+ColCntrMfrCPriSpec = 75		! Coll. Prim. loop spec. mass flow [kg/hm2]
+ColCntrtMaxCol = 110     		! Upper collector temp. limit for pump running
+ColCntrMfrColNom = ColCntrMfrCPriSpec*ColCntrAcollAp
+ColCntrMfrColMin = 0.4*ColCntrMfrColNom		! minimum mass flow rate
+ColCntrdMfrColMax = 4*ColCntrMfrColNom
+ColCntrdMfrColMin = -ColCntrdMfrColMax
+ColCntrdTCollDf = 5
+EQUATIONS 1
+ColCntrTCollSet = (ColCntrTCollIn+ColCntrdTCollDf)	! Set delta T over the collector
+UNIT 58 TYPE 889		 !Changed automatically
+PARAMETERS 9
+1				! 1: mode of timesteps: 1= use previous value, 0 = use current value
+ColCntrMfrColMin     	! 2: lowest possible output value
+ColCntrMfrColNom     	! 3: highest possible output value
+-1     			! 4: mode of action: 1 = positive, (increase in manipulated value causes increase in process variable), -1 = negative
+ColCntrMfrColNom     	! 5: By how much shall the manipulated variable be changed per hour if the process variable is 1 unit off?
+4     			! 6: A high value for D counteracts overshoot / counteracts high rates of increase or decrease in the process variable.
+120     		! 7: maximum rate of setpoint change per hour
+ColCntrdMfrColMax     	! 8: maximum rate of increase of the manipulated variable (positive value)
+ColCntrdMfrColMin		! 9: maximum rate of decrease of the manipulated variable (negative value)
+INPUTS 5
+ColCntrTProPID     	! 1: process variable
+ColCntrTCollSet		! 2: setpoint
+0,0     		! 3: freeze manipulated variable (1) or let act (0)
+0,0     		! 4: Manual (1) or automatic (0) manipulated variable
+ColCntrMfrPD   		! 5: manual manipulated variable
+0.0   0.0   0.0   0.0    0.0
+EQUATIONS 1		! Collector ON-Signal and mass flow
+ColCntrMfrPD = [58,1] !Changed automatically
+**********************************************************************
+** type833.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Solar_Library_SPF\Flat_Plate_Collectors\Type833 
+**********************************************************************
+******************************
+**BEGIN type833.ddck
+*******************************
+EQUATIONS 3
+CollTCollIn = TPump_Coll			! �C
+CollMfrColl = MColl_A		! MfrColl_B		! because its the other way around
+Collcp = Lloop4Cp		! MfrColl_B		! because its the other way around
+EQUATIONS 2
+TColl = [61,1]		 !Changed automatically
+ColltCollOut   = [61,1] !Changed automatically
+EQUATIONS 3
+tCollOut = ColltCollOut
+tCollIn  = ColltCollIn
+AcollAp  = CollAcollAp
+CONSTANTS 2
+CollC_tilt = weatherslopeSurfUser_1		! Collector tilt angle / slope [�]
+CollC_azim = weatheraziSurfUser_1			! Collector azimuth  (0:s, 90:w, 270: e) [�]
+EQUATIONS 14
+CollIT_Coll_kJhm2 = weatherIT_SurfUser_1		! Incident total radiation on collector plane, kJ/hm2
+CollIB_Coll_kJhm2 = weatherIB_SurfUser_1		! incident beam radiation on collector plane, kJ/hm2
+CollID_Coll_kJhm2 = weatherID_SurfUser_1		! diffuse and ground reflected irradiance on collector tilt
+CollAI_Coll       = weatherAI_SurfUser_1				! incident angle on collector plane, �
+CollvWind         = weathervWind
+CollAISZ     	  = weatherAISZ
+CollAISA     	  = weatherAISA
+CollIT_Coll_Wm2   =  weatherIT_SurfUser_1/3.6
+CollIT_Coll_kWm2  = weatherIT_SurfUser_1/3600
+ColltAmbDewPoint  = weathertAmbDewPoint
+ColltSky          = weathertSky
+ColltAmb          = weathertAmb
+CollRHamb_100     = weatherRHamb_100	   ! relative humidity  of the ambient air [0;100]
+Collpamb_bar      = weatherpamb_bar	   ! pressure of the ambient air, [bar]
+EQUATIONS 1
+qSysIn_collector = CollPColl_kW
+EQUATIONS 2
+CollQES_SOLAR = CollP_IRRAD_kW         ! kW, solar radiation on the collector aperture area AcollAp
+CollQES_SOLART = MAX(CollPColl_kW,0)   ! kW, solar heat delivered (positive part)
+CONSTANTS 3
+CollAcollAp = CollNumberOfColl*CollColAperArea		! Total Collector aperture area [m2]
+CollNumberOfColl = 10				! Number of total collectors
+CollTskyCalc = (1+COS(CollC_tilt))*0.5*ColltSky + (1-COS(CollC_tilt))*0.5*ColltAmb
+EQUATIONS 3
+CollIT_Coll_kW = CollIT_Coll_kJhm2/3600		! Incident total radiation on collector plane, kW/m2
+CollIB_Coll_kW = CollIB_Coll_kJhm2/3600     ! incident beam radiation on collector plane, kW/m2
+CollID_Coll_kW = CollID_Coll_kJhm2/3600     ! diffuse and ground reflected irradiance on collector tilt (kW/m2)
+EQUATIONS 6
+CollvwindCalc = CollvWind * 0.5
+CollLI_Pyrg = ((ColltSky+273.15)**4)*5.67*(10**-8)*3.6					! kJ/(m2h)
+CollBoCollBelowDp = LT(0.5*(CollTCollOutRc+CollTCollInRc),ColltAmbDewPoint)		! Boolean: if TCollOut is below dew point we assume condensation
+CollBoCondWindIrr = LT(CollIT_Coll_Wm2,300)*LT(CollvWind,2)     			! condensation is only allowed if irradiation and wind speed are not too high
+CollparRatio = MAX(MIN((CollparRatioRc+dtSim/ColltSelLoss*(CollBoCollBelowDp*CollBoCondWindIrr-NOT(CollBoCondWindIrr)-EQL(CollMfrColl,0)*NOT(CollBoCollBelowDp))),1),0)
+Collrf = (1+cos(CollC_tilt))/2
+EQUATIONS 2
+CollTCstOff = ColltMaxCol - 15.0     														! Temperature of Collector stagnation OFF
+CollBoCst = GT(CollTCollOutRc,ColltMaxCol)*NOT(CollBoCstRc) + GT(CollTCollOutRc,CollTCstOff)*CollBoCstRc		! Boolean for collector stagnation, 1/0
+UNIT 60 TYPE 993		 !Changed automatically
+PARAMETERS 1     
+5		! 1: number of variables to be remembered
+INPUTS 5
+CollTCollOut   CollBoCst    CollTCollIn    CollparRatio CollMfrColl !QImbPri_kW_Int
+20     0.0     20   0 0
+EQUATIONS 5		! Recalled values for collector control
+CollTCollOutRc = [60,1]      !Changed automatically
+CollBoCstRc = [60,2]     	 !Changed automatically
+CollTCollInRc = [60,3]		 !Changed automatically
+CollparRatioRc = [60,4] !Changed automatically
+CollMfrCollRc = [60,5] !Changed automatically
+CONSTANTS 3     
+CollMoFrost = 1     ! 0 = no condensation gains
+ColluCintBertram = 8
+ColluConv = 5.8     
+UNIT 61 TYPE 833	 !Changed automatically
+PARAMETERS 40     
+CollAcollAp				! 1: Area - Collector aperture area
+CollEta0     			! 2: Eta0 - optical efficiency or effective tau-alpha
+CollIAMdfu    			! 3: Kdiff - IAM for diffuse radiation
+Colla1    				! 4: U0 - c1 Linear heat loss coeff
+Colla2     				! 5: U1 - c2 Quadr. heat loss coeff
+Collcw_a1     			! 6: Uw - c3 Wind speed dependency of a1
+CollcIr_1     			! 7: Ur - c4 IR dependency  (inserted here: eta_0 * epsilon/alpha)
+CollCeffColl			! 8: Ceff - c5 Effective heat capacity including collector fluid [J/m2K]
+Collcw_Eta0     		! 9: cw - c6 Wind speed dependency of Eta0
+Collcp       			! 10: Cp - c7 Fluid specific heat
+CollC_tilt     			! 11: Beta - Collector slope
+1     				! 12: CMode - Collector mode
+1     				! 13: wf - Wind speed factor
+Collrf    				! 14: rf - Sky radiation factor
+CollOmode     			! 15: OMode - Optical mode
+0     				! 16: Cfl - For Cmode 2 or 4 only
+0     				! 17: UAbsfl - For Cmode 2 or 4 only
+CollPar_b0     			! 18: b0 - For Cmode 1-3 only
+CollPar_b1     			! 19: b1 - For Cmode 1-3 only
+10     				! 20: Nseg - nr of segments
+1     				! 21: MoSeg - Mode for segmented heat loss calculation.
+CollC_azim     			! 22: Cazi - Collector azimuth; 999 if transversal and longitudinal angles are calculated externally and fed to inputs 9 and 10
+0     				! 23: Logical Unit for input file
+CollMoCond     			! 24: MoCond - Mode for condensation gain calculation: 0 = no cond. gains, 1 = method of Perers, 2 = method of Bertram
+CollcCondPerers     	! 25: cCond - additional coefficient for condensation gains - method of Perers, idally = 0.916
+CollUvalueAbs_Fluid		! 26: u-value of the absorber or material between fluid and surface of the absorber to ambient boundary for condesation gain calculation according to Bertram
+CollBoFrostGains		! 27: MoFrost - mode for calculation of frost gains. 0 = no calculation of condensation or frost gains below Tamb = 0�C, 1 = calculation of frost gains
+0.0     			! 28: frei
+0.0     			! 29: frei
+0.0     			! 30: frei
+Colleta0Wet     		! 31: Eta0_fc - optical efficiency or effective tau-alpha for free convection collector properties
+Colla1Wet     			! 32: U0_fc - c1 Linear heat loss coeff for free convection collector properties
+Colla2Wet     			! 33: U1_fc - c2 Quadr. heat loss coeff for free convection collector properties
+Collcw_a1     			! 34: Uw_fc - Wind speed dependency of a1_fc
+Collcw_Eta0     		! 35: cw_fc - Wind speed dependency of the zero heat loss efficiency for free convection collector properties
+CollMoCond_fc     		! 36: MoCond_fc - Mode for condensation gain calculation for free convection collector properties
+CollcCondPerers     	! 37: cCond_fc - additional coefficent for condensation gains for free convection collector
+CollUvalueAbs_Fluid		! 38: u-value with free convection collector properties instead of Parameter 26
+CollBoFrostGains     	! 39: MoFrost_fc = mode for calculation of frost gains; 0 = no gains, 1 = calculation of frost gains with free convection collector properties
+CollcIr_2     			! 40: infrared radiation dependency, cIR, [-inf;inf]
+INPUTS 15
+CollTCollIn     		! 1:  Inlet temp. of fluid to collector..from..PIPE/DUCT " To " [-]  
+CollMfrColl     		! 2:  Inlet mass flowrate to collector ..from..PIPE/DUCT " m "   [kg/h]
+CollTamb     			! 3:  Ambient temperature              ..from..DATA READER " Tamb "    [C]
+CollIT_Coll_kJhm2		! 4:  Global radiation in collector plane..from..RADIATION PROCESSOR " It " [kJ/hm2]
+CollID_Coll_kJhm2     	! 5:  Incident diffuse radiation..from..L  LBL " IdT " [kJ/hm2]
+CollAI_Coll     		! 6:  Incident angle of beam radiation..from..L  LBL " ai,b " [degrees]
+Collvwind     			! 7:  Wind speed                              [m/s]
+CollLI_Pyrg     		! 8:  Longwave Radiation downwards from sky   [kJ/hm2]
+CollAISZ     			! 9: if Cazi = 999: ThetaT - Tranversal angle of solar incidence on collector; otherwise: Solar zenith anlge
+CollAISA     			! 10: if Cazi=999: ThetaL - Longtitudinal angle of solar incidence on collector; otherwise: solar azimuth angle
+CollRHamb_100     		! 11: relative humidity  of the ambient air [0;100]
+Collpamb_bar     		! 12: pressure of the ambient air, [bar]
+CollCoHTransMode     	! 13: convective heat transfer coefficient to absorber (condensation gains of Bertram - model). Set to -1 for internal calculation
+CollparRatio     		! 14: Parameter ratio; 0 = 100% parameter set 1 (a0_1, a1_1, a2_1, cIR_1), 1 = 100% parameter set 2 (a0_2, a1_2, a2_2, cIR_2); [0-1], not a Boolean value, linear change
+CollCoHTransMode     	! 15: convective heat transfer coefficient to absorber with free convection
+4 100 15 0 0 0 1 0 0 0     
+100 1 -1 0 -1     
+EQUATIONS 10		! Collector Outputs
+CollPcoll = [61,3]     										 !Changed automatically
+CollpRadGain = [61,5]     									 !Changed automatically
+ColliamBeamRad = [61,6]     								 !Changed automatically
+CollTabs = [61,4]     										 !Changed automatically
+ColliaTrans = [61,7]      !Changed automatically
+ColliaLong = [61,8]      !Changed automatically
+CollspecHeatGain = [61,9]     								 !Changed automatically
+CollpCollCondens = [61,10]     								 !Changed automatically
+ColldTTamb = CollTamb-CollTCollIn     
+CollpUncSpec = CollpColl/3.6/CollACollAp/(ABS(ColldTTamb)+0.00001)		! W/m2/K    
+EQUATIONS 12		! Converted values for outputs
+CollP_IRRAD_kW = CollIT_Coll_kW*CollAcollAp              						! solar radiation on total collector field [kW]
+CollPColl_kW = (CollPcoll)/3600  											! kW CHECK THIS !!!!!!!
+CollPColl_kWm2 = CollPColl_kW/(CollAcollAp+1e-30)   
+CollPCollCondens_kW = CollpCollCondens*CollAcollAp/1000     					! This is a part of PCollHeatGainUc!!
+CollPCollHeatGain_kW = CollspecHeatGain*CollAcollAp/1000     					! It's almost the same like PCollUc_kW
+CollPRad_kW = CollpRadGain*CollAcollAp/1000     								! Not the same like P_Irrad_Unc_kW! This is with long wave radiation from the environment
+CollPGainAmbient_kW = CollPCollHeatGain_kW - CollPRad_kW - CollPCollCondens_kW		! Gains or losses to the ambinet.
+CollPCollAmbPos_kW = MAX(CollPGainAmbient_kW,0.0)
+CollPCollAmbNeg_kW = -MIN(CollPGainAmbient_kW,0.0)
+CollPCollPos_kW = MAX(CollPColl_kW,0.0)     
+CollPCollNeg_kW = -MIN(CollPColl_kW,0.0)     
+CollPCollOff_kW = LT(CollMfrColl,1)*CollPColl_kW
+EQUATIONS 2     
+CollP_Irrad_ON_kW  = CollP_Irrad_kW*GT(CollMfrColl,0)     		! Irradiation at times the collector loop is in operation, kW
+CollP_Irrad_OFF_kW = CollP_Irrad_kW*NOT(GT(CollMfrColl,0))		! Irradiation at times the collector loop is not in operation, kW
+CONSTANTS 1
+CollunitPrintSol = 63
+ ASSIGN    temp\SOLAR_MO.Prt      CollunitPrintSol     
+UNIT 62 Type 46		 !Changed automatically
+PARAMETERS 6   
+CollunitPrintSol		! 1: Logical unit number, -
+-1     				! 2: Logical unit for monthly summaries, -
+1     				! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1     				! 4: Printing & integrating interval, h. -1 for monthly integration
+1     				! 5: Number of inputs to avoid integration, -
+1     				! 6: Output number to avoid integration
+INPUTS 17
+Time     CollPcoll_kW  CollBoCst CollP_IRRAD_kW    CollPColl_kWm2  CollPCollOff_kW     CollPCollCondens_kW CollIT_Coll_kWm2
+CollPCollHeatGain_kW  CollPRad_kW  CollPGainAmbient_kW  CollPCollNeg_kW  CollPCollPos_kW  CollPCollAmbPos_kW CollPCollAmbNeg_kW  CollPcoll_kW  CollIT_Coll_kW   
+Time     CollPcoll_kW  CollBoCst CollP_IRRAD_kW    CollPColl_kWm2  CollPCollOff_kW     CollPCollCondens_kW CollIT_Coll_kWm2
+CollPCollHeatGain_kW  CollPRad_kW  CollPGainAmbient_kW  CollPCollNeg_kW  CollPCollPos_kW  CollPCollAmbPos_kW CollPCollAmbNeg_kW  CollPcoll_kW  CollIT_Coll_kW
+CONSTANTS 1
+CollunitHourlyCol = 64
+ ASSIGN    temp\SOLAR_HR.Prt    CollunitHourlyCol     
+UNIT 59 TYPE 46		 !Changed automatically
+PARAMETERS 7    
+CollunitHourlyCol		! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+2             		! 5: Number of inputs to avoid integration, -
+4             		! 6: Output number to avoid integration
+5             		! 7: Output number to avoid integration
+INPUTS 6
+CollPcoll_kW  CollPColl_kWm2  CollIT_Coll_kWm2 CollTCollOut CollTCollIn CollMfrColl
+CollPcoll_kW  CollPColl_kWm2  CollIT_Coll_kWm2 CollTCollOut CollTCollIn CollMfrColl
+**********************************************************************
+** uncoveredSelectiveESSA.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Solar_Library_SPF\Flat_Plate_Collectors\Type833\database 
+**********************************************************************
+******************************
+**BEGIN uncoveredSelectveESSA.dck
+*******************************
+CONSTANTS 13
+CollN_Coll = 1     ! Collector Nummer
+CollIAMdfu = 0.99     ! IAM of diffuse irradiation
+CollEta0= 0.954    ! Eta0 (a0) of collector (zero heat loss efficiency)
+Colla1 = 9    ! linear heat loss coefficient of collector [W/m2K]
+Colla2 = 0.     ! quadratic heat loss coefficient of collector [W/m2K2]
+CollPar_b0 = 0.018     ! b0 for first order Incident angle modifier term
+CollPAR_B1 = 0
+CollOmode = 1     ! Optical mode for Type 832 calculations
+CollCeffColl = 15000   ! 15000 heat capacitance of the collector [J/m2K]
+CollCeffColl_kJ =  15.00  ! heat capacitance of the collector [kJ/m2K]
+Collcw_Eta0 = 0.01    ! wind speed dependency of Eta0 [-]
+CollcIr_1 = 0.116388
+ColltMaxCol = 110
+CONSTANTS 12
+Collcw_a1 = 3     ! wind speed dependency of a1 [-]
+Collcw_Eta0_fc = Collcw_Eta0     ! u-value of the absorber or material between fluid and surface of the absorber to ambient boundary for condesation gain calculation according to Bertram [W/(m^2K)]
+CollcCondPerers =  0.25     
+CollBoFrostGains = 1     
+Colleta0Wet = Colleta0      
+Colla1Wet =  Colla1     
+Colla2Wet = Colla2      
+ColltSelLoss = 2 !7     ! time during condensation that is needed to loose selectivity totally [h]
+CollCoHTransMode = -1     ! -1 = interneal calc
+CollMoCond = 1     
+CollMoCond_fc = 1     
+CollcIr_2 = 0.730764
+CONSTANTS 5
+CollColHeightBrutto = 0.865     ! Bruttoheight collector [m]
+CollColWithBrutto = 2.37     ! Bruttowith collector [m]
+CollColHeightAper = 0.845     ! Aperturheight collecltor [m]
+CollColWithAper = 2.35     ! Aperturwith collector [m]
+CollColAperArea = CollColHeightAper*CollColWithAper
+CONSTANTS 4    
+CollalphaColl = 0.95     ! Absorption
+CollepsilonColl = 0.15     ! Emission
+CollUvalueAbs_Fluid = 280     ! u-value of the absorber or material between fluid and surface of the absorber to ambient boundary for condesation gain calculation according to Bertram [W/(m^2K)]
+Collvwindfactor = 0.5     ! Task 44 anpassung der Windgeschwindikeit auf den Kollektor
+**********************************************************************
+** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\user_control 
+**********************************************************************
+*************************************
+**BEGIN user_control.ddck
+*************************************
+CONSTANTS 1
+TRoomStore = 10 ! ambient temperature of pipes and storage tanks [deg C]
+EQUATIONS 3 !dependencies from type888 control
+user_controlBoHS             = type888_BoHS !heating season
+user_controlHpForDHWIsNeeded = type888_HpForDhwIsNeeded
+user_controlHpForSHIsNeeded  = type888_HpForSHIsNeeded
+EQUATIONS 2
+user_controlT_set_MixDhw = dhw_Tdhwset
+user_controlT_set_MixSh  = type888_TRdSet ! to reach 21 ºC in the room we need a higher flow temperature
+EQUATIONS 6
+MfrPuCond = PID_HPCond_Mfr*user_controlhpOnRc
+MfrWtSp   = dhw_MfrDHWset
+MfrWtTp   = -MfrWtSp
+MfrPuSh   = bui_MfrBuiNom*PID_SHD_Mfr*user_controlBoHS
+MfrPuSolar = solarController_mfr*solarController_puColOn
+xFracMixHp = NOT(user_controlHpForDHWIsNeededRc)
+EQUATIONS 4
+userControl_TTesDhwUpAuxOn   = CombiTes_T9 ! temperature of store (upper) below which auxiliary is on for WW-Mode zSen9=0.85
+userControl_TTesDhwBotAuxOff = CombiTes_T7 ! temperature of store (lower) above which auxiliary is off for WW-Mode zSen8=0.75
+userControl_TTesSHUpAuxOn    = CombiTes_T6 ! upper temperature measured for room heating (on). zSen6=0.55
+userControl_TTesSHBotAuxOff  = CombiTes_T4 ! lower temperature measured for room heating (off) zSen4=0.35
+EQUATIONS 5
+userControl_hpIsOn  = user_controlhpOnRc !Recall value
+HpIsOn_forPID       = userControl_hpIsOn
+MfrHpCondNom_forPID = AshpMfrHpCondNom
+TCondIn_forPID      = AshpTCondIn
+TCondOut_forPID     = AshpTCondOut
+EQUATIONS 2
+userControl_tTesSolarTop = CombiTes_T3
+userControl_tTesSolarBot = CombiTes_T1
+EQUATIONS 1
+user_controlhpOn = OR(user_controlHpForDHWIsNeeded,user_controlHpForSHIsNeeded)
+UNIT 66 TYPE 811  !Changed automatically
+PARAMETERS 1
+5 !Nb.of iterations before fixing the value 
+INPUTS 4 
+TTes2_MixDhw
+TTee3_MixDhw
+MMixDhw_WtTp
+user_controlT_set_MixDhw
+35.0 21.0 800.0 user_controlT_set_MixDhw
+EQUATIONS 1
+xFracMixDhw =  1.-[66,5] !Changed automatically
+UNIT 67 TYPE 811  !Changed automatically
+PARAMETERS 1
+5 !Nb.of iterations before fixing the value
+INPUTS 4
+TTes2_MixSh
+TTee5_Val3
+MVal3_Rad
+user_controlT_set_MixSh
+35.0 21.0 800.0 user_controlT_set_MixSh
+EQUATIONS 1
+xFracMixSh =  1.-[67,5] !Changed automatically
+UNIT 65 TYPE 993 !Changed automatically
+PARAMETERS 1
+2  ! 1: number of variables to be remembered
+INPUTS 2
+user_controlhpOn  user_controlHpForDHWIsNeeded
+0.0 0.0
+EQUATIONS 2   ! outputs of Input Value Recall
+user_controlhpOnRc = [65,1] !Changed automatically
+user_controlHpForDHWIsNeededRc= [65,2] !Changed automatically
+**********************************************************************
+** type888.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck\Controllers_Library_SPF\Controller_for_SH_Storage_Charge_by_Heat_Source 
+**********************************************************************
+*******************************
+**BEGIN Control-888.ddck 
+*******************************
+EQUATIONS 1
+elSysOut_CtrlDemand = type888PelContr_kW
+EQUATIONS 8
+type888TTesDhwUpAuxOn   = userControl_TTesDhwUpAuxOn    ! upper Store temperature measurement for Warm water
+type888TTesDhwBotAuxOff = userControl_TTesDhwBotAuxOff  ! lower store temperature measurement for Warm water
+type888TTesSHUpAuxOn    = userControl_TTesSHUpAuxOn     ! upper temperature measured for room heating (on)
+type888TTesSHBotAuxOff  = userControl_TTesSHBotAuxOff   ! lower temperature measured for room heating (off)
+type888tRoomSet      = bui_tRoomSet
+type888TBuiFlNom     = bui_TBuiFlNom
+type888TBuiRtNom     = bui_TBuiRtNom
+type888tDhwSet       = dhw_TdhwSet
+EQUATIONS 3
+type888time          = TIME
+type888TambD         = weatherTambD
+type888tAmb          = weatherTamb
+EQUATIONS 9
+type888_BoHS             = [68,1] !Changed automatically
+type888_isSummer         = GE(MOD(type888time,8760),4344)*LE(MOD(type888time,8760),5832)!
+type888_HpForDHWIsNeeded = [68,2] !Changed automatically
+type888_HpForSHIsNeeded  = [68,3] !Changed automatically
+type888_TRdSet           = Max([68,4],bui_Troom)  !Changed automatically
+type888_tScSet           = [68,5] !Changed automatically
+type888_TSetSh           = [68,7] !Changed automatically
+type888_PelContr_kW      = type888PelContr_kW
+type888_tAmb24           = type888tAmb24
+CONSTANTS 12
+type888tavgTamb = 24  ! time for averaging of outdoor temperature for the evaluation of heating season or no heating season, h
+type888offsetDhw = 6  ! Usually we had it at 7.5 . This means the heat pump would need to reach TdhwSet+7.5 !!
+type888onsetDhw  = 2 !
+type888TwwStAuxOFF = type888tDhwSet+type888offsetDhw  ! Stop heating DHW if TStoreDhwUp   > TWWStAuxOFF
+type888TwwStAuxON  = type888tDhwSet+type888onsetDhw   ! Start heating DHW if TStoreDhwBot < TwwStAuxON
+type888dt_rh_on = 0     ! start heating the store if the sh-store temp is below the flow temperature of the heating season + this value, K
+type888dt_rh_off = 3     ! end heating the store if the sh-store temp is below the setpoint of the heating curve + this value, K
+type888PelContr_kW = 0.005     ! Electricity consumption of additional controller to burner controller [kW]
+type888nightSetBack = 0.0
+type888TScSetWW = 0.0
+type888TScSetRH = 0.0
+type888dTdbHS = 1 ! heating season stops when outdoor temp. rises above TstartHS + dTdbHS
+CONSTANTS 2   ! Building
+type888TambHS = 14     ! temperature below which heating season is activated, �C
+type888m_Rd   = 1.0    ! heating curve exponent 1:linear 1.4 getting flatter at low T
+CONSTANTS 6
+type888MoWW = 1 !0 = room heating and warm water may be done at the same time
+type888MoRH = 3 !1 = ON if Heating Season is on and not blocked by WWMode; 
+type888MoHCcalc=3  !mode for heat curve calculation: 
+type888MoScOn = 2  ! 1 = Heat at least to minimum setpoint whenever Heating season is on OR WW-preparation mode is on; 
+type888MoScTww = 1 ! Mode of temperature setpoint for warm water heating: 
+type888MoScTrh = 1 ! Mode of temperature setpoint for room heating:
+UNIT 68 TYPE 888   !Changed automatically
+PARAMETERS 16     
+type888TambHS     ! 1 TstartHS: temperature below which heating season starts
+type888dTdbHS       ! 2 dTdbHS: heating season stops when outdoor temp. rises above TstartHS + dTdbHS
+type888MoWW     ! 6 MoWW: 
+type888MoRH     ! 7 
+type888MoHCcalc     ! 11 MoHCcalc: 
+type888m_Rd     ! 12 mrad: radiator exponent
+0     ! 13 slopeHC: slope of heating curve: only active for MoHCcalc = 1 or 2
+type888TambD     ! 14 TambHCref: reference (design) ambient temperature. At TambD, e.g -10 the flowT is at TBuiFlNom 35
+type888TBuiFlNom     ! 15 TflowRef: reference (design) flow temperature
+type888TBuiRtNom     ! 16 TretRef: reference (design) return temperature
+0     ! 21 TScMin: minimum setpoint temperature for heat source
+90     ! 22 TScMaxWW: maximum setpoint temperature for heat source in WW mode
+90     ! 23 TScMaxRH: maximum setpoint for heat source temperature in space heating mode
+type888MoScOn     ! 24 MoScOn:  1 = heat at least to minimum setpoint whenever heat-season is on or WW-Mode is on; 2 = heat at least to minimum setpoint only when RH-Mode is on or WW-Mode is on; 3 = always heat to minimum setpoint at least
+type888MoScTww     ! 25 MoScTww: 
+type888MoScTrh     ! 26 MoScTrh: 
+INPUTS 14     
+type888Tamb24      ! 1: Tamb ->TambHS is used for determination of heating season
+type888TTesDhwUpAuxOn   ! 2: TwwStUp: upper Store temperature measurement for Warm water
+type888TTesDhwBotAuxOff ! 3: TwwStLo: lower store temperature measurement for Warm water
+type888TwwStAuxON       ! 4: TwwON: temperature of store (upper) below which auxiliary is on for WW-Mode
+type888TwwStauxOff      ! 5: TwwOFF: temperature of store (lower) above which auxiliary is off for WW-Mode
+type888TTesSHUpAuxOn    ! 6: TrhStUp: upper temperature measured for room heating (on)
+type888TTesSHBotAuxOff  ! 7: TrhStLo: lower temperature measured for room heating (off)
+type888dt_rh_on    ! 8: TrhON: Heat source will be turned on for room heating whenever TTesSHUpAuxOn drops below TrhON (or TsetRH+TrhON if room heating mode MoRH = 3)
+type888dt_rh_off   ! 9: TrhOFF: Heat source will be turned off for room heating whenever TTesSHBotAuxOn rises above TrhOFF (or TsetRH+TrhOFF if room heating mode MoRH = 3)
+type888tRoomSet    ! 10: TroomSet: room set-point for heating curve calculation
+type888Tamb24      ! 11: Tamb: is used for flow temperature calculation according to heating curve
+type888nightSetBack ! 12: dTnight: night-time room set-point reduction
+type888TScSetWW     ! 13: TScSetWW: Set-point temperature for the heat source in warm water mode. Absolute value in �C if temperature setpoint mode for warm water MoTww = 1, relative value in K if MoTww = 2 or 3
+type888TScSetRH     ! 14: TScSetRH:Set-point temperature for the heat source in room heating mode. Absolute value in �C if temperature setpoint mode for room heating MoTrh = 1, relative value if MoTrh = 2, 3 or 4
+0 0 0 0 0 0 0 0 0 0 0 0 0 0
+UNIT 69 Type 816      !Changed automatically
+PARAMETERS 2     
+1     !  1: number of values for input
+type888tavgTamb     !  2: time of averaging (dt in hours)
+INPUTS 1     
+type888Tamb     ! T_ambient
+21     
+EQUATIONS 1     
+type888Tamb24 = [69,1]       !Changed automatically
+UNIT 70 TYPE 65      !Changed automatically
+PARAMETERS 12
+6     ! 1 Nb. of left-axis variables
+2     ! 2 Nb. of right-axis variables
+0     ! 3 Left axis minimum
+100     ! 4 Left axis maximum -
+-0.5     ! 5 Right axis minimum
+1.5    ! 6 Right axis maximum
+nPlotsPerSim     ! 7 Number of plots per simulation
+12     ! 8 X-axis gridpoints
+1     ! 9 Shut off Online w/o removing
+-1     ! 10 Logical unit for output file
+0     ! 11 Output file units
+0     ! 12 Output file delimiter
+INPUTS 8
+type888TTesDhwUpAuxOn type888TTesDhwBotAuxOff type888TwwStAuxON type888TwwStauxOff type888TTesSHUpAuxOn type888TTesSHBotAuxOff
+type888_HpForDHWIsNeeded type888_HpForSHIsNeeded
+type888TTesDhwUpAuxOn type888TTesDhwBotAuxOff type888TwwStAuxON type888TwwStauxOff type888TTesSHUpAuxOn type888TTesSHBotAuxOff
+type888_HpForDHWIsNeeded type888_HpForSHIsNeeded
+LABELS  3
+Temperatures
+boolean
+control_type888
+**********************************************************************
+** hydraulic.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\hydraulic 
+**********************************************************************
+*************************************
+** BEGIN hydraulic.ddck
+*************************************
+EQUATIONS 2
+qSysOut_PipeLoss = PipeLossTot
+qSysOut_PipeAcum = spPipeIntTot
+EQUATIONS 8
+TAshpH=TAshp
+TRadH=TRad
+TcombiTesDhwH=TcombiTesDhw
+TcombiTesSolarH=TcombiTesSolar
+TcombiTesDpL99_75H=TcombiTesDpL99_75
+TcombiTesDpL60_35H=TcombiTesDpL60_35
+TcombiTesDpR35_60H=TcombiTesDpR35_60
+TCollH=TColl
+CONSTANTS 14
+FbrineRho = 1016.0 ! [kg/m^3] density
+FbrineCp = 3.816 ! [kJ/(kg*K)] specific heat capacity
+FbrineCpSI = 3816.0 ! [J/(kg*K)]
+FbrineLambda = 0.4 ! [W/(m*K)] thermal conductivity
+FbrineLambdaKJh = FbrineLambda*3.6 ! [kJ/(h*m*K)]
+FbrineMu = 0.0023 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FbrineMuKgmh = FbrineMu*3600 ! [kg/(m*h)]
+FwaterRho = 998.0 ! [kg/m^3] density
+FwaterCp = 4.19 ! [kJ/(kg*K)] specific heat capacity
+FwaterCpSI = 4190.0 ! [J/(kg*K)]
+FwaterLambda = 0.58 ! [W/(m*K)] thermal conductivity
+FwaterLambdaKJh = FwaterLambda*3.6 ! [kJ/(h*m*K)]
+FwaterMu = 0.001 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FwaterMuKgmh = FwaterMu*3600 ! [kg/(m*h)]
+CONSTANTS 1
+spTIni = 20
+UNIT 72 TYPE 9352 !Changed automatically
+PARAMETERS 164
+mfrSolverAbsTol
+mfrSolverRelTol
+mfrTolSwitchThreshold
+40
+34 30 0 0      !1 : Ashp
+4 28 29 3      !2 : MixHp
+30 4 0 8       !3 : PuCond
+3 2 0 0        !4 : PuCond_Val
+9 0 0 6        !5 : WtSp
+27 0 0 7       !6 : WtTp
+27 26 31 3     !7 : MixDhw
+23 9 31 2      !8 : Tee3
+5 8 0 0        !9 : WtSp_Tee3
+12 25 16 3     !10 : MixSh
+12 14 0 0      !11 : Rad
+10 11 0 0      !12 : Val3_Rad
+14 17 0 8      !13 : PuSh
+11 13 0 0      !14 : Rad_Pump
+24 17 16 2     !15 : Tee5
+15 10 0 0      !16 : Tee5_Val3
+13 15 0 0      !17 : PuSh_Tee5
+23 26 0 0      !18 : combiTesDhw
+38 37 0 0      !19 : combiTesSolar
+28 40 0 0      !20 : combiTesDpL99_75
+29 33 0 0      !21 : combiTesDpL60_35
+24 25 0 0      !22 : combiTesDpR35_60
+8 18 0 0       !23 : Tee3_Tes2
+15 22 0 0      !24 : Tee5_Tes2
+22 10 0 0      !25 : Tes2_MixSh
+18 7 0 0       !26 : Tes2_MixDhw
+7 6 0 0        !27 : MixDhw_WtTp
+2 20 0 0       !28 : MixHp_Tes2
+2 21 0 0       !29 : MixHp_Tes22
+1 3 0 0        !30 : Ashp_PuCond
+8 7 0 0        !31 : Tee3_MixDhw
+40 34 33 2     !32 : Tee
+21 32 0 0      !33 : Tes2_Tee2
+32 1 0 0       !34 : Tee_Ashp
+39 38 0 0      !35 : Coll
+37 39 0 8      !36 : PuSolar
+19 36 0 0      !37 : combiTes_Pump
+35 19 0 0      !38 : Coll_combiTes
+36 35 0 0      !39 : Pump_Coll
+20 32 0 0      !40 : combiTes_Tee
+INPUTS 40! for Type 9351
+0,0 xFracMixHp MfrPuCond 0,0 MfrWtSp MfrWtTp xFracMixDhw 0,0 0,0 xFracMixSh 
+0,0 0,0 MfrPuSh 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 
+0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 
+0,0 0,0 0,0 MfrPuSolar 0,0 0,0 0,0 0,0 
+0 0 0 0 0 0 0 0 0 0 
+0 0 0 0 0 0 0 0 0 0 
+0 0 0 0 0 0 0 0 0 0 
+0 0 0 0 0 0 0 0 0 0 
+EQUATIONS 84	! Output up to three (A,B,C) mass flow rates of each component, positive = input/inlet, negative = output/outlet 
+MAshp_A=[72,1] !Changed automatically
+MAshp_B=[72,2] !Changed automatically
+MMixHp_A=[72,4] !Changed automatically
+MMixHp_B=[72,5] !Changed automatically
+MMixHp_C=[72,6] !Changed automatically
+MPuCond_A=[72,7] !Changed automatically
+MPuCond_B=[72,8] !Changed automatically
+MPuCond_Val_A=[72,10] !Changed automatically
+MPuCond_Val_B=[72,11] !Changed automatically
+MWtSp_A=[72,13] !Changed automatically
+MWtTp_A=[72,16] !Changed automatically
+MMixDhw_A=[72,19] !Changed automatically
+MMixDhw_B=[72,20] !Changed automatically
+MMixDhw_C=[72,21] !Changed automatically
+MTee3_A=[72,22] !Changed automatically
+MTee3_B=[72,23] !Changed automatically
+MTee3_C=[72,24] !Changed automatically
+MWtSp_Tee3_A=[72,25] !Changed automatically
+MWtSp_Tee3_B=[72,26] !Changed automatically
+MMixSh_A=[72,28] !Changed automatically
+MMixSh_B=[72,29] !Changed automatically
+MMixSh_C=[72,30] !Changed automatically
+MRad_A=[72,31] !Changed automatically
+MRad_B=[72,32] !Changed automatically
+MVal3_Rad_A=[72,34] !Changed automatically
+MVal3_Rad_B=[72,35] !Changed automatically
+MPuSh_A=[72,37] !Changed automatically
+MPuSh_B=[72,38] !Changed automatically
+MRad_Pump_A=[72,40] !Changed automatically
+MRad_Pump_B=[72,41] !Changed automatically
+MTee5_A=[72,43] !Changed automatically
+MTee5_B=[72,44] !Changed automatically
+MTee5_C=[72,45] !Changed automatically
+MTee5_Val3_A=[72,46] !Changed automatically
+MTee5_Val3_B=[72,47] !Changed automatically
+MPuSh_Tee5_A=[72,49] !Changed automatically
+MPuSh_Tee5_B=[72,50] !Changed automatically
+McombiTesDhw_A=[72,52] !Changed automatically
+McombiTesDhw_B=[72,53] !Changed automatically
+McombiTesSolar_A=[72,55] !Changed automatically
+McombiTesSolar_B=[72,56] !Changed automatically
+McombiTesDpL99_75_A=[72,58] !Changed automatically
+McombiTesDpL99_75_B=[72,59] !Changed automatically
+McombiTesDpL60_35_A=[72,61] !Changed automatically
+McombiTesDpL60_35_B=[72,62] !Changed automatically
+McombiTesDpR35_60_A=[72,64] !Changed automatically
+McombiTesDpR35_60_B=[72,65] !Changed automatically
+MTee3_Tes2_A=[72,67] !Changed automatically
+MTee3_Tes2_B=[72,68] !Changed automatically
+MTee5_Tes2_A=[72,70] !Changed automatically
+MTee5_Tes2_B=[72,71] !Changed automatically
+MTes2_MixSh_A=[72,73] !Changed automatically
+MTes2_MixSh_B=[72,74] !Changed automatically
+MTes2_MixDhw_A=[72,76] !Changed automatically
+MTes2_MixDhw_B=[72,77] !Changed automatically
+MMixDhw_WtTp_A=[72,79] !Changed automatically
+MMixDhw_WtTp_B=[72,80] !Changed automatically
+MMixHp_Tes2_A=[72,82] !Changed automatically
+MMixHp_Tes2_B=[72,83] !Changed automatically
+MMixHp_Tes22_A=[72,85] !Changed automatically
+MMixHp_Tes22_B=[72,86] !Changed automatically
+MAshp_PuCond_A=[72,88] !Changed automatically
+MAshp_PuCond_B=[72,89] !Changed automatically
+MTee3_MixDhw_A=[72,91] !Changed automatically
+MTee3_MixDhw_B=[72,92] !Changed automatically
+MTee_A=[72,94] !Changed automatically
+MTee_B=[72,95] !Changed automatically
+MTee_C=[72,96] !Changed automatically
+MTes2_Tee2_A=[72,97] !Changed automatically
+MTes2_Tee2_B=[72,98] !Changed automatically
+MTee_Ashp_A=[72,100] !Changed automatically
+MTee_Ashp_B=[72,101] !Changed automatically
+MColl_A=[72,103] !Changed automatically
+MColl_B=[72,104] !Changed automatically
+MPuSolar_A=[72,106] !Changed automatically
+MPuSolar_B=[72,107] !Changed automatically
+McombiTes_Pump_A=[72,109] !Changed automatically
+McombiTes_Pump_B=[72,110] !Changed automatically
+MColl_combiTes_A=[72,112] !Changed automatically
+MColl_combiTes_B=[72,113] !Changed automatically
+MPump_Coll_A=[72,115] !Changed automatically
+MPump_Coll_B=[72,116] !Changed automatically
+McombiTes_Tee_A=[72,118] !Changed automatically
+McombiTes_Tee_B=[72,119] !Changed automatically
+EQUATIONS 56
+loop2NPipes = 5
+loop2Len = 2.0 ! [m]
+loop2PNom = 10.0 ! [kW] nominal power
+loop2dTNom = 10.0 ! [K] nominal temperature difference
+loop2MfrNom = loop2PNom/(Lloop2Cp*loop2dTNom)*3600 ! [kg/h] nominal mass flow rate
+loop2VfrNom = loop2MfrNom/Lloop2Rho/3600 ! [m^3/s] nominal volume flow rate
+loop2Dia = 0.343*loop2VfrNom^0.45*Lloop2Rho^0.13 ! [m]
+loop2LamIns = 0.035 ! [W/(m*K)] thermal conductivity of insulation
+loop2DN = loop2Dia*1000 ! [mm] nominal diameter (taken as inner diameter)
+loop2sIns = LE(loop2LamIns,0.03)*(30+10*GE(loop2DN,20)+10*GE(loop2DN,40)+10*GE(loop2DN,65)+20*GE(loop2DN,100))+GT(loop2LamIns,0.03)*(40+10*GE(loop2DN,20)+10*GE(loop2DN,40)+20*GE(loop2DN,65)+20*GE(loop2DN,100)+20*GE(loop2DN,175)) ! [mm] insulation thickness
+loop2ULin = 2*PI*loop2LamIns/LN((loop2Dia+2*loop2sIns/1000)/loop2Dia) ! [W/(m*K)] heat loss coefficient per pipe length
+loop2UVal = loop2ULin/(PI*loop2Dia)*3.6 ! [kJ/(h*m^2*K)] U-value w.r.t. inner pipe surface
+Lloop2Rho = FwaterRho
+Lloop2Cp = FwaterCp
+loop1NPipes = 6
+loop1Len = 2.0 ! [m]
+loop1PNom = 10.0 ! [kW] nominal power
+loop1dTNom = 10.0 ! [K] nominal temperature difference
+loop1MfrNom = loop1PNom/(Lloop1Cp*loop1dTNom)*3600 ! [kg/h] nominal mass flow rate
+loop1VfrNom = loop1MfrNom/Lloop1Rho/3600 ! [m^3/s] nominal volume flow rate
+loop1Dia = 0.343*loop1VfrNom^0.45*Lloop1Rho^0.13 ! [m]
+loop1LamIns = 0.035 ! [W/(m*K)] thermal conductivity of insulation
+loop1DN = loop1Dia*1000 ! [mm] nominal diameter (taken as inner diameter)
+loop1sIns = LE(loop1LamIns,0.03)*(30+10*GE(loop1DN,20)+10*GE(loop1DN,40)+10*GE(loop1DN,65)+20*GE(loop1DN,100))+GT(loop1LamIns,0.03)*(40+10*GE(loop1DN,20)+10*GE(loop1DN,40)+20*GE(loop1DN,65)+20*GE(loop1DN,100)+20*GE(loop1DN,175)) ! [mm] insulation thickness
+loop1ULin = 2*PI*loop1LamIns/LN((loop1Dia+2*loop1sIns/1000)/loop1Dia) ! [W/(m*K)] heat loss coefficient per pipe length
+loop1UVal = loop1ULin/(PI*loop1Dia)*3.6 ! [kJ/(h*m^2*K)] U-value w.r.t. inner pipe surface
+Lloop1Rho = FwaterRho
+Lloop1Cp = FwaterCp
+loop3NPipes = 7
+loop3Len = 2.0 ! [m]
+loop3PNom = 10.0 ! [kW] nominal power
+loop3dTNom = 10.0 ! [K] nominal temperature difference
+loop3MfrNom = loop3PNom/(Lloop3Cp*loop3dTNom)*3600 ! [kg/h] nominal mass flow rate
+loop3VfrNom = loop3MfrNom/Lloop3Rho/3600 ! [m^3/s] nominal volume flow rate
+loop3Dia = 0.343*loop3VfrNom^0.45*Lloop3Rho^0.13 ! [m]
+loop3LamIns = 0.035 ! [W/(m*K)] thermal conductivity of insulation
+loop3DN = loop3Dia*1000 ! [mm] nominal diameter (taken as inner diameter)
+loop3sIns = LE(loop3LamIns,0.03)*(30+10*GE(loop3DN,20)+10*GE(loop3DN,40)+10*GE(loop3DN,65)+20*GE(loop3DN,100))+GT(loop3LamIns,0.03)*(40+10*GE(loop3DN,20)+10*GE(loop3DN,40)+20*GE(loop3DN,65)+20*GE(loop3DN,100)+20*GE(loop3DN,175)) ! [mm] insulation thickness
+loop3ULin = 2*PI*loop3LamIns/LN((loop3Dia+2*loop3sIns/1000)/loop3Dia) ! [W/(m*K)] heat loss coefficient per pipe length
+loop3UVal = loop3ULin/(PI*loop3Dia)*3.6 ! [kJ/(h*m^2*K)] U-value w.r.t. inner pipe surface
+Lloop3Rho = FwaterRho
+Lloop3Cp = FwaterCp
+loop4NPipes = 3
+loop4Len = 2.0 ! [m]
+loop4PNom = 10.0 ! [kW] nominal power
+loop4dTNom = 10.0 ! [K] nominal temperature difference
+loop4MfrNom = loop4PNom/(Lloop4Cp*loop4dTNom)*3600 ! [kg/h] nominal mass flow rate
+loop4VfrNom = loop4MfrNom/Lloop4Rho/3600 ! [m^3/s] nominal volume flow rate
+loop4Dia = 0.343*loop4VfrNom^0.45*Lloop4Rho^0.13 ! [m]
+loop4LamIns = 0.035 ! [W/(m*K)] thermal conductivity of insulation
+loop4DN = loop4Dia*1000 ! [mm] nominal diameter (taken as inner diameter)
+loop4sIns = LE(loop4LamIns,0.03)*(30+10*GE(loop4DN,20)+10*GE(loop4DN,40)+10*GE(loop4DN,65)+20*GE(loop4DN,100))+GT(loop4LamIns,0.03)*(40+10*GE(loop4DN,20)+10*GE(loop4DN,40)+20*GE(loop4DN,65)+20*GE(loop4DN,100)+20*GE(loop4DN,175)) ! [mm] insulation thickness
+loop4ULin = 2*PI*loop4LamIns/LN((loop4Dia+2*loop4sIns/1000)/loop4Dia) ! [W/(m*K)] heat loss coefficient per pipe length
+loop4UVal = loop4ULin/(PI*loop4Dia)*3.6 ! [kJ/(h*m^2*K)] U-value w.r.t. inner pipe surface
+Lloop4Rho = FwaterRho
+Lloop4Cp = FwaterCp
+UNIT 73 TYPE 929 !Changed automatically
+PARAMETERS 0
+INPUTS 6
+MMixHp_A
+MMixHp_B
+MMixHp_C
+TPuCond_Val
+TMixHp_Tes2
+TMixHp_Tes22
+0 0 0 20 20 20 
+EQUATIONS 1
+TMixHp= [73,1] !Changed automatically
+UNIT 74 TYPE 2221 !Changed automatically
+PARAMETERS 2
+mfrSolverAbsTol
+spTIni
+INPUTS 3
+MPuCond_A TAshp_PuCond TPuCond_Val
+0 spTIni spTIni
+EQUATIONS 2
+TPuCond = [74,1] !Changed automatically
+MPuCond = MPuCond_A
+UNIT 75 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop1Dia ! diameter [m]
+loop1Len ! length [m]
+loop1UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop3Rho ! density [kg/m^3]
+Lloop3Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TPuCond ! input flow temperature [deg C]
+MPuCond_Val_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TMixHp ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TPuCond_Val = [75,1]  !Changed automatically
+PPuCond_Val_kW = [75,3]/3600  !Changed automatically
+PPuCond_ValConv_kW = [75,4]/3600  !Changed automatically
+PPuCond_ValInt_kJ = [75,5]  !Changed automatically
+MPuCond_Val = MPuCond_Val_A
+EQUATIONS 1
+TWtSp = weatherTcwAvg
+EQUATIONS 1
+TWtTp = TMixDhw_WtTp
+UNIT 76 TYPE 929 !Changed automatically
+PARAMETERS 0
+INPUTS 6
+MMixDhw_A
+MMixDhw_B
+MMixDhw_C
+TMixDhw_WtTp
+TTes2_MixDhw
+TTee3_MixDhw
+0 0 0 20 20 20 
+EQUATIONS 1
+TMixDhw= [76,1] !Changed automatically
+UNIT 77 TYPE 929 !Changed automatically
+INPUTS 6
+MTee3_A
+MTee3_B
+MTee3_C
+TTee3_Tes2
+TWtSp_Tee3
+TTee3_MixDhw
+0
+0
+0
+20.0
+20.0
+20.0
+EQUATIONS 1
+TTee3 = [77,1] !Changed automatically
+UNIT 78 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop2Dia ! diameter [m]
+loop2Len ! length [m]
+loop2UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop2Rho ! density [kg/m^3]
+Lloop2Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TWtSp ! input flow temperature [deg C]
+MWtSp_Tee3_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TTee3 ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TWtSp_Tee3 = [78,1]  !Changed automatically
+PWtSp_Tee3_kW = [78,3]/3600  !Changed automatically
+PWtSp_Tee3Conv_kW = [78,4]/3600  !Changed automatically
+PWtSp_Tee3Int_kJ = [78,5]  !Changed automatically
+MWtSp_Tee3 = MWtSp_Tee3_A
+UNIT 79 TYPE 929 !Changed automatically
+PARAMETERS 0
+INPUTS 6
+MMixSh_A
+MMixSh_B
+MMixSh_C
+TVal3_Rad
+TTes2_MixSh
+TTee5_Val3
+0 0 0 20 20 20 
+EQUATIONS 1
+TMixSh= [79,1] !Changed automatically
+UNIT 80 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop1Dia ! diameter [m]
+loop1Len ! length [m]
+loop1UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop1Rho ! density [kg/m^3]
+Lloop1Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TMixSh ! input flow temperature [deg C]
+MVal3_Rad_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TRadH ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TVal3_Rad = [80,1]  !Changed automatically
+PVal3_Rad_kW = [80,3]/3600  !Changed automatically
+PVal3_RadConv_kW = [80,4]/3600  !Changed automatically
+PVal3_RadInt_kJ = [80,5]  !Changed automatically
+MVal3_Rad = MVal3_Rad_A
+UNIT 81 TYPE 2221 !Changed automatically
+PARAMETERS 2
+mfrSolverAbsTol
+spTIni
+INPUTS 3
+MPuSh_A TRad_Pump TPuSh_Tee5
+0 spTIni spTIni
+EQUATIONS 2
+TPuSh = [81,1] !Changed automatically
+MPuSh = MPuSh_A
+UNIT 82 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop1Dia ! diameter [m]
+loop1Len ! length [m]
+loop1UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop1Rho ! density [kg/m^3]
+Lloop1Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TRadH ! input flow temperature [deg C]
+MRad_Pump_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TPuSh ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TRad_Pump = [82,1]  !Changed automatically
+PRad_Pump_kW = [82,3]/3600  !Changed automatically
+PRad_PumpConv_kW = [82,4]/3600  !Changed automatically
+PRad_PumpInt_kJ = [82,5]  !Changed automatically
+MRad_Pump = MRad_Pump_A
+UNIT 83 TYPE 929 !Changed automatically
+INPUTS 6
+MTee5_A
+MTee5_B
+MTee5_C
+TTee5_Tes2
+TPuSh_Tee5
+TTee5_Val3
+0
+0
+0
+20.0
+20.0
+20.0
+EQUATIONS 1
+TTee5 = [83,1] !Changed automatically
+UNIT 84 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop1Dia ! diameter [m]
+loop1Len ! length [m]
+loop1UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop1Rho ! density [kg/m^3]
+Lloop1Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TTee5 ! input flow temperature [deg C]
+MTee5_Val3_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TMixSh ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTee5_Val3 = [84,1]  !Changed automatically
+PTee5_Val3_kW = [84,3]/3600  !Changed automatically
+PTee5_Val3Conv_kW = [84,4]/3600  !Changed automatically
+PTee5_Val3Int_kJ = [84,5]  !Changed automatically
+MTee5_Val3 = MTee5_Val3_A
+UNIT 85 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop1Dia ! diameter [m]
+loop1Len ! length [m]
+loop1UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop1Rho ! density [kg/m^3]
+Lloop1Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TPuSh ! input flow temperature [deg C]
+MPuSh_Tee5_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TTee5 ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TPuSh_Tee5 = [85,1]  !Changed automatically
+PPuSh_Tee5_kW = [85,3]/3600  !Changed automatically
+PPuSh_Tee5Conv_kW = [85,4]/3600  !Changed automatically
+PPuSh_Tee5Int_kJ = [85,5]  !Changed automatically
+MPuSh_Tee5 = MPuSh_Tee5_A
+UNIT 86 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop2Dia ! diameter [m]
+loop2Len ! length [m]
+loop2UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop2Rho ! density [kg/m^3]
+Lloop2Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TTee3 ! input flow temperature [deg C]
+MTee3_Tes2_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TcombiTesDhwH ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTee3_Tes2 = [86,1]  !Changed automatically
+PTee3_Tes2_kW = [86,3]/3600  !Changed automatically
+PTee3_Tes2Conv_kW = [86,4]/3600  !Changed automatically
+PTee3_Tes2Int_kJ = [86,5]  !Changed automatically
+MTee3_Tes2 = MTee3_Tes2_A
+UNIT 87 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop1Dia ! diameter [m]
+loop1Len ! length [m]
+loop1UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop1Rho ! density [kg/m^3]
+Lloop1Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TTee5 ! input flow temperature [deg C]
+MTee5_Tes2_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TcombiTesDpR35_60H ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTee5_Tes2 = [87,1]  !Changed automatically
+PTee5_Tes2_kW = [87,3]/3600  !Changed automatically
+PTee5_Tes2Conv_kW = [87,4]/3600  !Changed automatically
+PTee5_Tes2Int_kJ = [87,5]  !Changed automatically
+MTee5_Tes2 = MTee5_Tes2_A
+UNIT 88 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop1Dia ! diameter [m]
+loop1Len ! length [m]
+loop1UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop1Rho ! density [kg/m^3]
+Lloop1Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TcombiTesDpR35_60H ! input flow temperature [deg C]
+MTes2_MixSh_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TMixSh ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTes2_MixSh = [88,1]  !Changed automatically
+PTes2_MixSh_kW = [88,3]/3600  !Changed automatically
+PTes2_MixShConv_kW = [88,4]/3600  !Changed automatically
+PTes2_MixShInt_kJ = [88,5]  !Changed automatically
+MTes2_MixSh = MTes2_MixSh_A
+UNIT 89 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop2Dia ! diameter [m]
+loop2Len ! length [m]
+loop2UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop2Rho ! density [kg/m^3]
+Lloop2Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TcombiTesDhwH ! input flow temperature [deg C]
+MTes2_MixDhw_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TMixDhw ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTes2_MixDhw = [89,1]  !Changed automatically
+PTes2_MixDhw_kW = [89,3]/3600  !Changed automatically
+PTes2_MixDhwConv_kW = [89,4]/3600  !Changed automatically
+PTes2_MixDhwInt_kJ = [89,5]  !Changed automatically
+MTes2_MixDhw = MTes2_MixDhw_A
+UNIT 90 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop2Dia ! diameter [m]
+loop2Len ! length [m]
+loop2UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop2Rho ! density [kg/m^3]
+Lloop2Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TMixDhw ! input flow temperature [deg C]
+MMixDhw_WtTp_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TWtTp ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TMixDhw_WtTp = [90,1]  !Changed automatically
+PMixDhw_WtTp_kW = [90,3]/3600  !Changed automatically
+PMixDhw_WtTpConv_kW = [90,4]/3600  !Changed automatically
+PMixDhw_WtTpInt_kJ = [90,5]  !Changed automatically
+MMixDhw_WtTp = MMixDhw_WtTp_A
+UNIT 91 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop3Dia ! diameter [m]
+loop3Len ! length [m]
+loop3UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop3Rho ! density [kg/m^3]
+Lloop3Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TMixHp ! input flow temperature [deg C]
+MMixHp_Tes2_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TcombiTesDpL99_75H ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TMixHp_Tes2 = [91,1]  !Changed automatically
+PMixHp_Tes2_kW = [91,3]/3600  !Changed automatically
+PMixHp_Tes2Conv_kW = [91,4]/3600  !Changed automatically
+PMixHp_Tes2Int_kJ = [91,5]  !Changed automatically
+MMixHp_Tes2 = MMixHp_Tes2_A
+UNIT 92 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop3Dia ! diameter [m]
+loop3Len ! length [m]
+loop3UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop3Rho ! density [kg/m^3]
+Lloop3Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TMixHp ! input flow temperature [deg C]
+MMixHp_Tes22_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TcombiTesDpL60_35H ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TMixHp_Tes22 = [92,1]  !Changed automatically
+PMixHp_Tes22_kW = [92,3]/3600  !Changed automatically
+PMixHp_Tes22Conv_kW = [92,4]/3600  !Changed automatically
+PMixHp_Tes22Int_kJ = [92,5]  !Changed automatically
+MMixHp_Tes22 = MMixHp_Tes22_A
+UNIT 93 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop3Dia ! diameter [m]
+loop3Len ! length [m]
+loop3UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop3Rho ! density [kg/m^3]
+Lloop3Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TAshpH ! input flow temperature [deg C]
+MAshp_PuCond_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TPuCond ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TAshp_PuCond = [93,1]  !Changed automatically
+PAshp_PuCond_kW = [93,3]/3600  !Changed automatically
+PAshp_PuCondConv_kW = [93,4]/3600  !Changed automatically
+PAshp_PuCondInt_kJ = [93,5]  !Changed automatically
+MAshp_PuCond = MAshp_PuCond_A
+UNIT 94 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop2Dia ! diameter [m]
+loop2Len ! length [m]
+loop2UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop2Rho ! density [kg/m^3]
+Lloop2Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TTee3 ! input flow temperature [deg C]
+MTee3_MixDhw_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TMixDhw ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTee3_MixDhw = [94,1]  !Changed automatically
+PTee3_MixDhw_kW = [94,3]/3600  !Changed automatically
+PTee3_MixDhwConv_kW = [94,4]/3600  !Changed automatically
+PTee3_MixDhwInt_kJ = [94,5]  !Changed automatically
+MTee3_MixDhw = MTee3_MixDhw_A
+UNIT 95 TYPE 929 !Changed automatically
+INPUTS 6
+MTee_A
+MTee_B
+MTee_C
+TcombiTes_Tee
+TTee_Ashp
+TTes2_Tee2
+0
+0
+0
+20.0
+20.0
+20.0
+EQUATIONS 1
+TTee = [95,1] !Changed automatically
+UNIT 96 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop3Dia ! diameter [m]
+loop3Len ! length [m]
+loop3UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop3Rho ! density [kg/m^3]
+Lloop3Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TcombiTesDpL60_35H ! input flow temperature [deg C]
+MTes2_Tee2_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TTee ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTes2_Tee2 = [96,1]  !Changed automatically
+PTes2_Tee2_kW = [96,3]/3600  !Changed automatically
+PTes2_Tee2Conv_kW = [96,4]/3600  !Changed automatically
+PTes2_Tee2Int_kJ = [96,5]  !Changed automatically
+MTes2_Tee2 = MTes2_Tee2_A
+UNIT 97 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop3Dia ! diameter [m]
+loop3Len ! length [m]
+loop3UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop3Rho ! density [kg/m^3]
+Lloop3Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TTee ! input flow temperature [deg C]
+MTee_Ashp_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TAshpH ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TTee_Ashp = [97,1]  !Changed automatically
+PTee_Ashp_kW = [97,3]/3600  !Changed automatically
+PTee_AshpConv_kW = [97,4]/3600  !Changed automatically
+PTee_AshpInt_kJ = [97,5]  !Changed automatically
+MTee_Ashp = MTee_Ashp_A
+UNIT 98 TYPE 2221 !Changed automatically
+PARAMETERS 2
+mfrSolverAbsTol
+spTIni
+INPUTS 3
+MPuSolar_A TcombiTes_Pump TPump_Coll
+0 spTIni spTIni
+EQUATIONS 2
+TPuSolar = [98,1] !Changed automatically
+MPuSolar = MPuSolar_A
+UNIT 99 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop4Dia ! diameter [m]
+loop4Len ! length [m]
+loop4UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop4Rho ! density [kg/m^3]
+Lloop4Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TcombiTesSolarH ! input flow temperature [deg C]
+McombiTes_Pump_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TPuSolar ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TcombiTes_Pump = [99,1]  !Changed automatically
+PcombiTes_Pump_kW = [99,3]/3600  !Changed automatically
+PcombiTes_PumpConv_kW = [99,4]/3600  !Changed automatically
+PcombiTes_PumpInt_kJ = [99,5]  !Changed automatically
+McombiTes_Pump = McombiTes_Pump_A
+UNIT 100 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop4Dia ! diameter [m]
+loop4Len ! length [m]
+loop4UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop4Rho ! density [kg/m^3]
+Lloop4Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TCollH ! input flow temperature [deg C]
+MColl_combiTes_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TcombiTesSolarH ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TColl_combiTes = [100,1]  !Changed automatically
+PColl_combiTes_kW = [100,3]/3600  !Changed automatically
+PColl_combiTesConv_kW = [100,4]/3600  !Changed automatically
+PColl_combiTesInt_kJ = [100,5]  !Changed automatically
+MColl_combiTes = MColl_combiTes_A
+UNIT 101 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop4Dia ! diameter [m]
+loop4Len ! length [m]
+loop4UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop4Rho ! density [kg/m^3]
+Lloop4Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TPuSolar ! input flow temperature [deg C]
+MPump_Coll_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TCollH ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TPump_Coll = [101,1]  !Changed automatically
+PPump_Coll_kW = [101,3]/3600  !Changed automatically
+PPump_CollConv_kW = [101,4]/3600  !Changed automatically
+PPump_CollInt_kJ = [101,5]  !Changed automatically
+MPump_Coll = MPump_Coll_A
+UNIT 102 TYPE 931 !Changed automatically
+PARAMETERS 6
+loop3Dia ! diameter [m]
+loop3Len ! length [m]
+loop3UVal ! U-value [kJ/(h*m^2*K)] 
+Lloop3Rho ! density [kg/m^3]
+Lloop3Cp ! specific heat [kJ/(kg*K)]
+spTIni ! Initial fluid temperature [deg C]
+INPUTS 4
+TcombiTesDpL99_75H ! input flow temperature [deg C]
+McombiTes_Tee_A ! input mass flow [kg/h]
+TRoomStore ! ambient temperature [deg C]
+TTee ! reverse flow input temperature [deg C]
+20 0.0 20 20
+EQUATIONS 5
+TcombiTes_Tee = [102,1]  !Changed automatically
+PcombiTes_Tee_kW = [102,3]/3600  !Changed automatically
+PcombiTes_TeeConv_kW = [102,4]/3600  !Changed automatically
+PcombiTes_TeeInt_kJ = [102,5]  !Changed automatically
+McombiTes_Tee = McombiTes_Tee_A
+EQUATIONS 1
+spPipeEnIntTot = PPuCond_ValInt_kJ+PWtSp_Tee3Int_kJ+PVal3_RadInt_kJ+PRad_PumpInt_kJ+PTee5_Val3Int_kJ+PPuSh_Tee5Int_kJ+PTee3_Tes2Int_kJ+PTee5_Tes2Int_kJ+PTes2_MixShInt_kJ+PTes2_MixDhwInt_kJ+PMixDhw_WtTpInt_kJ+PMixHp_Tes2Int_kJ+PMixHp_Tes22Int_kJ+PAshp_PuCondInt_kJ+PTee3_MixDhwInt_kJ+PTes2_Tee2Int_kJ+PTee_AshpInt_kJ+PcombiTes_PumpInt_kJ+PColl_combiTesInt_kJ+PPump_CollInt_kJ+PcombiTes_TeeInt_kJ
+UNIT 71 TYPE 993 !Changed automatically
+PARAMETERS 1
+1 ! Number of inputs
+INPUTS 1
+spPipeEnIntTot
+0
+EQUATIONS 4
+spPipeConvectedTot = PPuCond_ValConv_kW+PWtSp_Tee3Conv_kW+PVal3_RadConv_kW+PRad_PumpConv_kW+PTee5_Val3Conv_kW+PPuSh_Tee5Conv_kW+PTee3_Tes2Conv_kW+PTee5_Tes2Conv_kW+PTes2_MixShConv_kW+PTes2_MixDhwConv_kW+PMixDhw_WtTpConv_kW+PMixHp_Tes2Conv_kW+PMixHp_Tes22Conv_kW+PAshp_PuCondConv_kW+PTee3_MixDhwConv_kW+PTes2_Tee2Conv_kW+PTee_AshpConv_kW+PcombiTes_PumpConv_kW+PColl_combiTesConv_kW+PPump_CollConv_kW+PcombiTes_TeeConv_kW
+PipeLossTot = PPuCond_Val_kW+PWtSp_Tee3_kW+PVal3_Rad_kW+PRad_Pump_kW+PTee5_Val3_kW+PPuSh_Tee5_kW+PTee3_Tes2_kW+PTee5_Tes2_kW+PTes2_MixSh_kW+PTes2_MixDhw_kW+PMixDhw_WtTp_kW+PMixHp_Tes2_kW+PMixHp_Tes22_kW+PAshp_PuCond_kW+PTee3_MixDhw_kW+PTes2_Tee2_kW+PTee_Ashp_kW+PcombiTes_Pump_kW+PColl_combiTes_kW+PPump_Coll_kW+PcombiTes_Tee_kW
+spPipeIntTot = (spPipeEnIntTot - [71,1]) / dtSim / 3600  !Changed automatically
+spImbalance = spPipeConvectedTot - PipeLossTot - spPipeIntTot
+ASSIGN SOLAR_ASHP_COMBITES_SFH45_Mfr.prt 481
+UNIT 103 TYPE 25 !Changed automatically
+PARAMETERS 10
+dtSim! 1 Printing interval
+START! 2 Start time
+STOP! 3 Stop time
+481! 4 Logical unit
+0! 5 Units printing mode
+0! 6 Relative or absolute start time
+-1! 7 Overwrite or Append
+-1! 8 Print header
+0! 9 Delimiter
+1! 10 Print labels
+INPUTS 24
+xFracMixHp MPuCond_Val xFracMixDhw MWtSp_Tee3 xFracMixSh MVal3_Rad MRad_Pump MTee5_Val3
+MPuSh_Tee5 MTee3_Tes2 MTee5_Tes2 MTes2_MixSh MTes2_MixDhw MMixDhw_WtTp MMixHp_Tes2 MMixHp_Tes22
+MAshp_PuCond MTee3_MixDhw MTes2_Tee2 MTee_Ashp McombiTes_Pump MColl_combiTes MPump_Coll McombiTes_Tee
+xFracMixHp MPuCond_Val xFracMixDhw MWtSp_Tee3 xFracMixSh MVal3_Rad MRad_Pump MTee5_Val3
+MPuSh_Tee5 MTee3_Tes2 MTee5_Tes2 MTes2_MixSh MTes2_MixDhw MMixDhw_WtTp MMixHp_Tes2 MMixHp_Tes22
+MAshp_PuCond MTee3_MixDhw MTes2_Tee2 MTee_Ashp McombiTes_Pump MColl_combiTes MPump_Coll McombiTes_Tee
+ASSIGN SOLAR_ASHP_COMBITES_SFH45_T.prt 482
+UNIT 104 TYPE 25 !Changed automatically
+PARAMETERS 10
+dtSim! 1 Printing interval
+START! 2 Start time
+STOP! 3 Stop time
+482! 4 Logical unit
+0! 5 Units printing mode
+0! 6 Relative or absolute start time
+-1! 7 Overwrite or Append
+-1! 8 Print header
+0! 9 Delimiter
+1! 10 Print labels
+INPUTS 21
+TPuCond_Val TWtSp_Tee3 TVal3_Rad TRad_Pump TTee5_Val3 TPuSh_Tee5 TTee3_Tes2 TTee5_Tes2
+TTes2_MixSh TTes2_MixDhw TMixDhw_WtTp TMixHp_Tes2 TMixHp_Tes22 TAshp_PuCond TTee3_MixDhw TTes2_Tee2
+TTee_Ashp TcombiTes_Pump TColl_combiTes TPump_Coll TcombiTes_Tee
+TPuCond_Val TWtSp_Tee3 TVal3_Rad TRad_Pump TTee5_Val3 TPuSh_Tee5 TTee3_Tes2 TTee5_Tes2
+TTes2_MixSh TTes2_MixDhw TMixDhw_WtTp TMixHp_Tes2 TMixHp_Tes22 TAshp_PuCond TTee3_MixDhw TTes2_Tee2
+TTee_Ashp TcombiTes_Pump TColl_combiTes TPump_Coll TcombiTes_Tee
+**********************************************************************
+** pump_consumption.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\user_control 
+**********************************************************************
+**************************************
+**BEGIN pump_consumption_default.ddck
+**************************************
+EQUATIONS 1
+elSysOut_PuElTotal = pu_PelMfrPuCond + pu_PelMfrPuSh + pu_PelMfrPuSolar
+CONSTANTS 2
+pu_dpmin_bar = 0.1 ! minimal pressure-drop of loop at nominal mass flow, bar
+pu_dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
+EQUATIONS 8
+pu_MfrPuCond=MfrPuCond ! Comment this is the file is global
+pu_MfrPuCondNom = 800.0  ! Nominal mass flow rate, kg/h.
+pu_dpPuMfrPuCondNom_bar = MIN(pu_dpmax_bar,MAX(pu_dpmin_bar,pu_MfrPuCondNom/Lloop3Rho * 0.1)) ! Pressure-drop of loop at nominal mass flow, bar
+pu_frMfrPuCond = pu_MfrPuCond/pu_MfrPuCondNom !  Flow rate fraction of nominal flow rate
+pu_dpPuMfrPuCond_bar = pu_frMfrPuCond^2*pu_dpPuMfrPuCondNom_bar ! Pressure-drop of loop at actual mass flow, bar
+pu_PelFlowMfrPuCond_kW = ((pu_MfrPuCond/3600)/ Lloop3Rho) * pu_dpPuMfrPuCond_bar*100 !required power to drive the flow in kW
+pu_etaMfrPuCond = MAX(1E-3,0.85*(-0.60625*pu_frMfrPuCond^2+1.25*pu_frMfrPuCond)) ! pump efficiency (electric 85 %)
+pu_PelMfrPuCond = GT(pu_MfrPuCond,0.1)*pu_PelFlowMfrPuCond_kW/pu_etaMfrPuCond !required pump electric power, kW
+EQUATIONS 8
+pu_MfrPuSh=MfrPuSh ! Comment this is the file is global
+pu_MfrPuShNom = 800.0  ! Nominal mass flow rate, kg/h.
+pu_dpPuMfrPuShNom_bar = MIN(pu_dpmax_bar,MAX(pu_dpmin_bar,pu_MfrPuShNom/Lloop1Rho * 0.1)) ! Pressure-drop of loop at nominal mass flow, bar
+pu_frMfrPuSh = pu_MfrPuSh/pu_MfrPuShNom !  Flow rate fraction of nominal flow rate
+pu_dpPuMfrPuSh_bar = pu_frMfrPuSh^2*pu_dpPuMfrPuShNom_bar ! Pressure-drop of loop at actual mass flow, bar
+pu_PelFlowMfrPuSh_kW = ((pu_MfrPuSh/3600)/ Lloop1Rho) * pu_dpPuMfrPuSh_bar*100 !required power to drive the flow in kW
+pu_etaMfrPuSh = MAX(1E-3,0.85*(-0.60625*pu_frMfrPuSh^2+1.25*pu_frMfrPuSh)) ! pump efficiency (electric 85 %)
+pu_PelMfrPuSh = GT(pu_MfrPuSh,0.1)*pu_PelFlowMfrPuSh_kW/pu_etaMfrPuSh !required pump electric power, kW
+EQUATIONS 8
+pu_MfrPuSolar=MfrPuSolar ! Comment this is the file is global
+pu_MfrPuSolarNom = 75*AcollAp  ! Nominal mass flow rate, kg/h.
+pu_dpPuMfrPuSolarNom_bar = MIN(pu_dpmax_bar,MAX(pu_dpmin_bar,pu_MfrPuSolarNom/Lloop4Rho * 0.1)) ! Pressure-drop of loop at nominal mass flow, bar
+pu_frMfrPuSolar = pu_MfrPuSolar/pu_MfrPuSolarNom !  Flow rate fraction of nominal flow rate
+pu_dpPuMfrPuSolar_bar = pu_frMfrPuSolar^2*pu_dpPuMfrPuSolarNom_bar ! Pressure-drop of loop at actual mass flow, bar
+pu_PelFlowMfrPuSolar_kW = ((pu_MfrPuSolar/3600)/ Lloop4Rho) * pu_dpPuMfrPuSolar_bar*100 !required power to drive the flow in kW
+pu_etaMfrPuSolar = MAX(1E-3,0.85*(-0.60625*pu_frMfrPuSolar^2+1.25*pu_frMfrPuSolar)) ! pump efficiency (electric 85 %)
+pu_PelMfrPuSolar = GT(pu_MfrPuSolar,0.1)*pu_PelFlowMfrPuSolar_kW/pu_etaMfrPuSolar !required pump electric power, kW
+UNIT 105 TYPE 65		 !Changed automatically
+PARAMETERS 12
+2				! 1: Nb. of left-axis variables
+6				! 2: Nb. of right-axis variables
+0				! 3: Left axis minimum
+1500				! 4: Left axis maximum
+-1			! 5: Right axis minimum
+1				! 6: Right axis maximum
+nPlotsPerSim	! 7: Number of plots per simulation
+12				! 8: X-axis gridpoints
+0				! 9: Shut off Online w/o removing
+-1				! 10: Logical unit for output file
+0				! 11: Output file units
+0				! 12: Output file delimiter
+INPUTS 8
+pu_MfrPuSh pu_MfrPuShNom
+pu_dpPuMfrPuShNom_bar pu_frMfrPuSh pu_dpPuMfrPuSh_bar pu_PelFlowMfrPuSh_kW pu_etaMfrPuSh pu_PelMfrPuSh
+pu_MfrPuSh pu_MfrPuShNom
+pu_dpPuMfrPuShNom_bar pu_frMfrPuSh pu_dpPuMfrPuSh_bar pu_PelFlowMfrPuSh_kW pu_etaMfrPuSh pu_PelMfrPuSh
+LABELS  3
+Massflowrates
+eff
+Pump
+**********************************************************************
+** combiTes.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\combiTes 
+**********************************************************************
+*************************************
+**BEGIN combiTes.ddck
+*************************************
+EQUATIONS 3
+qSysOut_combiTesLoss = combiTesQLoss
+qSysOut_combiTesAcum = combiTesQAcum
+elSysIn_combiTesAux     = combiTesqHeatSource
+EQUATIONS 3
+combiTesTdp1In = TMixHp_Tes2
+combiTesMfrdp1 = McombiTesDpL99_75_A
+combiTesTdp1InRev = TcombiTes_Tee
+EQUATIONS 3
+combiTesTdp2In = TMixHp_Tes22
+combiTesMfrdp2 = McombiTesDpL60_35_A
+combiTesTdp2InRev = TTes2_Tee2
+EQUATIONS 3
+combiTesTdp3In = TTee5_Tes2
+combiTesMfrdp3 = McombiTesDpR35_60_A
+combiTesTdp3InRev = TTes2_MixSh
+EQUATIONS 3
+combiTesThx1In = TTee3_Tes2
+combiTesMfrhx1 = McombiTesDhw_A
+combiTesThx1InRev = TTes2_MixDhw
+EQUATIONS 3
+combiTesThx2In = TColl_combiTes
+combiTesMfrhx2 = McombiTesSolar_A
+combiTesThx2InRev = TcombiTes_Pump
+CONSTANTS 2
+combiTeszAux1=0.00
+combiTesqAux1=0.00
+EQUATIONS 3
+TcombiTesDpL99_75=[106,1] !Changed automatically
+TcombiTesDpL60_35=[106,3] !Changed automatically
+TcombiTesDpR35_60=[106,5] !Changed automatically
+EQUATIONS 2
+TcombiTesDhw=[106,102] !Changed automatically
+TcombiTesSolar=[106,112] !Changed automatically
+CONSTANTS 3
+combiTesRhoWat = FwaterRho  ! kg/m3, density of storage media
+combiTesCpWat = FwaterCp  ! kJ/kgK, specific heat of storage media
+combiTesPI = PI 
+EQUATIONS 11
+combiTes_T1 =[106,21]  !Changed automatically
+combiTes_T2 =[106,22]  !Changed automatically
+combiTes_T3 =[106,23]  !Changed automatically
+combiTes_T4 =[106,24]  !Changed automatically
+combiTes_T5 =[106,25]  !Changed automatically
+combiTes_T6 =[106,26]  !Changed automatically
+combiTes_T7 =[106,27]  !Changed automatically
+combiTes_T8 =[106,28]  !Changed automatically
+combiTes_T9 =[106,29]  !Changed automatically
+combiTes_T10 =[106,30]  !Changed automatically
+combiTes_qHeatSource = combiTesqHeatSource 
+CONSTANTS 3
+combiTeszero=0.0 ! 
+combiTesVStoreRef = 0.763
+combiTesratio = combiTesVol / combiTesVStoreRef
+CONSTANTS 2
+combiTeszInDp1=0.99
+combiTeszOutDp1=0.75
+CONSTANTS 2
+combiTeszInDp2=0.60
+combiTeszOutDp2=0.35
+CONSTANTS 2
+combiTeszInDp3=0.35
+combiTeszOutDp3=0.60
+CONSTANTS 4
+combiTeszInhx1=0.01
+combiTeszOuthx1=0.99
+combiTesCphx1=Lloop2Cp
+combiTesRhohx1=Lloop2Rho
+CONSTANTS 4
+combiTeszInhx2=0.30
+combiTeszOuthx2=0.01
+combiTesCphx2=Lloop4Cp
+combiTesRhohx2=Lloop4Rho
+CONSTANTS 1
+combiTesDp1Strat=0 ! 0: no forced stratification ; 1: force to stratify
+CONSTANTS 1
+combiTesDp2Strat=0 ! 0: no forced stratification ; 1: force to stratify
+CONSTANTS 1
+combiTesDp3Strat=0 ! 0: no forced stratification ; 1: force to stratify
+CONSTANTS 1
+combiTesnHxUsed=2 
+CONSTANTS 16
+combiTesdInHx1=0.05 ! m only if modHx1=0
+combiTesdOutHx1=0.06 ! m only if modHx1=0
+combiTesscaleHX1=13 ! m only if modHx1=0
+combiTesLHx1 = combiTesscaleHX1 * combiTesVol / (2 * PI * 0.0333) ! m only if modHx1=0
+combiTesLamHx1=50 ! W/mK only if modHx1=0
+combiTesbrineConcHx1=0 ! [0-100] only if modHx1=0
+combiTesVHx1=0. 
+combiTesnCvHx1=20 
+combiTesmodHx1=0 ! modHX1, 0 = physical model, 1 = Drueck-model (Multiport)
+combiTesnNuHx1=0.5 !  only if modHx1=0
+combiTescNuHx1=0.25 !  only if modHx1=0
+combiTesdUaMfrHx1=0.375 ! only if modHx1=1
+combiTesdUadTHx1=0.0 ! only if modHx1=1
+combiTesdUaTHx1=0.458 ! only if modHx1=1
+combiTesUaHx1=1105*combiTesratio ! kJ/hK only if modHx1=1
+combiTesstartUpHx1=0. ! only if modHx1=1
+CONSTANTS 16
+combiTesdInHx2=0.05 ! m only if modHx2=0
+combiTesdOutHx2=0.06 ! m only if modHx2=0
+combiTesscaleHX2=13 ! m only if modHx2=0
+combiTesLHx2 = combiTesscaleHX2 * combiTesVol / (2 * PI * 0.0333) ! m only if modHx2=0
+combiTesLamHx2=50 ! W/mK only if modHx2=0
+combiTesbrineConcHx2=0 ! [0-100] only if modHx2=0
+combiTesVHx2=0. 
+combiTesnCvHx2=20 
+combiTesmodHx2=0 ! modHX1, 0 = physical model, 1 = Drueck-model (Multiport)
+combiTesnNuHx2=0.5 !  only if modHx2=0
+combiTescNuHx2=0.25 !  only if modHx2=0
+combiTesdUaMfrHx2=0.375 ! only if modHx2=1
+combiTesdUadTHx2=0.0 ! only if modHx2=1
+combiTesdUaTHx2=0.458 ! only if modHx2=1
+combiTesUaHx2=1105*combiTesratio ! kJ/hK only if modHx2=1
+combiTesstartUpHx2=0. ! only if modHx2=1
+CONSTANTS 10
+combiTeszSen1=0.05
+combiTeszSen2=0.15
+combiTeszSen3=0.25
+combiTeszSen4=0.35
+combiTeszSen5=0.45
+combiTeszSen6=0.55
+combiTeszSen7=0.65
+combiTeszSen8=0.75
+combiTeszSen9=0.85
+combiTeszSen10=0.95
+CONSTANTS 10
+combiTeszSenAvgBot1 = 0.05
+combiTeszSenAvgTop1 = 0.15
+combiTeszSenAvgBot2 = 0.25
+combiTeszSenAvgTop2 = 0.35
+combiTeszSenAvgBot3 = 0.45
+combiTeszSenAvgTop3 = 0.55
+combiTeszSenAvgBot4 = 0.65
+combiTeszSenAvgTop4 = 0.75
+combiTeszSenAvgBot5 = 0.85
+combiTeszSenAvgTop5 = 0.95
+CONSTANTS 10
+combiTesVol=1          ! 1: m3, volume of store
+combiTeslamZ=0.6       ! 4: W/mK, effective vertical thermal conductivity of TES
+combiTesHeigh=1.       ! 5: m, storage height
+combiTesTini=60.       ! 6: oC, initial temperature
+combiTesnCvMax=400     ! 7: -, minimum relative plug height
+combiTesnCvMin=20      ! 8: -, maximum relative plug height
+combiTesmaxTDiff=0.015 ! 9: K, maximum temperature difference between plugs
+combiTesreadMode=0     ! 10: 1: from table, 0: Tini and CapTot
+combiTesTref=273.15    ! 11: oC, reference temperature
+combiTesTmax=100.       ! 6: oC, initial temperature
+CONSTANTS 10
+combiTesUfoam= 0.67 ! W/(m2K) 6 cm of foam of 0.04 W/(mK) 
+combiTesUbot = 1.5 ! W/(m2K) 2 cm of foam of 0.04 W/(mK)
+combiTesAtop = combiTesVol/combiTesHeigh ! m2
+combiTesDiameter = (4*combiTesATop/combiTesPI)^0.5 ! m 
+combiTesALat = combiTesHeigh*combiTesPI*combiTesDiameter ! m2
+combiTesUaBot= combiTesUbot*combiTesATop !  W/k 
+combiTesUaz1 = combiTesUfoam*combiTesALat/3 !  W/k
+combiTesUaz2 = combiTesUfoam*combiTesALat/3 !  W/k
+combiTesUaz3 = combiTesUfoam*combiTesALat/3 !  W/k
+combiTesUaTop = combiTesUfoam*combiTesATop !  W/k
+CONSTANTS 4
+combiTesMoInsPlate=0 ! 0-2, Insulation Plate Mode: 0 = no insulation plate inside TES, 1 = insulation plate at fixed relative height, 2 = insulation plate at fixed temperature / density controlled 
+combiTeszInsPlate=0  ! 0-1, relative position of fixed height insulation plate inside TES (only for Insulation Plate Mode = 1
+combiTesTinsPlate=0  ! oC, temperature at which moveable insulation plate floats in TES (only for Insulation Plate Mode = 2)
+combiTesUAinsPlate=0 ! W/K, overall heat transfer coefficient across moveable insulation plate (including heat transfer in gap between plate and wall and in wall at the respective height)
+UNIT 106 TYPE 1924      !Changed automatically
+PARAMETERS 219 
+combiTesVol     ! 1: m3, volume of store
+combiTesRhoWat  ! 2: kg/m3, density of storage media
+combiTesCpWat   ! 3: kJ/kgK, specific heat of storage media
+combiTeslamZ    ! 4: W/mK, effective vertical thermal conductivity of TES
+combiTesHeigh   ! 5: m, storage height
+combiTesTIni   ! 6: oC, initial temperature
+combiTesnCvMax  ! 7: -, minimum relative plug height
+combiTesnCvMin  ! 8: -, maximum relative plug height
+combiTesmaxTDiff  ! 9: K, maximum temperature difference between plugs
+combiTesreadMode  ! 10: 1: from table, 0: Tini and CapTot
+combiTesTref     ! 11: oC, reference temperature
+combiTesUaBot ! W/k 
+combiTesUaz1  ! W/k
+combiTesUaz2  ! W/k
+combiTesUaz3  ! W/k
+combiTesUaTop ! W/k
+combiTestMax
+0	0	0 ! 17-20 unsused parameters
+combiTeszInDp1 combiTeszOutDp1 combiTeszero combiTesDp1Strat ! 21 - 25: zIn, zOut, cp, strat
+combiTeszInDp2 combiTeszOutDp2 combiTeszero combiTesDp2Strat ! 26 - 30: zIn, zOut, cp, strat
+combiTeszInDp3 combiTeszOutDp3 combiTeszero combiTesDp3Strat ! 31 - 35: zIn, zOut, cp, strat
+-1 -1 combiTeszero combiTeszero ! 36 - 40: zIn, zOut, cp, strat
+-1 -1 combiTeszero combiTeszero ! 41 - 45: zIn, zOut, cp, strat
+-1 -1 combiTeszero combiTeszero ! 46 - 50: zIn, zOut, cp, strat
+-1 -1 combiTeszero combiTeszero ! 51 - 55: zIn, zOut, cp, strat
+-1 -1 combiTeszero combiTeszero ! 56 - 60: zIn, zOut, cp, strat
+-1 -1 combiTeszero combiTeszero ! 61 - 65: zIn, zOut, cp, strat
+-1 -1 combiTeszero combiTeszero ! 66 - 70: zIn, zOut, cp, strat
+combiTeszSen1 combiTeszSen2 combiTeszSen3 combiTeszSen4 combiTeszSen5 combiTeszSen6 combiTeszSen7 combiTeszSen8 combiTeszSen9 combiTeszSen10 ! 61-71 : relative storage temperature sensor heights 
+combiTeszSenAvgBot1 combiTeszSenAvgTop1 ! 71-72 : relative position of lower and upper edge temeprature sensors
+combiTeszSenAvgBot2 combiTeszSenAvgTop2 ! 73-74 : relative position of lower and upper edge temeprature sensors
+combiTeszSenAvgBot3 combiTeszSenAvgTop3 ! 75-76 : relative position of lower and upper edge temeprature sensors
+combiTeszSenAvgBot4 combiTeszSenAvgTop4 ! 77-78 : relative position of lower and upper edge temeprature sensors
+combiTeszSenAvgBot5 combiTeszSenAvgTop5 ! 79-80 : relative position of lower and upper edge temeprature sensors
+combiTesMoInsPlate ! 81: 0-2, Insulation Plate Mode: 0 = no insulation plate inside TES, 1 = insulation plate at fixed relative height, 2 = insulation plate at fixed temperature / density controlled 
+combiTeszInsPlate  ! 82: 0-1, relative position of fixed height insulation plate inside TES (only for Insulation Plate Mode = 1
+combiTesTinsPlate  ! 83: oC, temperature at which moveable insulation plate floats in TES (only for Insulation Plate Mode = 2)
+combiTesUAinsPlate ! 84: W/K, overall heat transfer coefficient across moveable insulation plate (including heat transfer in gap between plate and wall and in wall at the respective height)
+combiTesnHxUsed     ! 85: number Of used Hx
+combiTeszInHx1 combiTeszOutHx1 combiTesdInHx1 combiTesdOutHx1 combiTesLHx1 combiTesLamHx1 combiTesbrineConcHx1 combiTesVHx1 combiTesCpHx1 combiTesRhoHx1 combiTesnCvHx1 combiTesmodHx1 combiTesnNuHx1 combiTescNuHx1 combiTesdUaMfrHx1 combiTesdUadTHx1 combiTesdUaTHx1 combiTesUaHx1 combiTesstartUpHx1 ! Heax exchanger 1
+combiTeszInHx2 combiTeszOutHx2 combiTesdInHx2 combiTesdOutHx2 combiTesLHx2 combiTesLamHx2 combiTesbrineConcHx2 combiTesVHx2 combiTesCpHx2 combiTesRhoHx2 combiTesnCvHx2 combiTesmodHx2 combiTesnNuHx2 combiTescNuHx2 combiTesdUaMfrHx2 combiTesdUadTHx2 combiTesdUaTHx2 combiTesUaHx2 combiTesstartUpHx2 ! Heax exchanger 2
+-1 -1 combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero ! Heax exchanger 3
+-1 -1 combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero ! Heax exchanger 4
+-1 -1 combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero ! Heax exchanger 5
+-1 -1 combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero ! Heax exchanger 6
+combiTeszAux1 combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+INPUTS 69
+combiTesTdp1In combiTesMfrdp1 combiTesTdp1InRev
+combiTesTdp2In combiTesMfrdp2 combiTesTdp2InRev
+combiTesTdp3In combiTesMfrdp3 combiTesTdp3InRev
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+TRoomStore
+combiTesThx1In combiTesMfrhx1 combiTesThx1InRev
+combiTesThx2In combiTesMfrhx2 combiTesThx2InRev
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTeszero combiTeszero combiTeszero
+combiTesqAux1 combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero combiTeszero 
+EQUATIONS 3
+combiTesQdp1=[106,31]  !Changed automatically
+combiTesQdp2=[106,32]  !Changed automatically
+combiTesQdp3=[106,33]  !Changed automatically
+EQUATIONS 11
+combiTesTAvg = [106,180]  !Changed automatically
+combiTesTsen1 =[106,71]  !Changed automatically
+combiTesTsen2 =[106,72]  !Changed automatically
+combiTesTsen3 =[106,73]  !Changed automatically
+combiTesTsen4 =[106,74]  !Changed automatically
+combiTesTsen5 =[106,75]  !Changed automatically
+combiTesTsen6 =[106,76]  !Changed automatically
+combiTesTsen7 =[106,77]  !Changed automatically
+combiTesTsen8 =[106,78]  !Changed automatically
+combiTesTsen9 =[106,79]  !Changed automatically
+combiTesTsen10 =[106,80]  !Changed automatically
+EQUATIONS 2
+combiTesQhx1Out=[106,104]  !Changed automatically
+combiTesQhx2Out=[106,114]  !Changed automatically
+EQUATIONS 1
+combiTesqHeatSource = [106,181]  !Changed automatically
+EQUATIONS 5
+combiTesQv     = [106,176]  !Changed automatically
+combiTesQLoss  = [106,177]  !Changed automatically
+combiTesQAcum  = [106,178]  !Changed automatically
+combiTesQPorts = [106,179]  !Changed automatically
+combiTesQImb   = [106,64]   !Changed automatically
+CONSTANTS 1
+combiTesunitPrinter = 109
+ ASSIGN temp\TEScombiTes_MO.Prt combiTesunitPrinter
+UNIT 107 TYPE 46 !Changed automatically
+PARAMETERS 5
+combiTesunitPrinter ! 1: Logical unit number, -
+-1  ! 2: Logical unit for monthly summaries
+1 ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1  ! 4: Printing & integrating interval, h. -1 for monthly integration
+0  ! 5: Number of inputs to avoid integration
+INPUTS 11
+combiTesQv combiTesQLoss combiTesQAcum combiTesQPorts combiTesQImb combiTesQdp1 combiTesQdp2 combiTesQdp3 combiTesQhx1Out combiTesQhx2Out combiTesqHeatSource 
+combiTesQv combiTesQLoss combiTesQAcum combiTesQPorts combiTesQImb combiTesQdp1 combiTesQdp2 combiTesQdp3 combiTesQhx1Out combiTesQhx2Out combiTesqHeatSource 
+UNIT 108 TYPE 65      !Changed automatically
+PARAMETERS 12   
+10     ! 1 Nb. of left-axis variables 
+0     ! 2 Nb. of right-axis variables
+0     ! 3 Left axis minimum 
+100     ! 4 Left axis maximum -
+0     ! 5 Right axis minimum 
+100     ! 6 Right axis maximum 
+nPlotsPerSim     ! 7 Number of plots per simulation 
+12     ! 8 X-axis gridpoints
+1     ! 9 Shut off Online w/o removing 
+-1     ! 10 Logical unit for output file 
+0     ! 11 Output file units
+0     ! 12 Output file delimiter
+INPUTS 10     
+combiTesTsen1 combiTesTsen2 combiTesTsen3 combiTesTsen4 combiTesTsen5 combiTesTsen6 combiTesTsen7 combiTesTsen8 combiTesTsen9 combiTesTsen10 
+combiTesTsen1 combiTesTsen2 combiTesTsen3 combiTesTsen4 combiTesTsen5 combiTesTsen6 combiTesTsen7 combiTesTsen8 combiTesTsen9 combiTesTsen10 
+LABELS  3         
+Temperatures  
+Unused  
+combiTes
+**********************************************************************
+** plotter.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\plotter 
+**********************************************************************
+**************************************
+**BEGIN plotter.ddck
+**************************************
+EQUATIONS 1
+dtSH = GT(MfrPuSh,1)*(RadTRdFl-type888_TRdSet)+NOT(GT(MfrPuSh,1))*0 ! if negative we will not provide the necessary heat. Heat pump might be too small
+UNIT 110 TYPE 65		 !Changed automatically
+PARAMETERS 12
+9				! 1: Nb. of left-axis variables
+3				! 2: Nb. of right-axis variables
+-15				! 3: Left axis minimum
+80				! 4: Left axis maximum
+-1				! 5: Right axis minimum
+2				! 6: Right axis maximum
+nPlotsPerSim	! 7: Number of plots per simulation
+12				! 8: X-axis gridpoints
+0				! 9: Shut off Online w/o removing
+-1				! 10: Logical unit for output file
+0				! 11: Output file units
+0				! 12: Output file delimiter
+INPUTS 12
+userControl_TTesDhwUpAuxOn userControl_TTesDhwBotAuxOff userControl_TTesSHUpAuxOn userControl_TTesSHBotAuxOff RadTRdFl type56Troom type888_TRdSet type56Tamb  dtSH
+type888_HpForDhwIsNeeded type888_HpForShIsNeeded PID_SHD_Mfr
+TTesDhwUpAuxOn TTesDhwBotAuxOff TTesSHUpAuxOn TTesSHBotAuxOff TRdFl Troom TRdSet Tamb  dtSH
+HpForDhwIsNeeded HpForShIsNeeded PID_SHD_Mfr
+LABELS  3
+Temperatures
+Massflowrates
+Custom
+**********************************************************************
+** end.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\..\..\ddck 
+**********************************************************************
+***************************************************************
+**BEGIN Monthly Energy Balance printer automatically generated from DDck files
+***************************************************************
+EQUATIONS 1
+qImb =  - qSysOut_DhwDemand + qSysIn_HpCompD - qSysOut_HpLoss + qSysIn_QEvap - qSysOut_buiDemand + qSysIn_collector - qSysOut_PipeLoss - qSysOut_PipeAcum - qSysOut_combiTesLoss - qSysOut_combiTesAcum
+CONSTANTS 1
+unitPrintEBal=111
+ASSIGN temp\ENERGY_BALANCE_MO.Prt unitPrintEBal
+UNIT 111 Type 46
+PARAMETERS 6
+unitPrintEBal !1: Logical unit number
+-1 !2: for monthly summaries
+1  !3: 1:print at absolute times
+-1 !4 -1: monthly integration
+1  !5 number of outputs to avoid integration
+1  !6 output number to avoid integration
+INPUTS 18
+TIME qSysOut_DhwDemand elSysOut_DHWpenalty qSysIn_HpCompD qSysOut_HpLoss qSysIn_QEvap elSysOut_HpCompD elSysOut_penaltySH qSysOut_buiDemand qSysIn_collector elSysOut_CtrlDemand qSysOut_PipeLoss qSysOut_PipeAcum elSysOut_PuElTotal qSysOut_combiTesLoss qSysOut_combiTesAcum elSysIn_combiTesAux qImb
+*******************************
+TIME qSysOut_DhwDemand elSysOut_DHWpenalty qSysIn_HpCompD qSysOut_HpLoss qSysIn_QEvap elSysOut_HpCompD elSysOut_penaltySH qSysOut_buiDemand qSysIn_collector elSysOut_CtrlDemand qSysOut_PipeLoss qSysOut_PipeAcum elSysOut_PuElTotal qSysOut_combiTesLoss qSysOut_combiTesAcum elSysIn_combiTesAux qImb
+***************************************************************
+**BEGIN Hourly Energy Balance printer automatically generated from DDck files
+***************************************************************
+CONSTANTS 1
+unitPrintEBal_h=112
+ASSIGN temp\ENERGY_BALANCE_HR.Prt unitPrintEBal_h
+UNIT 112 Type 46
+PARAMETERS 6
+unitPrintEBal_h !1: Logical unit number
+-1 !2: for monthly summaries
+1  !3: 1:print at absolute times
+1 !4 1: hourly integration
+1  !5 number of outputs to avoid integration
+1  !6 output number to avoid integration
+INPUTS 18
+TIME qSysOut_DhwDemand elSysOut_DHWpenalty qSysIn_HpCompD qSysOut_HpLoss qSysIn_QEvap elSysOut_HpCompD elSysOut_penaltySH qSysOut_buiDemand qSysIn_collector elSysOut_CtrlDemand qSysOut_PipeLoss qSysOut_PipeAcum elSysOut_PuElTotal qSysOut_combiTesLoss qSysOut_combiTesAcum elSysIn_combiTesAux qImb
+*******************************
+TIME qSysOut_DhwDemand elSysOut_DHWpenalty qSysIn_HpCompD qSysOut_HpLoss qSysIn_QEvap elSysOut_HpCompD elSysOut_penaltySH qSysOut_buiDemand qSysIn_collector elSysOut_CtrlDemand qSysOut_PipeLoss qSysOut_PipeAcum elSysOut_PuElTotal qSysOut_combiTesLoss qSysOut_combiTesAcum elSysIn_combiTesAux qImb
+*******************************
+**BEGIN Head.ddck
+*******************************
+END
