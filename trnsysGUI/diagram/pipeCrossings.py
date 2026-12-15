@@ -15,6 +15,7 @@ import PyQt5.QtGui as _qtg
 import PyQt5.QtWidgets as _qtw
 
 if _tp.TYPE_CHECKING:
+    import trnsysGUI.connection.connectionBase as _cb
     import trnsysGUI.diagram.Editor as _ed
 
 _BRIDGE_RADIUS = 6.0
@@ -22,7 +23,7 @@ _MIN_DISTANCE_FROM_LINE_END = _BRIDGE_RADIUS + 2.0
 _RECOMPUTE_DELAY_IN_MS = 150
 
 
-class _Line(_tp.NamedTuple):
+class Line(_tp.NamedTuple):
     owner: _qtw.QGraphicsItem  # the pipe (or tee piece) the line belongs to
     start: _qtc.QPointF
     end: _qtc.QPointF
@@ -176,46 +177,52 @@ def _getBackgroundColor(
     return _qtg.QColor(_qtc.Qt.white)
 
 
-def _getPipeLines(editor: _ed.Editor) -> list[_Line]:  # type: ignore[name-defined]
+def _getPipeLines(editor: _ed.Editor) -> list[Line]:  # type: ignore[name-defined]
     """Straight runs of all pipes. Consecutive pieces of the same pipe that continue in the same
     direction (a corner point on a straight line) are merged, so that a crossing exactly at such a
     point is still found."""
     lines = []
     for connection in editor.connectionList:
-        # one list per drawn line of the pipe: 1 for single pipes, 2 (cold/hot) for double pipes
-        piecesPerLine: dict[int, list[_Line]] = {}
-        for segment in connection.segments:
-            if not segment.isVisible():
-                continue
-            lineItems = [
-                child
-                for child in segment.childItems()
-                if isinstance(child, _qtw.QGraphicsLineItem)
-                and child.isVisible()
-            ]
-            for index, lineItem in enumerate(lineItems):
-                line = lineItem.line()
-                if line.isNull():
-                    continue
-                piecesPerLine.setdefault(index, []).append(
-                    _Line(
-                        connection,  # owner: crossings of a pipe with itself are ignored
-                        lineItem.mapToScene(line.p1()),
-                        lineItem.mapToScene(line.p2()),
-                        lineItem.pen(),
-                    )
-                )
-        for pieces in piecesPerLine.values():
-            lines.extend(_mergeStraightContinuations(pieces))
+        piecesPerDrawnLine = _getPiecesPerDrawnLine(connection)
+        for pieces in piecesPerDrawnLine.values():
+            lines.extend(mergeStraightContinuations(pieces))
     lines.extend(_getTeePieceLines(editor))
     return lines
+
+
+def _getPiecesPerDrawnLine(
+    connection: _cb.ConnectionBase,
+) -> dict[int, list[Line]]:
+    """One list per drawn line of the pipe: 1 for single pipes, 2 (cold/hot) for double pipes."""
+    piecesPerDrawnLine: dict[int, list[Line]] = {}
+    for segment in connection.segments:
+        if not segment.isVisible():
+            continue
+        lineItems = [
+            child
+            for child in segment.childItems()
+            if isinstance(child, _qtw.QGraphicsLineItem) and child.isVisible()
+        ]
+        for index, lineItem in enumerate(lineItems):
+            line = lineItem.line()
+            if line.isNull():
+                continue
+            piecesPerDrawnLine.setdefault(index, []).append(
+                Line(
+                    connection,  # owner: crossings of a pipe with itself are ignored
+                    lineItem.mapToScene(line.p1()),
+                    lineItem.mapToScene(line.p2()),
+                    lineItem.pen(),
+                )
+            )
+    return piecesPerDrawnLine
 
 
 _TEE_PEN_WIDTH = 4.0
 _TEE_MIN_DISTANCE_FROM_END = 2.0
 
 
-def _getTeePieceLines(editor: _ed.Editor) -> list[_Line]:  # type: ignore[name-defined]
+def _getTeePieceLines(editor: _ed.Editor) -> list[Line]:  # type: ignore[name-defined]
     """The legs of the tee pieces, so that a pipe running over a tee it is not connected to is
     bridged as well (it would look like a junction with four pipes)."""
     lines = []
@@ -226,42 +233,43 @@ def _getTeePieceLines(editor: _ed.Editor) -> list[_Line]:  # type: ignore[name-d
         points = [port.scenePos() for port in ports]
         if len(points) != 3:
             continue
+        legEnds = getTeeLegEnds(points)
+        if not legEnds:
+            continue
         pen = _qtg.QPen(_qtc.Qt.black, _TEE_PEN_WIDTH)
-        for i in range(3):
-            for j in range(i + 1, 3):
-                a, b = points[i], points[j]
-                if (
-                    abs(a.x() - b.x()) < 0.5 or abs(a.y() - b.y()) < 0.5
-                ):  # the straight-through leg
-                    branch = points[3 - i - j]
-                    center = _qtc.QPointF(
-                        (a.x() + b.x()) / 2, (a.y() + b.y()) / 2
-                    )
-                    lines.append(
-                        _Line(item, a, b, pen, _TEE_MIN_DISTANCE_FROM_END)
-                    )
-                    lines.append(
-                        _Line(
-                            item,
-                            center,
-                            branch,
-                            pen,
-                            _TEE_MIN_DISTANCE_FROM_END,
-                        )
-                    )
-                    break
-            else:
-                continue
-            break
+        for start, end in legEnds:
+            lines.append(
+                Line(item, start, end, pen, _TEE_MIN_DISTANCE_FROM_END)
+            )
     return lines
+
+
+TeeLegEnds = tuple[
+    tuple[_qtc.QPointF, _qtc.QPointF], tuple[_qtc.QPointF, _qtc.QPointF]
+]
+
+
+def getTeeLegEnds(
+    portPoints: list[_qtc.QPointF],
+) -> _tp.Optional[TeeLegEnds]:
+    """The straight-through leg between the two ports in line, and the branch from its center to the
+    third port; None if no two ports are in line."""
+    for i in range(3):
+        for j in range(i + 1, 3):
+            a, b = portPoints[i], portPoints[j]
+            if abs(a.x() - b.x()) < 0.5 or abs(a.y() - b.y()) < 0.5:
+                branch = portPoints[3 - i - j]
+                center = _qtc.QPointF((a.x() + b.x()) / 2, (a.y() + b.y()) / 2)
+                return (a, b), (center, branch)
+    return None
 
 
 def _isSamePoint(a: _qtc.QPointF, b: _qtc.QPointF) -> bool:
     return abs(a.x() - b.x()) < 0.5 and abs(a.y() - b.y()) < 0.5
 
 
-def _mergeStraightContinuations(pieces: list[_Line]) -> list[_Line]:
-    merged: list[_Line] = []
+def mergeStraightContinuations(pieces: list[Line]) -> list[Line]:
+    merged: list[Line] = []
     for piece in pieces:
         if merged:
             last = merged[-1]
@@ -278,7 +286,7 @@ def _mergeStraightContinuations(pieces: list[_Line]) -> list[_Line]:
             if (continuesHorizontally or continuesVertically) and _isSamePoint(
                 last.end, piece.start
             ):
-                merged[-1] = _Line(last.owner, last.start, piece.end, last.pen)
+                merged[-1] = Line(last.owner, last.start, piece.end, last.pen)
                 continue
         merged.append(piece)
     return merged
@@ -287,14 +295,14 @@ def _mergeStraightContinuations(pieces: list[_Line]) -> list[_Line]:
 _STRAIGHT_TOLERANCE = 0.01
 
 
-def _isHorizontal(line: _Line) -> bool:
+def _isHorizontal(line: Line) -> bool:
     deltaX, deltaY = abs(line.start.x() - line.end.x()), abs(
         line.start.y() - line.end.y()
     )
     return deltaY < _STRAIGHT_TOLERANCE < deltaX
 
 
-def _isVertical(line: _Line) -> bool:
+def _isVertical(line: Line) -> bool:
     deltaX, deltaY = abs(line.start.x() - line.end.x()), abs(
         line.start.y() - line.end.y()
     )
@@ -346,9 +354,7 @@ def _findCrossings(editor: _ed.Editor) -> list[_Crossing]:  # type: ignore[name-
     return _withoutDuplicates(crossings)
 
 
-def _getCrossing(
-    horizontal: _Line, vertical: _Line
-) -> _tp.Optional[_Crossing]:
+def _getCrossing(horizontal: Line, vertical: Line) -> _tp.Optional[_Crossing]:
     """The crossing of a horizontal and a vertical line of different pipes, if any (see _findCrossings)."""
     x, y = vertical.start.x(), horizontal.start.y()
     hx0, hx1 = horizontal.start.x(), horizontal.end.x()
