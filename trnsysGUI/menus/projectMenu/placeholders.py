@@ -1,6 +1,5 @@
 import typing as _tp
 
-import pytrnsys.utils.warnings as _warn
 import trnsysGUI.connection.connectionBase as _cb
 import trnsysGUI.connection.names as _cnames
 import trnsysGUI.connection.singlePipeConnection as _spc
@@ -23,19 +22,15 @@ PlaceHoldersByComponentName = _tp.NewType(
 
 
 def getPlaceholderValues(
-    ddckDirNames: _tp.Sequence[str],
     blockItems: _tp.Sequence[_ip.HasInternalPiping],
     hydraulicLoops: _hlm.HydraulicLoops,
-) -> _warn.ValueWithWarnings[PlaceHoldersByComponentName]:
-    namesOfComponentsWithoutCorrespondingDdckDir = list[str]()
+) -> PlaceHoldersByComponentName:
     allPlaceholders: dict[str, PlaceHoldersByQualifiedPortName] = {}
     for blockItem in blockItems:
         if not blockItem.hasDdckPlaceHolders():
             continue
 
         componentName = blockItem.getDisplayName()
-        if componentName not in ddckDirNames:
-            namesOfComponentsWithoutCorrespondingDdckDir.append(componentName)
 
         placeholdersForComponent: dict[str, PlaceHolders] = {}
         internalPiping = blockItem.getInternalPiping()
@@ -50,24 +45,9 @@ def getPlaceholderValues(
             placeholdersForComponent
         )
 
-    warning: str | None = None
-    if namesOfComponentsWithoutCorrespondingDdckDir:
-        warning = f"""\
-The following components didn't have a corresponding directory of the same name in the ddck folder:
-
-{"\t\n".join(namesOfComponentsWithoutCorrespondingDdckDir)}
-
-This can happen if you're using a "template" ddck under a different name as its containing directory
-(i.e. "PROJECT$ path\\to\\your\\template.ddck as different_name") - in which case you can ignore this warning
-for that particular component - or it could indicate a missing ddck file.
-"""
-
     placeHoldersByComponentName = PlaceHoldersByComponentName(allPlaceholders)
-    allPlaceholdersWithWarnings = _warn.ValueWithWarnings.create(
-        placeHoldersByComponentName, warning
-    )
 
-    return allPlaceholdersWithWarnings
+    return placeHoldersByComponentName
 
 
 def _getPlaceHoldersForNode(
