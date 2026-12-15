@@ -215,8 +215,25 @@ def _maybeRunBlack(arguments):
         if arguments.blackArguments is None
         else arguments.blackArguments
     )
+    excludeRegex = _getBlackExcludeRegex()
 
-    _printAndRun([*cmd.split(), *additionalArgs.split(), *_SOURCE_DIRS])
+    _printAndRun(
+        [
+            *cmd.split(),
+            "--extend-exclude",
+            excludeRegex,
+            *additionalArgs.split(),
+            *_SOURCE_DIRS,
+        ]
+    )
+
+
+def _getBlackExcludeRegex() -> str:
+    # black matches a single regex against paths relative to the project
+    # root, which start with "/"
+    unanchoredPatterns = [p.removeprefix("^") for p in _EXCLUDED_PATH_PATTERNS]
+    alternatives = "|".join(unanchoredPatterns)
+    return f"^/({alternatives})"
 
 
 def _maybeCreateDiagrams(arguments):
