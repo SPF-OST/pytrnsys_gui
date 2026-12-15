@@ -2,15 +2,17 @@
 
 For setup, checks and tests, see `DEVELOPER-README.md`; for how the code is organized, see `ARCHITECTURE.md`.
 
+How pytrnsys works for users (`run.config` commands such as `deck` and `variation`, the ddck structure, local and
+global variables): https://github.com/SPF-OST/pytrnsys_doc, `guide/`. It was last updated in early 2025: where it
+disagrees with the code, the code wins, and suggest an update to the docs.
+
 ## Keeping docs current
 
 1. When a change makes `ARCHITECTURE.md` or `DEVELOPER-README.md` wrong or outdated, update it in the same commit.
 
-## Code style
+## Code style and design
 
-1. Import modules, not names, with `import a.b.c as _c`, or relatively with `from . import c as _c` within the same
-   package; not with `from a.b import c`. This applies to third-party packages too (e.g.
-   `import PyQt5.QtWidgets as _qtw`). Many older modules still import otherwise: don't copy it.
+1. Follow "Code style and design" in `DEVELOPER-README.md`.
 
 ## Pitfalls
 
@@ -20,3 +22,8 @@ For setup, checks and tests, see `DEVELOPER-README.md`; for how the code is orga
    contains a `ddck` folder; otherwise it offers to migrate the project to a new folder
    (`checkIfProjectEnviromentIsValid` in `trnsysGUI/project.py`). Keep to that when creating example projects or
    test data by hand.
+3. An editor test that hangs is usually waiting on a modal `QMessageBox`, possibly hidden behind other windows (see
+   the note on message boxes in `DEVELOPER-README.md`). Run long test runs in the background and treat about 90 s
+   without new output as a hang, not as slowness.
+4. TRNSYS variable names are case-insensitive: scripts that match them (e.g. across ddcks) must compare them
+   case-insensitively.

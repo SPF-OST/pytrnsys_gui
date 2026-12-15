@@ -1,0 +1,7 @@
+defaultName: grid
+description: "Electricity grid (import and export)"
+electrical-terminals:
+  - name: El
+    position: [120, 100]
+    direction: out  # positive: import from the grid, negative: export
+size: [120, 120]

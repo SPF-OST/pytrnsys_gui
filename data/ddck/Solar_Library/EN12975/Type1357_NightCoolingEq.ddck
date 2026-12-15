@@ -1,0 +1,393 @@
+*******************************
+** BEGIN Type1357_NightCoolingEq.ddck
+*******************************
+
+*****************************************
+** Contact person : Mikel Arenas
+** Creation date  : 24.09.2026
+** Last changes   : 18.11.2026, IG: solar field parameters (NbModTot, NbModSr) defined here, not in the
+**                  collector database ddcks
+**                  19.11.2026, IG: sky emissivity limited to 0..1; C_tilt and AziAg as equations (tracked aperture
+**                  of weather_data_base_type9: deck CollC_tilt weatherslopeActSurfUser_1, deck CollAziAg
+**                  weatheraziActSurfUser_1)
+**                  04.12.2026, IG: solar gain c0*Kd*G in the night cooling model (night cooling that goes on after
+**                  sunrise, NightCooling.ddck GNightCoolEnd); zero at night, so no change for night-only operation
+**                  06.12.2026, IG: night loss model M2-N as an option (NightModel 1: a1 and the sky coefficient a4 from
+**                  the cover network of the certificate at the wind of the collector); anti-freeze circulation through
+**                  the night model as an option (NightAntiFreezeOn). Defaults keep the previous model (NightModel 0)
+**                  06.12.2026, IG: M2-N with latent heat on the cover (NightQLatCoverIn) and a frost layer on the cover
+**                  (NightFrostMIn), both inputs from a frost model, default 0 (no change)
+**                  10.12.2026, IG: section "outputs to energy sources balances" (QES_SOLAR, QES_SOLART)
+*****************************************
+
+************************************************************************************************************************
+** Description: 
+** Solar Collector Tested to the EN12975 Standard with Bi-Axial IAMS.
+** Variant of Type1357.ddck: during night cooling ($SolarControlNightCooling = 1) Type1357 gets no flow and the
+** outlet temperature is computed with the analytical EN12975 loss equation (see "Night cooling model"), which
+** additionally includes the longwave sky term. Type1357.ddck does night cooling with the Type itself.
+** Two night loss models (NightModel, see "Night cooling model" for the physics): 0 = certificate a1 + c3*u with a
+** fixed sky coefficient c4_night (default), 1 = M2-N of the report "Night cooling of solar thermal collectors"
+** (I. Gurruchaga, 05.11.2026, section 4.4, Eqs. 41-43).
+** Needs a collector database ddck (Solar_Library/EN12975/database/...) included with the same "as <Name>": it holds
+** only the collector data (AMod, c0..c6, Kd, IAM file). The solar field (NbModTot, NbModSr, flows) is defined in
+** this ddck with neutral defaults and must be set per project with "deck <Name>NbModTot ..." in the run config.
+************************************************************************************************************************
+
+************************************************************************************************************************
+** Details: 
+** Refer to the document ".\TESS Models\Documentation\12-SolarLibraryMathematicalReference.pdf" for detailed
+** documentation on this type.
+************************************************************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+Cp     = @cp(In)
+TIn    = @temp(In)
+MfrIn  = @mfr(In)
+
+EQUATIONS #
+MfrInType  = MfrIn*NOT(SolarControlNightCooling)
+MfrInNight = MfrIn*SolarControlNightCooling
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(Out) = TOut
+
+TOut = TOutType*NOT(SolarControlNightCooling) + TOutNight*SolarControlNightCooling
+***********************************
+** outputs to other ddck
+***********************************
+
+
+******************************************************************************************
+** outputs to energy balance in kWh and ABSOLUTE value
+******************************************************************************************
+
+
+***********************************
+** outputs to energy sources balances (kW, ABSOLUTE value; energy source acronyms of the DigiSolar naming
+** convention, section 9: ES_SOLAR, ES_SOLART, ES_SOLARPV, ES_GRIDIMP, ..., fuels with QESf / nESf)
+***********************************
+EQUATIONS 2
+QES_SOLAR = IT_kW              ! kW, solar radiation on the field area NbModTot*AMod (gross or aperture as AMod of the database)
+QES_SOLART = P_kW_calc_pos     ! kW, solar heat delivered (positive part; night cooling not counted)
+
+
+***********************************
+** inputs from other ddck
+***********************************
+EQUATIONS #    ! equations, not constants: a tracked aperture can be passed, e.g. "deck CollC_tilt weatherslopeActSurfUser_1"
+C_tilt = $weatherslopeSurfUser_1			! Collector tilt angle / slope [deg]
+AziAg = $weatheraziSurfUser_1				! Collector azimuth [deg]
+
+EQUATIONS #
+IT_Coll_kJhm2  = $ITShaded_surfUser_1		! Incident total radiation on collector plane, kJ/hm2
+IB_Coll_kJhm2  = $IBShaded_surfUser_1		! Incident beam radiation on collector plane, kJ/hm2
+IDS_Coll_kJhm2 = $IDSShaded_surfUser_1		! Sky diffuse radiation on collector plane, kJ/hm2
+IDG_Coll_kJhm2 = $IDGShaded_surfUser_1		! Ground diffuse radiation on collector plane, kJ/hm2
+AI_Coll        = $weatherAI_surfUser_1			! Incident angle on collector plane, deg
+vWind          = $weathervWind
+AISZ           = $weatherAISZ
+AISA           = $weatherAISA
+tAmbDewPoint   = $weathertAmbDewPoint
+tSky           = $weatherTsky
+tAmb           = $weatherTamb
+TSetColl       = $TSetColl			! Outlet temperature setpoint, C
+NightCoolingIn = $SolarControlNightCooling		! 1: night cooling active, 0: normal operation
+AntiFreezeIn   = 0						! anti-freeze circulation signal of the project (e.g. "deck CollAntiFreezeIn AntiFreeze"), used with NightAntiFreezeOn 1
+NightQLatCoverIn = 0						! W/m2, latent heat released on the cover (deposition / condensation - melting) from a frost model, NightModel 1
+NightFrostMIn  = 0						! kg/m2, frost on the cover from a frost model, NightModel 1
+
+***********************************
+** CONSTANTS
+***********************************
+EQUATIONS #
+EmSky     = MIN(MAX(0.736 + 0.00577 * tAmbDewPoint,0),1)   ! Type 1357 accepts 0..1 (a non-converged dew point can leave the range)
+IT_Wm2    = IT_Coll_kJhm2/3.6
+IT_kWm2   = IT_Coll_kJhm2/3600	             ! Incident total radiation on collector plane, kW/m2
+IT_kW     = IT_kWm2 * ACollAp
+
+***********************************
+** Solar field: set per project with "deck <Name>NbModTot ..." and "deck <Name>NbModSr ..." in the config
+***********************************
+CONSTANTS #
+NbModTot = 1      ! Total number of collector modules in the field [-] (default: one module)
+NbModSr  = 1      ! Number of modules in series per string [-] (default: one module)
+
+CONSTANTS #
+! Parameters
+ACollAp = NbModTot * AMod
+EmGnd      = 0.95
+
+MfrNomNorm = 20                 ! [kg/h/m2]
+MfrNom     = MfrNomNorm*ACollAp                   ! 15*460 = 6900 kg/h
+MfrMin     = 0.2 * MfrNom                ! 1380
+MfrMax     = 10  * MfrNom                ! 13800
+
+CONSTANTS 1
+Mode_ctrl  = 4     ! Daytime control mode (overwritten by "deck CollMode_ctrl" in the config). 0: manual. Rest: with set-point
+
+EQUATIONS #
+! At night the Type gets no flow (mode 0) and the analytical model below gives the outlet temperature
+Mode_ctrl_act = Mode_ctrl*NOT(SolarControlNightCooling)
+
+***********************************
+** Begin TYPE
+***********************************
+** unitReadIAM and the IAM data file (ASSIGN) are defined in the collector database ddck,
+** so each collector uses its own incidence angle modifier.
+
+UNIT 17 TYPE 1357
+PARAMETERS #
+AMod          ! 1: Collector Module Area (aperture or gross) [m^2] ([0.,+Inf])
+NbModTot      ! 2: Total Number of Modules [-] ([1,+Inf])
+NbModSr       ! 3: Number of Modules in Series [-] ([1,+Inf])
+Cp            ! 4: Fluid Specific Heat [kJ/kg.K] ([0.0,+Inf])
+unitReadIAM   ! 5: Logical Unit for IAM Data [-] ([10,+Inf])
+NbTrsvAng     ! 6: Number of Transverse Angles [-] ([1,100])
+NbLgtdAng     ! 7: Number of Longitudinal Angles [-] ([1,100])
+LgwRadMode    ! 8: Long wave Radiation Mode [-] ([1,4])
+c0            ! 9:  Collector Efficiency Coefficient c0 [-] ([0.,1.])
+c1            ! 10: Collector Efficiency Coefficient c1 [kJ/hr.m^2.K] ([0.,+Inf])
+c2            ! 11: Collector Efficiency Coefficient c2 [kJ/hr.m^2.K^2] ([0.,+Inf])
+c3            ! 12: Collector Efficiency Coefficient c3 [kJ/m^3.K] ([0.,+Inf])
+c4            ! 13: Collector Efficiency Coefficient c4 [-] ([0.,+Inf])
+c5            ! 14: Collector Efficiency Coefficient c5 [kJ/m^2.K] ([0.,+Inf])
+c6            ! 15: Collector Efficiency Coefficient c6 [s/m] ([0.,+Inf])
+Kd            ! 16: Diffuse Radiation Coefficient (Kd) [-] ([0.,1.])
+InitArrayTemp ! 17: Initial Array Temperature [C] ([-Inf,+Inf])
+NbNodes       ! 18: Number of Nodes per Collector [-] ([1,1000])
+100           ! 19: Number of Sub Timesteps [-] ([1,10000])
+
+INPUTS #
+TIn                 ! 1: Inlet Temperature [C] ([-Inf,+Inf])
+MfrInType              ! 2: Array Inlet Flowrate [kg/hr] ([0.0,+Inf])
+tAmb                    ! 3: Ambient Temperature [C] ([-Inf,+Inf])
+tSky                    ! 4: Sky Temperature [C] ([-Inf,+Inf])
+IB_Coll_kJhm2           ! 5: Beam Radiation on the Tilted Surface [kJ/hr.m^2] ([0.0,+Inf])
+IDS_Coll_kJhm2          ! 6: Sky Diffuse Radiation on Tilt [kJ/hr.m^2] ([0.0,+Inf])
+IDG_Coll_kJhm2          ! 7: Ground Diffuse Radiation on Tilt [kJ/hr.m^2] ([0.0,+Inf])
+C_tilt                  ! 8: Collector Slope [degrees] ([-360,+360])
+AI_Coll                 ! 9: Incidence Angle [degrees] ([-360,+360])
+AziAg                   ! 10: Collector Azimuth Angle [degrees] ([-360,+360])
+AISZ                    ! 11: Solar Zenith Angle [degrees] ([0,90])
+AISA                    ! 12: Solar Azimuth Angle [degrees] ([0,90])
+vWind                   ! 13: Wind Velocity [m/s] ([0.,+Inf])
+EmSky                   ! 14: Emissivity of the Sky [-] ([0.,1.])
+EmGnd                   ! 15: Emissivity of the Ground [-] ([0.,1.])
+Mode_ctrl_act           ! 16: Collector Outlet Temperature Control [-] ([0,4])
+                              ! 0 = run at specified inlet flow rate and calculate outlet temperature
+                              ! 1 = modulate Mfr to maintain outlet temperature but turn off if the setpoint can't be maintained
+                              ! 2 = modulate Mfr keep outlet as close to the setpoint as possible if the collector is gaining energy but turn off the collector if the collector is losing energy
+                              ! 3 = modulate Mfr keep outlet as close to the setpoint as possible if the collector is either gaining or losing energy
+                              ! 4 = modulate Mfr keep outlet as close to the setpoint as possible if the collector is gaining energy but turn off the collector if the collector is losing energy and set to the minimum flow rate if the outlet temperature is less than desired
+TSetColl              ! 17: Outlet Temperature Setpoint [C] ([-Inf,+Inf])
+MfrMin                ! 18: Minimum Array Flow Rate [kg/hr] ([0.,+Inf])
+MfrMax                ! 19: Maximum Array Flow Rate [kg/hr] ([0.,+Inf])
+
+**** initial values
+20 0 10 10 0 0 0 45 45 0 45 45 0 0.9 0.9 0 100 200 6000
+
+EQUATIONS #
+TOutType   = [17, 1] ! Outlet Temperature [C] ([-Inf,+Inf])
+MfrOut  = [17, 2] ! Outlet Flowrate [kg/hr] ([0.0,+Inf])
+P_kJh   = [17, 3] ! Useful Energy Gain [kJ/hr] ([0.0,+Inf])
+TOutSer = [17, 9] ! Outlet Temperature of the solar collector array for collectors connected in series [C] ([-Inf,+Inf])
+P_kW    = P_kJh/3600
+P_kWm2  = P_kW/(AMod*NbModTot)
+
+P_kW_calc    = MfrIn*Cp/3600*(TOut - TIn)
+P_kW_calc_pos = P_kW_calc*GT(P_kW_calc,0)
+P_kW_calc_neg = P_kW_calc*LT(P_kW_calc,0)
+
+P_kWm2_calc = P_kW_calc/(AMod*NbModTot)
+
+!PColl_Loss       = PColl_kW_calc - $HxCollQ_Coll_kW -$CoolerQ_Coolcoll_kW
+Eff            = P_kW_calc/(IT_kW+1e-30)   ! Collector efficiency: radiation / thermal outlet
+
+
+***********************************
+** Night cooling model
+***********************************
+** Physics. At night the collector field is a heat exchanger between the fluid and the surroundings. With the mean
+** fluid temperature Tm = (TIn + TOut)/2 and dTm = Tm - Tamb, the steady state of each time step is
+**   MfrIn*Cp*(TOut - TIn) = ACollAp*( -aLin*dTm - c2*dTm**2 + c4N*(EL - Sigma*Tamb**4) + c0*Kd*G )
+**   - aLin*dTm + c2*dTm**2: heat from the absorber through the air gap and the glass cover to the outdoor air, plus the
+**     back and edge losses (convection + long-wave exchange inside the collector, convection outside);
+**   - c4N*(EL - Sigma*Tamb**4): long-wave exchange of the cover with the sky. EL is the long-wave radiation reaching
+**     the collector plane (sky + ground), Sigma*Tamb**4 that of a black body at air temperature. At night the clear sky
+**     is 10-30 K colder than the air, so EL - Sigma*Tamb**4 < 0 (-40 ... -100 W/m2): the sky cools the cover below the
+**     air and the absorber loses more heat than a1*dTm alone;
+**   - c0*Kd*G: solar gain (diffuse IAM) when night cooling goes on after sunrise, 0 at night.
+** The capacitance term (c5) is neglected (steady state per time step).
+**
+** NightModel 0 (certificate): aLin = c1 + c3*u and c4N = c4_night = 0.1 (fixed). With certificates from a steady-state
+**   test (c3 = c4 = 0) aLin is the a1 of the test at the test wind (~3 m/s) for every wind, and the sky term is small.
+**
+** NightModel 1 (M2-N, report Eqs. 41-43): the glass cover is a node between two thermal resistances:
+**   absorber --Ucin-- cover --Uco-- outdoor air (and sky by radiation); back and edges: absorber --Ub-- air.
+**   Uco(u) = 4*NightEpsC*Sigma*T**3 + 2.8 + 3.0*u      outer conductance of the cover: linearised long-wave exchange
+**                                                       + wind convection (McAdams type), T ~ Tamb
+**   Ucin = 1/(1/(a1 - NightUb) - 1/Uco(NightUTest))    inner conductance absorber-cover (gap convection + radiation),
+**                                                       fixed by the certificate a1, measured at the test wind
+**   a1Night = NightUb + Ucin*Uco/(Ucin + Uco)            loss coefficient absorber-air at the actual wind
+**   a4Night = NightEpsC*Ucin/(Ucin + Uco)                share of the sky deficit that reaches the absorber: the cover
+**                                                       radiates to the sky and is warmed from the absorber (Ucin) and
+**                                                       the air (Uco); the absorber feels a fraction Ucin/(Ucin+Uco)
+**   uc = NightKu * station wind                          wind at the collector: interior rows of a large field are
+**                                                       sheltered (report Eq. 35, ku 0.3-0.4)
+** Latent heat and frost layer (NightModel 1, inputs from a frost model of the cover, default 0):
+**   - qLat = NightQLatCoverIn [W/m2]: heat released on the cover by deposition of frost (or condensation) minus the heat
+**     taken by melting. It is a heat source on the cover node like the sky term, so the absorber feels the share
+**     Ucin/(Ucin + Uco): loss of the absorber reduced by NightFf*Ucin/(Ucin+Uco)*qLat. Zero in night cooling (cover
+**     far above the dew point); it matters near the air temperature (frost protection), where the cover is
+**     below the frost point.
+**   - frost layer of mass M = NightFrostMIn [kg/m2] on the outside of the glass: conduction resistance
+**     M/(NightRhoFrost*NightKFrost) in series with the outer conductance Uco, and the long-wave emittance of the
+**     outer surface from the glass (NightEpsC) towards frost (NightEpsFrost) up to the mass NightMFrostEps.
+** Effects compared with model 0: at low wind (night, sheltered rows) Uco is small, so the convective loss a1Night falls
+** below the certificate a1 (SAVO 16S B: 3.63 -> ~3.2 W/m2K at uc 0.6 m/s), while the sky coefficient rises to
+** ~0.25 (model 0: 0.1); with wind both move back towards the certificate. The net loss per K is lower in calm, clear
+** nights and higher in windy nights than with a fixed a1. NightFf scales all losses (field factor of the report,
+** 1.0: none). c2 is kept from the certificate.
+** Solved for dTm: ACollAp*c2Night*dTm**2 + BNight*dTm - CNight = 0 (numerically stable root, also valid for c2 = 0),
+** then TOut = TIn + 2*(dTm - dTIn).
+
+CONSTANTS #
+Sigma = 5.67e-08 !3.6*5.67e-08
+EmSkyNight = 1
+c4_night = 0.1     ! sky coefficient of NightModel 0
+
+CONSTANTS 1
+NightConvOn = 1    ! 1: losses driven by Tm-Tamb (c1, c2, c3) included. 0: longwave term only (overwritten by "deck CollNightConvOn" in the config)
+
+CONSTANTS #
+NightModel = 0          ! night loss model: 0 = certificate (c1 + c3*u, c4_night), 1 = M2-N (cover network, see above)
+NightKu    = 0.35       ! M2-N: wind at the collector / station wind [-] (report Eq. 35, interior rows of a large field)
+NightUb    = 0.45       ! M2-N: back and edge loss coefficient [W/m2K] (report: calibrated field, typical 0.4-0.6)
+NightEpsC  = 0.88       ! M2-N: long-wave emittance of the glass cover [-]
+NightTTest = 25         ! M2-N: cover temperature at the collector test [degC]
+NightUTest = 3          ! M2-N: wind of the collector test [m/s] (EN 12975 / ISO 9806: 3 +- 1 m/s)
+NightFf    = 1.0        ! M2-N: factor on all night losses [-] (report: field factor; 1.0 = none)
+NightAntiFreezeOn = 0   ! 1: anti-freeze circulation (AntiFreezeIn = 1) through the night model instead of the Type
+NightRhoFrost = 100     ! kg/m3, density of hoar frost on the cover (50-200)
+NightKFrost = 0.1       ! W/mK, thermal conductivity of hoar frost (0.05-0.2 at 100 kg/m3)
+NightEpsFrost = 0.98    ! -, long-wave emittance of frost / ice
+NightMFrostEps = 0.02   ! kg/m2, frost mass above which the outer surface radiates as frost (~0.2 mm)
+
+EQUATIONS #
+! night model active: night cooling, or anti-freeze circulation with NightAntiFreezeOn 1
+SolarControlNightCooling = GT(NightCoolingIn + NightAntiFreezeOn*AntiFreezeIn, 0)
+TAmb_K = tAmb+273.15
+TSky_K = tSky+273.15
+FSky = (1.+COS(C_tilt))/2
+FGnd = 1.-FSky
+EIncident_Longwave = FSky*EmSkyNight*Sigma*TSky_K**4 + FGnd*EmGnd*Sigma*TAmb_K**4   ! EL [W/m2]
+dELw_W_m2 = EIncident_Longwave-Sigma*TAmb_K**4                                       ! EL - Sigma*Tamb**4 [W/m2], < 0 at night
+
+! M2-N cover network [W/m2K]
+a1CertNight = c1/3.6
+UcoTestNight = 4*NightEpsC*Sigma*(NightTTest+273.15)**3 + 2.8 + 3.0*NightUTest
+UcinNight = 1/(1/MAX(a1CertNight-NightUb,0.01) - 1/UcoTestNight)
+ucNight = NightKu*vWind
+epsCovNight = NightEpsC + (NightEpsFrost-NightEpsC)*MIN(MAX(NightFrostMIn,0)/NightMFrostEps,1)   ! outer surface: glass -> frost
+UcoNight = 1/(1/(4*epsCovNight*Sigma*TAmb_K**3 + 2.8 + 3.0*ucNight) + MAX(NightFrostMIn,0)/(NightRhoFrost*NightKFrost))   ! outer conductance incl. the frost layer
+fCovNight = UcinNight/(UcinNight+UcoNight)               ! share of a heat source on the cover that reaches the absorber
+a1Night = NightUb + UcinNight*UcoNight/(UcinNight+UcoNight)
+a4Night = epsCovNight*fCovNight
+
+! coefficients of the selected model
+M2NOn = EQL(NightModel,1)
+c4N = NOT(M2NOn)*c4_night + M2NOn*NightFf*a4Night                     ! sky coefficient [-]
+E_Longwave_W_m2 = c4N*dELw_W_m2
+E_Longwave_kW = E_Longwave_W_m2 * ACollAp/1000
+
+EQUATIONS #
+dTInAmbNight   = TIn - tAmb
+aLinNight      = NightConvOn*(NOT(M2NOn)*(c1 + c3*vWind) + M2NOn*NightFf*a1Night*3.6)   ! [kJ/hr.m^2.K]
+c2Night        = NightConvOn*(NOT(M2NOn) + M2NOn*NightFf)*c2                            ! [kJ/hr.m^2.K^2]
+ELw_kJhm2      = E_Longwave_W_m2*3.6                    ! [kJ/hr.m^2]
+QLatNight_W_m2 = M2NOn*NightFf*fCovNight*NightQLatCoverIn  ! [W/m2] latent heat on the cover felt by the absorber (gain > 0)
+mCpNight       = MfrIn*Cp                               ! [kJ/hr.K]
+BNight         = 2*mCpNight + ACollAp*aLinNight
+ESolNight_kJhm2 = c0*Kd*IT_Coll_kJhm2                   ! [kJ/hr.m^2] solar gain (diffuse IAM) when night cooling goes on after sunrise
+CNight         = 2*mCpNight*dTInAmbNight + ACollAp*(ELw_kJhm2 + ESolNight_kJhm2 + QLatNight_W_m2*3.6)
+DNight         = MAX(BNight**2 + 4*ACollAp*c2Night*CNight, 0)
+dTmAmbNight    = GT(BNight,0)*2*CNight/(BNight + DNight**0.5 + 1e-30)   ! BNight = 0 only without flow and without c1-c3 losses: Tm undefined, set to Tamb
+TmNight        = tAmb + dTmAmbNight
+PNightConv_kW  = -ACollAp*(aLinNight*dTmAmbNight + c2Night*dTmAmbNight**2)/3600   ! losses driven by Tm-Tamb (c1, c2, c3: radiation + conduction + convection)
+PNightSol_kW   = ACollAp*ESolNight_kJhm2/3600                                 ! solar gain during night cooling (0 at night)
+PNightLat_kW   = ACollAp*QLatNight_W_m2/1000                                  ! latent heat on the cover (frost deposition - melting)
+PNight_kW      = PNightConv_kW + E_Longwave_kW + PNightSol_kW + PNightLat_kW  ! total night cooling power
+
+! kW -> kJ/h handled above (MfrIn in kg/h, Cp in kJ/kg.K); no temperature change without flow
+TOutNight = TIn + GT(MfrIn,0)*2*(dTmAmbNight - dTInAmbNight)
+
+
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitPrinterColl = 53
+ASSIGN temp\COLL_MO.Prt unitPrinterColl
+UNIT 52 TYPE 46
+PARAMETERS 5
+unitPrinterColl ! 1: Logical unit number, -
+-1  ! 2: Logical unit for monthly summaries
+1   ! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1  ! 4: Printing & integrating interval, h. -1 for monthly integration
+0   ! 5: Number of inputs to avoid integration
+INPUTS #
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc IT_kW IT_kWm2 TIn TOut MfrOut
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc IT_kW IT_kWm2 TIn TOut MfrOut
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitHourlyColl = 43
+ASSIGN    temp\COLL_HR.Prt    unitHourlyColl
+UNIT 34 TYPE 46		! Printegrator Monthly Values for System
+PARAMETERS #
+unitHourlyColl   	! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+0             		! 5: Number of inputs to avoid integration, -
+!2             		! 6: Output number to avoid integration
+!2             		! 7: Output number to avoid integration
+INPUTS #
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW
+
+***********************************
+** Online Plotter
+***********************************
+!UNIT 103 TYPE 65		!Changed automatically
+!PARAMETERS 12
+!6    				! 1: Nb. of left-axis variables
+!3    				! 2: Nb. of right-axis variables
+!0     			    ! 3: Left axis minimum
+!20000 			    ! 4: Left axis maximum
+!0     				! 5: Right axis minimum
+!200  				! 6: Right axis maximum
+!2          		    ! 7: Number of plots per simulation
+!12     		        ! 8: X-axis gridpoints
+!1     				! 9: Shut off Online w/o removing
+!-1     			    ! 10: Logical unit for output file
+!0     				! 11: Output file units
+!0     				! 12: Output file delimiter
+!INPUTS #
+!PColl_kW_calc PColl_Loss IT_Coll_kW MfrIn MfrOut $MfrPHx_Coll $CollIsOn TIn TOut
+!******
+!PColl_kW_calc PColl_Loss IT_Coll_kW MfrIn MfrOut $MfrPHx_Coll $CollIsOn TIn TOut
+!LABELS  3
+!Power
+!Temperatures
+!Collector

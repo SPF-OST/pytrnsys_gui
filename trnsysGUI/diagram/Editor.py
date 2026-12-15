@@ -62,6 +62,9 @@ from trnsysGUI.segmentDialog import SegmentDialog
 from trnsysGUI.singlePipePortItem import SinglePipePortItem
 from trnsysGUI.storageTank.ConfigureStorageDialog import ConfigureStorageDialog
 from trnsysGUI.storageTank.widget import StorageTank
+import trnsysGUI.diagram.pipeCrossings as _pcross
+import trnsysGUI.electrical.connection as _econn
+import trnsysGUI.electrical.export as _eexp
 from . import _sizes
 from . import fileSystemTreeView as _fst
 from ..recentProjectsHandler import RecentProjectsHandler
@@ -85,6 +88,9 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         self.alignMode = False
 
         self.moveDirectPorts = False
+
+        # Frozen diagram: components, pipes and ports can't be moved (names still can)
+        self.isFrozen = False
 
         # Related to the grid blocks can snap to
         self.snapGrid = False
@@ -136,6 +142,7 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         )
 
         self.graphicalObj = []
+        self.electricalConnections: list = []
         self.fluids = _hlm.Fluids.createDefault()
         self.hydraulicLoops = _hlm.HydraulicLoops([])
         # New projects use the Julia solver; projects saved without the key
@@ -187,6 +194,14 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
             )
         elif loadValue == "json":
             self._decodeDiagram(jsonPath, loadValue=loadValue)
+
+        # bridges where pipes cross without being connected
+        self.pipeCrossingsOverlay = _pcross.PipeCrossingsOverlay(self)
+        self.diagramScene.addItem(self.pipeCrossingsOverlay)
+        self.diagramScene.changed.connect(
+            self.pipeCrossingsOverlay.scheduleRecompute
+        )
+        self.pipeCrossingsOverlay.recompute()
 
     def _setupWidgetHierarchy(self):
         libraryBrowserView = self._createLibraryBrowserView()
@@ -529,8 +544,8 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
                 singlePipeEnergyBalanceEquations = f"""\
 EQUATIONS 2
 *** single pipes
-qSysOut_PipeLoss = {SinglePipeTotals.DISSIPATED}
-qSysOut_{SinglePipeTotals.PIPE_INTERNAL_CHANGE} = {SinglePipeTotals.PIPE_INTERNAL_CHANGE}
+@energy(out, heat, PipeLoss) = {SinglePipeTotals.DISSIPATED}
+@energy(out, heat, PipeAcum) = {SinglePipeTotals.PIPE_INTERNAL_CHANGE}
 
 """
             simulatedDoublePipes = [
@@ -543,9 +558,9 @@ qSysOut_{SinglePipeTotals.PIPE_INTERNAL_CHANGE} = {SinglePipeTotals.PIPE_INTERNA
                 doublePipesEnergyBalanceEquations = f"""\
 EQUATIONS 3
 *** double pipes
-qSysOut_{DoublePipeTotals.DISSIPATION_TO_FAR_FIELD} = {DoublePipeTotals.DISSIPATION_TO_FAR_FIELD}
-qSysOut_{DoublePipeTotals.PIPE_INTERNAL_CHANGE} = {DoublePipeTotals.PIPE_INTERNAL_CHANGE}
-qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNAL_CHANGE}
+@energy(out, heat, {DoublePipeTotals.DISSIPATION_TO_FAR_FIELD}) = {DoublePipeTotals.DISSIPATION_TO_FAR_FIELD}
+@energy(out, heat, {DoublePipeTotals.PIPE_INTERNAL_CHANGE}) = {DoublePipeTotals.PIPE_INTERNAL_CHANGE}
+@energy(out, heat, {DoublePipeTotals.SOIL_INTERNAL_CHANGE}) = {DoublePipeTotals.SOIL_INTERNAL_CHANGE}
 """
             energyBalanceEquations = f"""\
 *************************************
@@ -554,9 +569,6 @@ qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNA
 
 *************************************
 ** Outputs to energy balance in kWh
-
-** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
-
 *************************************
 {singlePipeEnergyBalanceEquations}
 {doublePipesEnergyBalanceEquations}
@@ -587,11 +599,18 @@ qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNA
             fullExportText += exporter.exportMassFlows()
             fullExportText += exporter.exportDivSetting(simulationUnit - 10)
 
+        fullExportText += exporter.exportFluids() + "\n"
         fullExportText += exporter.exportSinglePipeParameters()
         fullExportText += exporter.exportDoublePipeParameters(
             exportTo=exportTo
         )
 
+        if exportTo == "mfs":
+            fullExportText += """\
+CONSTANTS 1
+TRoomStore = 10
+
+"""
         fullExportText += exporter.exportParametersFlowSolver(
             simulationUnit, simulationType, descConnLength, massFlowSolver
         )
@@ -599,7 +618,6 @@ qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNA
         fullExportText += exporter.exportInputsFlowSolver(massFlowSolver)
         fullExportText += exporter.exportLabelsFlowSolver(massFlowSolver)
         fullExportText += exporter.exportOutputsFlowSolver(simulationUnit)
-        fullExportText += exporter.exportFluids() + "\n"
         fullExportText += exporter.exportHydraulicLoops() + "\n"
         fullExportText += exporter.exportPipeAndTeeTypesForTemp(
             simulationUnit + 1
@@ -616,9 +634,8 @@ qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNA
 
         if exportTo == "mfs":
             fullExportText += """\
-CONSTANTS 2
-TRoomStore=1
-Tcw=1
+CONSTANTS 1
+weatherTcwAvg=1
 """
             fullExportText += "ENDS"
 
@@ -687,6 +704,25 @@ Tcw=1
 
         return True
 
+    def exportElectrical(self) -> _pl.Path | None:
+        """Writes `ddck/electrical/electrical.ddck` with the electrical connections and their printer."""
+        exportPath = (
+            _pl.Path(self.projectFolder)
+            / "ddck"
+            / "electrical"
+            / "electrical.ddck"
+        )
+        if self._doesFileExistAndDontOverwrite(exportPath):
+            return None
+
+        projectName = _pl.Path(self.diagramName).stem
+        content = _eexp.createElectricalDdck(self, projectName)
+
+        exportPath.parent.mkdir(parents=True, exist_ok=True)
+        exportPath.write_text(content, encoding="windows-1252")
+        self.logger.info("Exported %s", exportPath)
+        return exportPath
+
     def _doesFileExistAndDontOverwrite(self, folderPath):
         if not _pl.Path(folderPath).exists() or self.forceOverwrite:
             return False
@@ -708,65 +744,85 @@ Tcw=1
         self.logger.info("Overwriting")
         return False
 
-    def exportHydraulicControl(self):
-        self.logger.info(
-            "------------------------> START OF EXPORT <------------------------"
-        )
+    def exportHydraulicControl(self) -> _pl.Path | None:
+        exportPath = self._getUserControlDdckPath("user_control_default.ddck")
+        if self._doesFileExistAndDontOverwrite(exportPath):
+            return None
 
         self.sortTrnsysObj()
-
-        fullExportText = ""
-
-        ddckFolder = os.path.join(self.projectFolder, "ddck")
-
-        hydCtrlPath = os.path.join(
-            ddckFolder, "control", "hydraulic_control.ddck"
-        )
-        if _pl.Path(hydCtrlPath).exists():
-            qmb = _qtw.QMessageBox(self)
-            qmb.setText(
-                "Warning: "
-                + "The file hydraulic_control.ddck already exists in the control folder. Do you want to overwrite it or cancel?"
-            )
-            qmb.setStandardButtons(
-                _qtw.QMessageBox.Save | _qtw.QMessageBox.Cancel
-            )
-            qmb.setDefaultButton(_qtw.QMessageBox.Cancel)
-            ret = qmb.exec()
-            if ret == _qtw.QMessageBox.Save:
-                self.canceled = False
-                self.logger.info("Overwriting")
-            else:
-                self.canceled = True
-                self.logger.info("Canceling")
-                return
-
-        fullExportText += "*************************************\n"
-        fullExportText += "**BEGIN hydraulic_control.ddck\n"
-        fullExportText += "*************************************\n"
-
-        simulationUnit = 450
-
         exporter = self._createExporter()
 
-        fullExportText += exporter.exportMassFlows()
-        fullExportText += exporter.exportDivSetting(simulationUnit - 10)
-
-        self.logger.info(
-            "------------------------> END OF EXPORT <------------------------"
+        simulationUnit = 450
+        content = (
+            "*************************************\n"
+            "**BEGIN user_control_default.ddck\n"
+            "*************************************\n"
+            "CONSTANTS 1\n"
+            "$TRoomStore = 10 ! ambient temperature of pipes and storage tanks [deg C]\n"
+            "\n"
+            + exporter.exportMassFlows()
+            + exporter.exportDivSetting(simulationUnit - 10)
         )
 
-        if fullExportText[:1] == "\n":
-            fullExportText = fullExportText[1:]
-        controlFolder = os.path.split(hydCtrlPath)[0]
-        if not (os.path.isdir(controlFolder)):
-            os.makedirs(controlFolder)
-        f = open(str(hydCtrlPath), "w")
-        f.truncate(0)
-        f.write(fullExportText)
-        f.close()
+        self._writeUserControlDdck(exportPath, content)
+        return exportPath
 
-        return hydCtrlPath
+    def exportPumpConsumptionFile(self) -> _pl.Path | None:
+        if not self.isHydraulicConnected():
+            _qtw.QMessageBox.information(
+                None,
+                "Hydraulic not connected",
+                "You need to connect all port items before you can export the pump consumption.",
+            )
+            return None
+
+        exportPath = self._getUserControlDdckPath(
+            "pump_consumption_default.ddck"
+        )
+        if self._doesFileExistAndDontOverwrite(exportPath):
+            return None
+
+        self.sortTrnsysObj()
+        exporter = self._createExporter()
+
+        content = (
+            """\
+**************************************
+**BEGIN pump_consumption_default.ddck
+**************************************
+
+*****************************
+** Author:  exported by GUI
+************************************
+
+***************************************************************************
+** Description: electrical consumption of circulation pumps
+** Source: no type(s) used
+** The nominal mass flow rates are taken from GUI,if not precise adapt here
+****************************************************************************
+"""
+            + exporter.exportPumpConsumption()
+            + """
+**************************************
+**END pump_consumption_default.ddck
+**************************************
+"""
+        )
+
+        self._writeUserControlDdck(exportPath, content)
+        return exportPath
+
+    def _getUserControlDdckPath(self, fileName: str) -> _pl.Path:
+        return (
+            _pl.Path(self.projectFolder) / "ddck" / "user_control" / fileName
+        )
+
+    def _writeUserControlDdck(
+        self, exportPath: _pl.Path, content: str
+    ) -> None:
+        exportPath.parent.mkdir(parents=True, exist_ok=True)
+        exportPath.write_text(content)
+        self.logger.info("Exported %s", exportPath)
 
     def sortTrnsysObj(self):
         self.trnsysObj.sort(key=self.sortId)
@@ -803,6 +859,8 @@ Tcw=1
 
         """
         self.hydraulicLoops.clear()
+
+        _econn.deleteAll(self)
 
         while self.trnsysObj:
             trnsysObject = self.trnsysObj[0]
@@ -861,7 +919,7 @@ Tcw=1
                     k.updateImage()
 
                 if isinstance(k, GraphicalItem):
-                    k.setParent(self.diagramView)
+                    k.setParent(self)
                     self.diagramScene.addItem(k)
 
                 if isinstance(k, dict):
@@ -883,7 +941,8 @@ Tcw=1
         blockFolderNames.append("generic")
         blockFolderNames.append("hydraulic")
         blockFolderNames.append("weather")
-        blockFolderNames.append("control")
+        blockFolderNames.append("user_control")
+        blockFolderNames.append("electrical")
 
         ddckFolder = os.path.join(self.projectFolder, "ddck")
         ddckFolders = os.listdir(ddckFolder)
@@ -891,6 +950,11 @@ Tcw=1
 
         for folder in ddckFolders:
             if folder not in blockFolderNames and "StorageTank" not in folder:
+                folderPath = _pl.Path(ddckFolder) / folder
+                if folderPath.is_dir() and not any(folderPath.iterdir()):
+                    # empty folder of a component that was dropped but never saved: nothing to keep
+                    folderPath.rmdir()
+                    continue
                 additionalFolders.append(folder)
 
         if len(additionalFolders) > 0:
@@ -912,8 +976,21 @@ Tcw=1
             if hasattr(t, "isTempering"):
                 self.logger.debug("tv has " + str(t.isTempering))
 
+        self.fluids = self._decodeFluids(blocklist)
         self._decodeHydraulicLoops(blocklist)
+
+        _econn.decodeConnections(
+            self, blocklist.get("electricalConnections", [])
+        )
+
         self._setHydraulicLoopsOnStorageTanks()
+
+    @staticmethod
+    def _decodeFluids(blocklist: _tp.Mapping[str, _tp.Any]) -> _hlm.Fluids:
+        if "fluids" not in blocklist:
+            return _hlm.Fluids.createForDiagramSavedWithoutFluids()
+
+        return _hlm.Fluids.createFromJson(blocklist["fluids"])
 
     @staticmethod
     def _decodeMassFlowSolver(
@@ -941,7 +1018,7 @@ Tcw=1
         ]
         if "hydraulicLoops" not in blocklist:
             hydraulicLoops = _hlmig.createLoops(
-                singlePipeConnections, self.fluids.WATER
+                singlePipeConnections, self.fluids.getDefaultFluid()
             )
         else:
             serializedHydraulicLoops = blocklist["hydraulicLoops"]
@@ -1128,7 +1205,7 @@ Tcw=1
 
         ddckFolder = os.path.join(projectFolder, "ddck")
         weatherFolder = os.path.join(ddckFolder, "weather")
-        controlFolder = os.path.join(ddckFolder, "control")
+        controlFolder = os.path.join(ddckFolder, "user_control")
 
         if not os.path.exists(weatherFolder):
             self.logger.info("Creating " + weatherFolder)
@@ -1164,3 +1241,12 @@ Tcw=1
     def toggleSnap(self) -> None:
         self.snapGrid = not self.snapGrid
         self.diagramScene.update()
+
+    def setFrozen(self, isFrozen: bool) -> None:
+        """Freeze the diagram: components and pipes can no longer be moved or reshaped.
+        Names and mass flow labels stay movable, so they can be rearranged safely.
+        """
+        self.isFrozen = isFrozen
+        for item in [*self.trnsysObj, *self.graphicalObj]:
+            if isinstance(item, (BlockItem, GraphicalItem)):
+                item.setFlag(item.ItemIsMovable, not isFrozen)

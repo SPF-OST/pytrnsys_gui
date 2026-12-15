@@ -24,6 +24,8 @@ import trnsysGUI.massFlowSolver.networkModel as _mfn
 import trnsysGUI.massFlowSolver.solver as _mfsol
 import trnsysGUI.temperatures as _temps
 import trnsysGUI.temperatures.hydraulic as _thyd
+import trnsysGUI.pumpsAndTaps.pump as _pump
+import trnsysGUI.common as _com
 
 _UNUSED_INDEX = 0
 
@@ -137,10 +139,10 @@ dpLambdaGap = 1.44  ! Thermal conductivity of gap material in kJ/hr.m.K (gravel)
 dpGapThick = 0  ! Gap thickness in m
 
 ****** Fluid properties ******
-dpRhoFlu = 1000.0 ! Density of fluid, kg/m^3
-dpLambdaFl = LamWat*3.6  ! Thermal conductivity of fluid in kJ/hr.m.K
-dpCpFl = 4.19 ! Specific heat of fluid, kJ/kg.K
-dpViscFl = 3.078  ! Viscosity of fluid in kg/m.hr
+dpRhoFlu = FwaterRho ! Density of fluid, kg/m^3 (water of the diagram)
+dpLambdaFl = FwaterLambdaKJh  ! Thermal conductivity of fluid in kJ/hr.m.K
+dpCpFl = FwaterCp ! Specific heat of fluid, kJ/kg.K
+dpViscFl = FwaterMuKgmh  ! Viscosity of fluid in kg/m.hr
 
 ****** Initial conditions ******
 {_gnames.DoublePipes.INITIAL_HOT_TEMPERATURE} = 15  ! Initial fluid temperature - pipe 1 in degrees celsius
@@ -189,6 +191,45 @@ ddTcwOffset = 36 ! Days of minimum surface temperature
             f = "EQUATIONS " + str(equationNr) + "\n" + f + "\n"
 
         return f
+
+    def exportPumpConsumption(self) -> str:  # What the controller should give
+
+        pumps = [
+            ip for ip in self._hasInternalPipings if isinstance(ip, _pump.Pump)
+        ]
+
+        # without pumps the sum is 0, which TRNSYS needs written out
+        formattedSummedPumpConsumptionNames = (
+            " + ".join(p.exportPumpConsumptionName() for p in pumps) or "0"
+        )
+
+        result = f"""\
+*******************************************
+*** Energy Balance
+*******************************************
+EQUATIONS 1
+@energy(out, el, PuElTotal) = {formattedSummedPumpConsumptionNames}
+
+*******************************************
+*** Calculation of pump consumption
+*******************************************
+
+CONSTANTS 2
+dpmin_bar = 0.1 ! minimal pressure-drop of loop at nominal mass flow, bar
+dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
+
+"""
+        for pump in pumps:
+            connection = pump.inputPort.getConnection()
+            loop = _com.getSingle(
+                l
+                for l in self._hydraulicLoops
+                if l.containsConnection(connection)
+            )
+
+            result += pump.exportPumpPowerConsumption(loop)
+
+        return result
 
     def exportDivSetting(self, unit):
         """
@@ -714,38 +755,35 @@ INPUTS {len(allVariableNames)}
         return temperatureVariableNames
 
     def exportFluids(self) -> str:
-        def getValueOrVariableName(
-            valueOrVariable: float | _hlm.Variable, factor: float = 1
-        ) -> float | str:
-            if isinstance(valueOrVariable, float):
-                return valueOrVariable * factor
-
-            if isinstance(valueOrVariable, _hlm.Variable):
-                if factor == 1:
-                    return valueOrVariable.name
-
-                return f"{valueOrVariable.name}*{factor}"
-
-            raise ValueError(
-                f"Can't deal with type {type(valueOrVariable).__name__}."
-            )
+        def scale(value: float, factor: float = 1) -> float:
+            # rounded: 3816 J/(kg K) * 1e-3 gives 3.816, not 3.8160000000000003
+            return round(value * factor, 10)
 
         template = """\
-** Fluids:
-EQUATIONS {{2 * fluids|length}}
+*******************************************************************************************
+** Fluids of the diagram (pytrnsys_gui: Project -> Fluids...). Constant properties, in the
+** units the Types need: use F<fluid><property> in the ddcks, L<loop>Rho / L<loop>Cp per loop.
+*******************************************************************************************
+CONSTANTS {{7 * fluids|length}}
 {% for fluid in fluids -%}
 ** {{fluid.name}}
-{% set rho = getValueOrVariableName(fluid.densityInKgPerM3) -%}
-{% set cp = getValueOrVariableName(fluid.specificHeatCapacityInJPerKgK, 1e-3) -%}
-F{{fluid.name}}Rho = {{rho}} ! [kg/m^3]
-F{{fluid.name}}Cp = {{cp}} ! [kJ/(kg*K)]
+{% set rho = scale(fluid.densityInKgPerM3) -%}
+{% set cp = scale(fluid.specificHeatCapacityInJPerKgK, 1e-3) -%}
+{% set cpSI = scale(fluid.specificHeatCapacityInJPerKgK) -%}
+F{{fluid.name}}Rho = {{rho}} ! [kg/m^3] density
+F{{fluid.name}}Cp = {{cp}} ! [kJ/(kg*K)] specific heat capacity
+F{{fluid.name}}CpSI = {{cpSI}} ! [J/(kg*K)]
+F{{fluid.name}}Lambda = {{fluid.thermalConductivityInWPerMK}} ! [W/(m*K)] thermal conductivity
+F{{fluid.name}}LambdaKJh = F{{fluid.name}}Lambda*3.6 ! [kJ/(h*m*K)]
+F{{fluid.name}}Mu = {{fluid.dynamicViscosityInPaS}} ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+F{{fluid.name}}MuKgmh = F{{fluid.name}}Mu*3600 ! [kg/(m*h)]
 {% endfor -%}
 """
         fluids = self._fluids
         return self._render(
             template,
             fluids=fluids,
-            getValueOrVariableName=getValueOrVariableName,
+            scale=scale,
         )
 
     def exportHydraulicLoops(self) -> str:

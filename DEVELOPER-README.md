@@ -31,7 +31,8 @@ For how the code is organized, see [ARCHITECTURE.md](ARCHITECTURE.md).
 ##### Recommended
 * [PyCharm Community IDE](https://www.jetbrains.com/pycharm/download)
 * [Ghostscript](https://ghostscript.com/releases/gsdnld.html): without it, the unit test `testMplInstallation` fails,
-  as matplotlib can only compare PDF images with Ghostscript installed.
+  and the regime exporter's image tests (`testPrintRegimesAndCopyFiles.py`) are skipped, as matplotlib can only
+  compare PDF images with Ghostscript installed.
 
 #### Getting started
 
@@ -102,6 +103,41 @@ pip-compile-multi --use-cache --backtracking --uv -d .\requirements\
 python -m uv pip sync .\requirements\dev.txt
 ```
 
+## Code style and design
+
+These rules apply to code you write or rewrite. Don't restyle existing code just for their sake.
+
+1. Import modules, not names, with `import a.b.c as _c`, or relatively with `from . import c as _c` within the same
+   package; not with `from a.b import c`. This applies to third-party packages too (e.g.
+   `import PyQt5.QtWidgets as _qtw`). Many older modules still import otherwise: don't copy it.
+2. Extract a block into a named helper function when its name says what the block does more clearly than the code,
+   even if it's called only once, so that the caller reads as a sequence of steps at one level of abstraction. Don't
+   extract a line or two whose name would only restate the code.
+3. Give a call its own line, with its result in a variable named for what it is, rather than passing the result
+   straight into another call (e.g. `send(format(report))`). Combining results in one expression
+   (`isGiven(a) or isGiven(b)`) is fine.
+4. Group a function's lines into blocks separated by blank lines, one block per step. A block of more than about 5
+   lines is a candidate for a helper function (2).
+5. Name booleans (variables, parameters, and functions returning one) with a prefix such as `is`, `has`, `can` or
+   `shall`, e.g. `isForHydraulicControlDdck`, not `forHydraulicControlDdck`.
+6. Name things in the vocabulary of the domain (TRNSYS, hydraulics, ...) or of a standard the code implements, rather
+   than inventing names.
+7. Where a word has two meanings, qualify both, at least where both meet, e.g. a Python `type` and a TRNSYS Type.
+8. Comment only what the code can't say, such as a surprise or a tricky edge case. Where a better name or a helper
+   function would say it, use that instead.
+9. Define each piece of knowledge once, in the narrowest scope that all of its users share (a function, a class, a
+   module), e.g. a component's terminals in the component, not in a table of all components' terminals. Other code
+   uses that knowledge through its owner's interface, not by reaching into the owner's internals. Code that merely
+   looks alike isn't the same knowledge: don't merge it.
+10. Prefer spelling out a mapping in code, as calls or `if`s, over a data constant that drives the code.
+11. Never fail silently: where a value isn't what the code can handle, raise or report it, rather than pass it on, skip
+    it or fall back to a default. A fallback that is the intended behaviour is fine.
+12. Keep layers apart, each with one concern, e.g. the domain model (data and its rules), the logic on it
+    (computations, exports, persistence), and the UI that shows and edits it. A lower layer doesn't depend on a higher
+    one: the logic works on the model, not on widgets, and the model knows nothing of the UI framework. Here: the
+    models (saved versioned, see `ARCHITECTURE.md`), the logic on them (exports, the mass flow solver's input), and
+    the Qt items and dialogs. Many components still export from their Qt items (e.g. `Pump`): don't copy it.
+
 ## Static checks and unit tests
 
 Run `black`, `pylint` and `mypy` only through `devTools.py`, as CI does, not directly or on single files: their
@@ -124,18 +160,35 @@ python .\dev-tools\devTools.py -s -u
 
 The unit tests leave untracked output files under `tests\**\data\`. To list them, run `git clean -nd -- tests`.
 Remove them before rerunning the tests: some tests fail if they're still there (e.g.
-`testHydraulicModesGui.py::testRunModesInvalidDckUnmodifiedDlls`).
+`testHydraulicModesGui.py::testRunModesInvalidDckUnmodifiedDlls`). Stage new expected files and test projects before
+you remove that output with `git clean -fd -- tests`.
+
+The editor tests delete untracked files in a test project's folder before they run (`Helper.setup` in
+`tests/trnsysGUI/diagram/_testHelper.py`): stage new test projects and new files in existing ones first.
+
+Don't commit generated files in a test project's folder, e.g. `ddck/user_control/user_control_default.ddck`. The setup
+only deletes untracked files, so a committed one makes the export ask whether to overwrite it, and that blocks the run.
+Add test projects file by file and check `git status`, rather than `git add -A` on a test folder.
+
+Tests must not show message boxes: a box blocks the test run, possibly behind other windows. Set the test up so that
+none appears; patch `QMessageBox` only for a warning the test expects, and check it (see `LoadDiagramWarningHelper`).
+
+The tests run DPI-unaware, i.e. as on a screen without scaling, whatever your display settings (`tests/conftest.py`):
+the regime exporter's expected PDFs and SVGs depend on the DPI, because text sizes do. Expected files regenerated
+locally therefore match CI's.
 
 Run the tests in a checkout named `pytrnsys_gui` at a short path: the `testConfigFileUpdater` tests compare
 paths that contain the checkout's name, and TRNSYS isn't long-path aware. In a checkout about 115 characters
 deep, `testMassFlowSolver` crashed TRNSYS for the projects with long names
 (`ex-hx-two-flow-solver-parameter-lines_*_99`).
 
-The tests run TRNSYS from `C:\TRNSYS18\Exe\TrnEXE.exe`, and it must be a TRNSYS kernel compiled with a higher
-limit on the number of CONSTANTs and EQUATIONs: the pytrnsys developers provide it, get in touch at
-spf-info@ost.ch. With the stock kernel, `testMassFlowSolver` fails for
-`ex-hx-two-flow-solver-parameter-lines_complex_99`, because TRNSYS stops with error 22 ("The array which holds
-the EQUATIONs and CONSTANTs has been corruped").
+Some decks exceed the equation limit of a stock TRNSYS 18: TRNSYS stops with error 22 ("The array which holds the
+EQUATIONs and CONSTANTs has been corruped"). So far: the mass flow solver deck of
+`ex-hx-two-flow-solver-parameter-lines_complex_99` (`testMassFlowSolver`). The tests therefore need a TRNSYS kernel
+compiled with a higher limit on the number of CONSTANTs and EQUATIONs, at `C:\TRNSYS18\Exe\TrnEXE.exe` (CI:
+`C:\CI-Programs\TRNSYS18_pytrnsys`): the pytrnsys developers provide it, get in touch at spf-info@ost.ch. Regenerate
+such expected files with it. When tests fail in CI, the job uploads the `tests` folder with the actual outputs as the
+artifact `tests-folder-windows`.
 
 To run the tests on another commit without touching your checkout, use a worktree in a folder that is also named
 `pytrnsys_gui`, at a short path (`git worktree add --detach <dir>\pytrnsys_gui <commit>`). Generate the UI code

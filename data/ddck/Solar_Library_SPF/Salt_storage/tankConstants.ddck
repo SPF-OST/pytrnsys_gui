@@ -1,0 +1,34 @@
+******************************************************************************************
+** BEGIN TankConstants.ddck
+******************************************************************************************
+ 
+******************************************************************************************
+** Contact person : M. Neugebauer  
+** Creation date  : 22.10.2021 
+** Last changes   : 24/02/13 IGG Changes in parametrization for parametric analysis 
+******************************************************************************************
+
+******************************************************************************************
+** Description: 
+**  salt storage parameters for type2262 of High Temperature Solar (TESS)
+******************************************************************************************
+CONSTANTS #
+TN = 1
+TVolPer = 0.5
+TDia = 3
+THei = 4
+TVol1 = MAX($HVFPAcollAp*0.1,20) !$pi*TDia^2/4*THei
+TSurfA1 = $pi*(TDia*THei+2*TDia^2/4)
+TVol = TVol1*TN		! 1: Expansion tank volume, m^3
+TSurfA = TSurfA1*TN	! 2: Tank wall surface area, m^2
+TUVal = 0.12/0.5				! 3: Tank U-value, W/(m2*K)
+TInitT = T_CT_set			! 4: Initial temperature, deg C
+TInitVol = TVol*TVolPer	    ! 5: Initial fluid volume, m^3
+TDens_r0 = MSDens_r0		! 6: Fluid density coefficient r0 (kg/m3)
+TDens_r1 = MSDens_r1		! 7: Fluid density coefficient r1 (kg/m3.K)
+TDens_r2 = MSDens_r2		! 8: Fluid density coefficient r2 (kg/m3.K^2)
+TCp_c0 = MSCp_c0			! 9: Fluid heat capacity coefficient c0, J/kg*K
+TCp_c1 = MSCp_c1			! 10: Fluid heat capacity coefficient c1, J/kg*K2
+volRClTMin = 0.10 				! 11: Minimal volumetric ratio of  tank
+volRClTMax = 0.90           	! 12: Maximum volumetric ratio of  tank
+TM = TVol*(MSDens_r0+MSDens_r1*TInitT+MSDens_r2*TInitT*TInitT)

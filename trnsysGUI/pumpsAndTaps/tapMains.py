@@ -39,7 +39,7 @@ class TapMains(_tb.TapBase):
         equations = f"""\
 ! {self.displayName}
 EQUATIONS 1
-{temperatureVariable} = Tcw
+{temperatureVariable} = weatherTcwAvg
 
 """
         return equations, startingUnit

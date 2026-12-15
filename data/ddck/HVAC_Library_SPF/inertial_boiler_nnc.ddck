@@ -1,0 +1,175 @@
+*******************************
+**BEGIN inertial_boiler_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 10.12.2026
+** Last changes   : 10.12.2026, IG: first version (project ddck, replaced HVAC_Library/Fluid_Heater/type6, no inertia)
+**                  10.12.2026, IG: fuel as energy source QESf with nESf (naming convention section 9.2), in its own
+**                  section "outputs to energy sources balances" with the list of the fuels
+**                  11.12.2026, IG: moved to the library as inertial_boiler_nnc.ddck (_nnc: new naming convention),
+**                  project-specific text removed; include it "as <block name of the boiler>" (e.g. as BOI1)
+*****************************************
+
+***************************************************************************
+** Description:
+** Boiler with thermal inertia (any fuel, nESf; default parameters of an automatic wood chip boiler). Same ports, names and printers as
+** HVAC_Library/Fluid_Heater/type6.ddck (Tset, PBoiNom_kW, POut_kW, PIn_kW, PLoss_kW, TIn, TOut), so the control,
+** the price and the post-processing work unchanged; no Type, equations only.
+** The control asks for heat with the boiler flow (MIn > 0: boiler on). The boiler:
+**   1. Burner ramp: the firing capacity rises from 0 to PBoiNom in tRamp after the start (ignition, fuel feed,
+**      power-up) and drops to 0 at the stop.
+**   2. Stored heat of the boiler (water, steel, refractory) E, at most EMax = tauMass x PBoiNom: the heat to the water
+**      is limited to (E/EMax) x firing capacity, the rest of the fire first heats the boiler mass. Cold start:
+**      output fraction 1 - exp(-t/tauMass) at full fire. So the heat is delayed after a start.
+**   3. Cooling down: while off, E decays with tauCool; the heat lost (PLoss_kW) has to be fired again at the next
+**      start (extra fuel). Short stops cost little, long stops the whole EMax.
+**   Fuel: PFuel_kW = firing / EtaBoi.
+** Parameters (all relative to the nominal power, so they scale with the boiler size):
+**   tRamp 0.5 h: start-up of automatic wood boilers ~30 min (about 15 min delay + 15 min ignition and power-up,
+**     step response measured on 85-330 kW boilers: T. Nussbaumer, Low emission operation of automatic wood boilers
+**     operated in cascades, IEA Bioenergy Task 32, January 2023, p. 20; modulation range 35-50 % to 100 %, p. 15).
+**   tauMass 0.25 h: fitted to 4 warm starts of a 5 MW wood chip grate boiler (hourly heat meter, starts after 1-3 h
+**     off): start hour 0.19 of the steady output (median), 2nd hour 1.0; the model with tRamp 0.5 h and
+**     tauMass 0.25 h gives 0.17 / 0.86 / 1.0 (start at a random time in the hour). A cold MW grate boiler with
+**     refractory stores more (estimate 0.5-1.5 h of nominal power: ~10 m3 water, steel, 20-40 t refractory at
+**     several 100 K), so 0.25 h is the warm-start value.
+**   tauCool 6 h: cooling of the stopped boiler (assumed, insulated refractory; not measured).
+**   EtaBoi 0.85: fuel to water efficiency (assumed).
+** Not modelled: hot standby with an ember bed (fuel use while off), minimum load and emissions at start-up.
+***************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+TIn = @temp(In, TPiAuxIn)
+MIn = @mfr(In, MfrPiAuxIn)
+Cp = @cp(In)
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(Out, TBoilerOut) = TOut
+
+******************************************************************************************
+** outputs to energy balance in kWh and ABSOLUTE value
+******************************************************************************************
+EQUATIONS #
+@energy(in, heat, :) = POut_kW
+
+***********************************
+** outputs to energy sources balances (naming convention section 9.2), fuel in kW (LHV), ABSOLUTE value
+***********************************
+** Energy source of the fuel nESf, code of the naming convention section 9.1, set in the run config
+** ("deck <name>nESf ..."). Fuels available:
+**    3 ES_NG natural gas        4 ES_OIL heating oil       5 ES_LPG liquefied petroleum gas
+**    6 ES_COAL hard coal        7 ES_LIGNITE lignite       8 ES_WOODCHIP wood (chips, logs)
+**    9 ES_PELLET wood pellets  10 ES_BIOGAS biogas        11 ES_BIOOIL bio oil
+**   12 ES_H2 hydrogen          20... ES_<NAME> project-specific (add it to the sums of the project)
+** Electricity is not a fuel (no nESf): an electric boiler or heater gives its electricity at the electrical terminal
+** (@pel(El), electrical layer, bus) and writes @energy(in, el, ...) for the energy balance. At the system boundary the
+** electricity appears only once, written by the grid ddck as ES_GRIDIMP (imported) and ES_GRIDEXP (exported); the
+** PV electricity is ES_SOLARPV (PV ddck). So it is never counted twice.
+CONSTANTS 1
+nESf = 8                 ! -, energy source of the fuel, default 8 = ES_WOODCHIP (list above)
+EQUATIONS 1
+QESf = PFuel_kW            ! kW, fuel at the system boundary, energy source nESf
+
+***********************************
+** Parameters
+***********************************
+EQUATIONS #
+Tset = 90                  ! outlet set temperature [C], overwritten from the config ("deck <name>Tset ...")
+
+CONSTANTS #
+PBoiNom_kW = 1000          ! nominal power to the water [kW], overwritten from the config
+tRamp = 0.5                ! h, burner from 0 to nominal power after a start (Nussbaumer 2023, see above)
+tauMass = 0.25             ! h, stored heat of the hot boiler / nominal power (fitted to warm starts, see above)
+tauCool = 6                ! h, cooling time constant of the stopped boiler (assumed)
+EtaBoi = 0.85              ! -, fuel (LHV) to water
+MOnMin = 10                ! kg/h, flow above which the boiler is on
+EMax_kWh = tauMass*PBoiNom_kW   ! kWh, stored heat of the hot boiler
+dtBoi = $dtSim             ! h, time step
+
+***********************************
+** States of the previous time step
+***********************************
+UNIT 221 TYPE 993
+PARAMETERS 1
+2                ! number of variables to be remembered
+INPUTS 2
+E_kWh PCap_kW
+0 0
+EQUATIONS 2
+ERc_kWh = [221,1]          ! kWh, stored heat at the end of the previous time step
+PCapRc_kW = [221,2]        ! kW, firing capacity of the previous time step
+
+***********************************
+** Boiler
+***********************************
+EQUATIONS #
+OnBoi = GT(MIn,MOnMin)                                              ! boiler on (flow from the control)
+PDem_kW = OnBoi*MAX(MIn*Cp*(Tset-TIn),0)/3600                       ! kW, heat to reach Tset
+PCap_kW = OnBoi*MIN(PCapRc_kW + PBoiNom_kW*dtBoi/tRamp, PBoiNom_kW)  ! kW, firing capacity (burner ramp)
+fHot = MIN(ERc_kWh/MAX(EMax_kWh,0.001),1)                           ! -, how hot the boiler mass is
+POut_kW = MIN(PDem_kW, fHot*PCap_kW)                                ! kW, heat to the water
+PFire_kW = OnBoi*MIN(PCap_kW, POut_kW + MAX(EMax_kWh-ERc_kWh,0)/dtBoi)   ! kW, fire: heat to the water + heating up the mass
+PLoss_kW = (1-OnBoi)*ERc_kWh/tauCool                                ! kW, cooling down while off (lost)
+E_kWh = MIN(MAX(ERc_kWh + (PFire_kW-POut_kW-PLoss_kW)*dtBoi,0),EMax_kWh) ! kWh, stored heat
+TOut = TIn + POut_kW*3600/(MAX(MIn,MOnMin)*Cp)                       ! C, outlet
+MfrBout = MIn                                                       ! kg/h
+PIn_kW = PFire_kW                                                   ! kW, heat released by the fire
+PFuel_kW = PFire_kW/EtaBoi                                          ! kW, fuel (LHV)
+PHeatUp_kW = PFire_kW - POut_kW                                     ! kW, fire used to heat up the boiler mass
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitPrintBoiler = 31
+
+ASSIGN temp\BOILER_MO.Prt unitPrintBoiler
+
+UNIT 32 TYPE 46
+PARAMETERS 6
+unitPrintBoiler		! 1: Logical unit number, -
+-1					! 2: Logical unit for monthly summaries, -
+1					! 3: Relative or absolute start time
+-1					! 4: Printing & integrating interval, h. -1 for monthly integration
+1					! 5: Number of inputs to avoid integration, -
+1					! 6: Output number to avoid integration (Time)
+INPUTS 6
+$Time  POut_kW  PIn_kW  PLoss_kW PFuel_kW PHeatUp_kW
+**
+$Time  POut_kW  PIn_kW  PLoss_kW PFuel_kW PHeatUp_kW
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitPrintBoilerHr = 33
+
+ASSIGN    temp\BOILER_HR.Prt    unitPrintBoilerHr
+
+UNIT 34 TYPE 46
+PARAMETERS 9
+unitPrintBoilerHr		! 1: Logical unit number, -
+-1						! 2: Logical unit for monthly summaries, -
+1						! 3: Relative or absolute start time
+1						! 4: Printing & integrating interval, h. -1 for monthly integration
+4						! 5: Number of inputs to avoid integration, -
+1						! 6: Output number to avoid integration (Time)
+5						! 7: Output number to avoid integration (TIn)
+6						! 8: Output number to avoid integration (TOut)
+8						! 9: Output number to avoid integration (E_kWh)
+INPUTS 9
+$Time  POut_kW  PIn_kW  PLoss_kW TIn TOut PFuel_kW E_kWh OnBoi
+**
+$Time  POut_kW  PIn_kW  PLoss_kW TIn TOut PFuel_kW E_kWh OnBoi
+
+*******************************
+**END inertial_boiler_nnc.ddck
+*******************************

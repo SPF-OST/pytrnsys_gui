@@ -4,14 +4,11 @@
 
 *************************************
 ** Outputs to energy balance in kWh
-
-** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
-
 *************************************
 EQUATIONS 2
 *** single pipes
-qSysOut_PipeLoss = PipeLossTot
-qSysOut_spPipeIntTot = spPipeIntTot
+@energy(out, heat, PipeLoss) = PipeLossTot
+@energy(out, heat, PipeAcum) = spPipeIntTot
 
 
 
@@ -33,6 +30,28 @@ TFloor3H=TFloor3
 TFloor4H=TFloor4
 TFloor5H=TFloor5
 TFloor6H=TFloor6
+
+*******************************************************************************************
+** Fluids of the diagram (pytrnsys_gui: Project -> Fluids...). Constant properties, in the
+** units the Types need: use F<fluid><property> in the ddcks, L<loop>Rho / L<loop>Cp per loop.
+*******************************************************************************************
+CONSTANTS 14
+** brine
+FbrineRho = 1016.0 ! [kg/m^3] density
+FbrineCp = 3.816 ! [kJ/(kg*K)] specific heat capacity
+FbrineCpSI = 3816.0 ! [J/(kg*K)]
+FbrineLambda = 0.4 ! [W/(m*K)] thermal conductivity
+FbrineLambdaKJh = FbrineLambda*3.6 ! [kJ/(h*m*K)]
+FbrineMu = 0.0023 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FbrineMuKgmh = FbrineMu*3600 ! [kg/(m*h)]
+** water
+FwaterRho = 998.0 ! [kg/m^3] density
+FwaterCp = 4.19 ! [kJ/(kg*K)] specific heat capacity
+FwaterCpSI = 4190.0 ! [J/(kg*K)]
+FwaterLambda = 0.58 ! [W/(m*K)] thermal conductivity
+FwaterLambdaKJh = FwaterLambda*3.6 ! [kJ/(h*m*K)]
+FwaterMu = 0.001 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FwaterMuKgmh = FwaterMu*3600 ! [kg/(m*h)]
 
 *** Default global PARAMETERS for single pipes
 CONSTANTS 1
@@ -384,15 +403,6 @@ MPiTeeAuxHxRt_HP_A=[450,292]
 MPiTeeAuxHxRt_HP_B=[450,293]
 
 
-** Fluids:
-EQUATIONS 4
-** brine
-FbrineRho = RHOBRI ! [kg/m^3]
-FbrineCp = CPBRI_SI*0.001 ! [kJ/(kg*K)]
-** water
-FwaterRho = RHOWAT ! [kg/m^3]
-FwaterCp = CPWAT_SI*0.001 ! [kJ/(kg*K)]
-
 ** Hydraulic loops
 EQUATIONS 8
 ** loop1
@@ -463,7 +473,7 @@ TtapWater = TPiDhwCirctoTap
 
 ! supplyWater
 EQUATIONS 1
-TsupplyWater = Tcw
+TsupplyWater = weatherTcwAvg
 
 UNIT 454 TYPE 2221
 PARAMETERS 2

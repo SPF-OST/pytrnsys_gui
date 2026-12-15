@@ -14,28 +14,44 @@ import trnsysGUI.images as _img
 
 
 class GraphicalItem(QGraphicsPixmapItem):
-    def __init__(self, editor, **_):
+    def __init__(self, editor, imageAccessor=None, size=(100, 100), **_):
 
         super().__init__(None)
-        self.w = 100
-        self.h = 100
+        self.w, self.h = size
         self._editor = editor
+        self.inputs = (
+            []
+        )  # symbols have no ports (read while pipes are decoded)
+        self.outputs = []
         self.resizeMode = False
         self.id = self._editor.idGen.getID()
 
         self.flippedH = False
         self.flippedV = False
         self.rotationN = 0
-        # Initial icon
-        self._imageAccessor = _img.GEAR_SVG
-        pixmap = _img.GEAR_SVG.pixmap(width=self.w, height=self.h)
-        self.setPixmap(pixmap)
+        # Initial icon (a gear unless a symbol from the library is given)
+        self._imageAccessor = imageAccessor or _img.GEAR_SVG
+        self._setPixmapForSize()
 
         self.setFlags(self.ItemIsSelectable | self.ItemIsMovable)
         self.setFlag(self.ItemSendsScenePositionChanges, True)
         self.setCursor(QCursor(QtCore.Qt.PointingHandCursor))
 
         self._editor.graphicalObj.append(self)
+
+    def _setPixmapForSize(self):
+        pixmap = self._imageAccessor.pixmap(width=self.w, height=self.h)
+        self.setPixmap(pixmap)
+
+    def itemChange(self, change, value):
+        # snap to the grid like the block items
+        if change == self.ItemPositionChange and self._editor.snapGrid:
+            snapSize = self._editor.snapSize
+            return QtCore.QPointF(
+                value.x() - value.x() % snapSize,
+                value.y() - value.y() % snapSize,
+            )
+        return super().itemChange(change, value)
 
     def contextMenuEvent(self, event):
         menu = QMenu()
@@ -58,12 +74,19 @@ class GraphicalItem(QGraphicsPixmapItem):
         else:
             print("No image picked, name is " + fileName)
 
+    def deleteBlock(self):
+        if self in self._editor.graphicalObj:
+            self._editor.graphicalObj.remove(self)
+        if self in self._editor.trnsysObj:
+            self._editor.trnsysObj.remove(self)
+        if self.scene() is not None:
+            self.scene().removeItem(self)
+
     def setImageSource(self, s: str):
         self._imageAccessor = _ia.createForFile(_pl.Path(s))
 
     def updateImage(self):
-        pixmap = self._imageAccessor.pixmap(width=self.w, height=self.h)
-        self.setPixmap(pixmap)
+        self._setPixmapForSize()
 
     def encode(self):
         dct = {}

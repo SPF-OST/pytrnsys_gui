@@ -1,0 +1,13 @@
+defaultName: pvt
+description: Photovoltaic-thermal (PVT) collector
+connections:
+  - name: Coll
+    input:
+      position: [120, 100]
+    output:
+      position: [120, 20]
+electrical-terminals:
+  - name: El
+    position: [100, 120]
+    direction: out
+size: [120, 120]

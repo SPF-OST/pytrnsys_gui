@@ -1,4 +1,5 @@
 import dataclasses as _dc
+import functools as _ft
 import pathlib as _pl
 import shutil as _su
 import typing as _tp
@@ -54,8 +55,17 @@ class Project:
     loadDiagramWarningOrNone: LoadDiagramWarning | None = None
 
     @staticmethod
-    def createForTestProject(projectName: str) -> "Project":
-        return Project(projectName, "tests")
+    def createForTestProject(
+        projectName: str,
+        resultsDirPath: _pl.Path | None = None,
+        loadDiagramWarning: LoadDiagramWarning | None = None,
+    ) -> "Project":
+        return Project(
+            projectName,
+            "tests",
+            resultsDirPathOrNone=resultsDirPath,
+            loadDiagramWarningOrNone=loadDiagramWarning,
+        )
 
     @staticmethod
     def createForExampleProject(
@@ -211,9 +221,24 @@ class Helper:
         if not self._projectFolderPathInExamplesDir:
             return
 
+        _copyDdckLibraryForExamples()
+
         if self.actualProjectFolderPath.exists():
             _su.rmtree(self.actualProjectFolderPath)
 
         _su.copytree(
             self._projectFolderPathInExamplesDir, self.actualProjectFolderPath
         )
+
+
+@_ft.cache
+def _copyDdckLibraryForExamples() -> None:
+    # The examples' run.config find the library relative to the project folder (..\..\ddck): in data\ddck in the
+    # repo, and here for the copies the tests make in DATA_DIR\examples\<name>\<name>.
+    libraryPath = _pl.Path(__file__).parents[3] / "data" / "ddck"
+    libraryCopyPath = DATA_DIR / "examples" / "ddck"
+
+    if libraryCopyPath.exists():
+        _su.rmtree(libraryCopyPath)
+
+    _su.copytree(libraryPath, libraryCopyPath)

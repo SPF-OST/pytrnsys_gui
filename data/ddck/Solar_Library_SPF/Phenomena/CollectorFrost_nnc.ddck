@@ -1,0 +1,169 @@
+*************************************
+** BEGIN CollectorFrost_nnc.ddck
+*************************************
+
+*************************************
+** Contact person  Ignacio Gurruchaga
+** Creation date   06.12.2026
+** Last changes    06.12.2026, IG: latent heat on the cover (qLat_Wm2, previous step QLatRc) for the night model of the
+**                 collector ddck (deck CollNightQLatCoverIn FrostQLatRc, deck CollNightFrostMIn FrostMFrostRc); the cover
+**                 parameters (Uag, Ub, fWind) are set in the config to those of the night model (one cover network)
+**                 11.12.2026, IG: moved to the library as Solar_Library_SPF/Phenomena/CollectorFrost_nnc.ddck (_nnc: new
+**                 naming convention), included with the collector block ("as COL1", same namespace as the collector
+**                 Type ddck and its database): all names of this ddck start with Frost (FrostOn, FrostTauF, ...), the
+**                 collector values are read directly (TIn, TOut, MfrIn, c0, c5 instead of $CollTIn, ...); project text removed
+*************************************
+
+***********************************************************
+** Description
+** Physical model of hoar frost on the glass cover of a flat-plate collector field. Include it with the same name as
+** the collector Type ddck (Solar_Library/EN12975/Type1357_NightCoolingEq + database), e.g. "as COL1"; needs the weather
+** ("as weather") and the row shading ("as Shading"). Per m2 of collector:
+**
+** 1. Cover temperature Tc from the energy balance of the glass (quasi-steady, glass heat capacity neglected):
+**      hc*(Tamb - Tc) + hr*(Teff - Tc) + qFrostSol + qAbs(Tc) + Lsub*mDep = 0
+**    hc = 2.8 + 3.0*v (wind on the cover, Watmuff et al. 1977, in Duffie & Beckman), v = wind at collector height;
+**    hr = 4*eps*sigma*Tm^3, linearised longwave exchange with the sky and the ground seen by the tilted cover,
+**    Teff^4 = Fsky*Tsky^4 + (1-Fsky)*Tamb^4, Fsky = (1+cos(slope))/2.
+**    qAbs = Uag*(Tabs - Tc), heat from the absorber to the cover, with the absorber temperature Tabs:
+**      collector with flow:    absorber at the mean fluid temperature Tm (anti-freeze circulation or defrosting with
+**                              storage water keeps the cover above the air temperature)
+**      collector without flow: absorber node with the heat capacity of the collector (c5, absorber + fluid),
+**                              Cabs*dTabs/dt = S + Uag*(Tc - Tabs) + Ub*(Tamb - Tabs), S = c0*tauF*G (solar behind
+**                              the frost); after an anti-freeze circulation the collector cools down from the fluid
+**                              temperature instead of dropping to the air at once (06.12.2026, IG).
+**    Tabs of the previous step (Type 993), explicit Euler (time constant Cabs/(Uag+Ub) ~ 50 min >> dtSim).
+** 2. Deposition (Tc < 0 degC and Tc below the frost point): mass transfer from the air to the cover,
+**      mDep = hm*(rhoV,air - rhoV,sat,ice(Tc)),  hm = hc/(rhoAir*cpAir*Le^(2/3))  (Chilton-Colburn analogy)
+**    rhoV,air from the dew point of the weather (Magnus over water), rhoV,sat,ice over ice (Magnus, Sonntag 1990).
+**    Negative mDep (air drier than the frost) sublimates existing frost. Dew above 0 degC is not modelled.
+** 3. Melting (frost present and the cover balance without latent heat gives Tc > 0 degC): the frost stays at
+**    0 degC and the whole net flux melts it, mMelt = (balance at Tc = 0)/Lfus.
+** 4. Optics: the frost layer scatters (Kubelka-Munk, non-absorbing two-stream: tauF = 1/(1 + MFrost/MKM)); deck FrostMKM.
+**    A fraction FrostSolAbs of the intercepted (not transmitted) solar is absorbed in the frost. The collector Type
+**    gets the radiation x tauF (deck COL1IT_Coll_kJhm2 ... *COL1FrostTauF in the config), so the delay of the start-up
+**    in the morning follows from the energy balance, not from a fixed time.
+** 5. Latent heat on the cover for the night model of the collector: qLat = Lsub*mDep - Lfus*mMelt [W/m2] (> 0: heat
+**    released by deposition, < 0: heat taken by melting or sublimation); with the frost mass it is passed to the
+**    collector ddck (NightQLatCoverIn, NightFrostMIn) from the previous time step.
+** The frost mass of the previous time step is used for tauF and the mass balance (Type 993), so there is no
+** algebraic loop with the collector.
+** Limits: no snow (no precipitation in the weather data), no dew / glaze ice above 0 degC, humidity from the weather
+** file (if it comes from another source than the air temperature, e.g. reanalysis, the frost point is uncertain).
+** Config lines (block COL1): deck COL1FrostOn 1, deck COL1FrostMKM ..., deck COL1IT_Coll_kJhm2 ITShaded_surfUser_1*COL1FrostTauF
+** (same for IB, IDS, IDG), and for the night model deck COL1NightQLatCoverIn COL1FrostQLatRc, deck COL1NightFrostMIn COL1FrostMFrostRc.
+***********************************************************
+
+CONSTANTS 18
+FrostOn = 1               ! 1: frost model on, 0: off (tauF = 1); in the config: deck <block>FrostOn 0/1
+FrostepsCov = 0.88        ! -, longwave emissivity of the glass cover
+FrostsigmaSB = 5.67e-8    ! W/m2K4
+FrostUag = 3.0            ! W/m2K, absorber -> cover (gap convection ~2.5 + radiation of the selective absorber ~0.3), flat plate
+FrostUb = 0.6             ! W/m2K, absorber -> ambient through back and edge insulation
+FrostfWind = 0.65         ! -, wind at the cover / wind at 10 m (log profile, z0 0.1 m, cover at 2 m)
+FrostLeAir = 0.88         ! -, Lewis number of water vapour in air
+FrostLsub = 2.834e6       ! J/kg, latent heat of sublimation
+FrostLfus = 3.34e5        ! J/kg, latent heat of fusion
+FrostRvW = 461.5          ! J/kgK, gas constant of water vapour
+FrostRAir = 287.05        ! J/kgK, gas constant of dry air
+FrostcpAir = 1006         ! J/kgK
+FrostMKM = 0.05           ! kg/m2, frost mass with tauF = 0.5 (rho_frost 50-200 kg/m3 for hoar frost: 0.25-1 mm)
+FrostSolAbs = 0.1         ! -, absorbed share of the solar intercepted by the frost (fresh snow albedo 0.8-0.9)
+FrostMIni = 0             ! kg/m2, frost mass at the start
+FrostTiny = 1e-5          ! kg/m2, below this the cover is frost free
+FrostTK0 = 273.15
+FrostTabsIni = 5          ! degC, absorber temperature at the start
+
+***********************************************************
+** Inputs (overwrite with "deck <block>Frost<name> ..." where the collector gets another radiation, e.g. a collector test)
+***********************************************************
+EQUATIONS 12
+FrostGIn_kJhm2 = $ITShaded_surfUser_1    ! kJ/hm2, solar on the collector plane (before frost)
+FrostTaF = $weatherTamb                  ! degC
+FrostTdF = MIN($weathertAmbDewPoint,$weatherTamb)   ! degC, dew point
+FrostTskyF = $weatherTsky                ! degC
+FrostvLoc = FrostfWind*$weathervWind          ! m/s
+FrostpAmbF = MAX($weatherpAmb_Pa,5e4)    ! Pa (lower limit: the reader gives 0 before the first time step)
+FrostslopeF = $weatherslopeSurfUser_1    ! deg
+FrostTmFluid = 0.5*(TIn + TOut)   ! degC, mean fluid temperature of the collector
+FrostFlowF = GT(MfrIn,0)            ! 1: collector with flow
+FrostRowsF = $ShadingRowsOn              ! 1: rows in front reduce the sky view
+FrostHRow = $ShadingHShade               ! m, collector length in the slope direction
+FrostRowSepF = $ShadingRowSep            ! m, row pitch
+
+***********************************************************
+** Cover energy balance without latent heat
+***********************************************************
+EQUATIONS 16
+FrostG_Wm2 = MAX(FrostGIn_kJhm2,0)/3.6
+FrostHasFrost = GT(FrostMFrostRc,FrostTiny)
+FrostTauF = 1 - FrostOn*(1 - 1/(1 + FrostMFrostRc/FrostMKM))   ! -, transmittance of the frost layer (previous step)
+FrostqFrostSol = FrostSolAbs*(1 - FrostTauF)*FrostG_Wm2                ! W/m2, solar absorbed in the frost
+FrostSAbs = c0*FrostTauF*FrostG_Wm2                            ! W/m2, solar absorbed by the absorber
+FrosteRowTop = ATAN(0.5*FrostHRow*SIN(FrostslopeF)/MAX(FrostRowSepF - 0.5*FrostHRow*COS(FrostslopeF),0.01))   ! deg, top of the row in front seen from the middle of the collector
+FrostFSky = (1 + COS(FrostslopeF))/2 - FrostRowsF*(COS(FrostslopeF) - COS(FrostslopeF + FrosteRowTop))/2      ! -, sky view of the cover (2D, infinite rows; the row in front is at Tamb)
+FrostTeffK = (FrostFSky*(FrostTskyF+FrostTK0)**4 + (1-FrostFSky)*(FrostTaF+FrostTK0)**4)**0.25
+FrosthrCov = 4*FrostepsCov*FrostsigmaSB*(0.5*(FrostTaF+FrostTK0+FrostTeffK))**3    ! W/m2K
+FrosthcCov = 2.8 + 3.0*FrostvLoc                               ! W/m2K
+FrostCabsF = c5*1000                                 ! J/m2K, heat capacity of the collector (c5 in kJ/m2K)
+FrostTabsUse = FrostFlowF*FrostTmFluid + (1-FrostFlowF)*FrostTabsRc           ! degC, absorber (fluid with flow, own node without)
+FrostKCov = FrosthcCov + FrosthrCov + FrostUag                           ! W/m2K
+FrostNCov = FrosthcCov*FrostTaF + FrosthrCov*(FrostTeffK-FrostTK0) + FrostqFrostSol + FrostUag*FrostTabsUse   ! W/m2
+FrostTc0 = FrostNCov/FrostKCov                                      ! degC, cover without latent heat
+FrostTcSky = FrostTc0 - FrostTaF                                    ! K, cover below the air
+
+***********************************************************
+** Deposition / sublimation (mass transfer), one correction step for the latent heat
+***********************************************************
+EQUATIONS 11
+FrostrhoAirF = FrostpAmbF/(FrostRAir*(FrostTaF+FrostTK0))
+FrosthmCov = FrosthcCov/(FrostrhoAirF*FrostcpAir*FrostLeAir**(2/3))           ! m/s
+FrostrhoVAir = 611.2*EXP(17.62*FrostTdF/(243.12+FrostTdF))/(FrostRvW*(FrostTaF+FrostTK0))   ! kg/m3, vapour in the air
+FrostrhoVS0 = 611.2*EXP(22.46*MIN(FrostTc0,0)/(272.62+MIN(FrostTc0,0)))/(FrostRvW*(MIN(FrostTc0,0)+FrostTK0))
+FrostmDep0 = FrosthmCov*(FrostrhoVAir - FrostrhoVS0)                      ! kg/m2s, first estimate
+FrostTc1 = MIN(FrostTc0 + LT(FrostTc0,0)*FrostLsub*FrostmDep0/FrostKCov, 0)        ! degC, cover with the latent heat of the deposition
+FrostrhoVS1 = 611.2*EXP(22.46*FrostTc1/(272.62+FrostTc1))/(FrostRvW*(FrostTc1+FrostTK0))
+FrostmDepRaw = LT(FrostTc0,0)*FrosthmCov*(FrostrhoVAir - FrostrhoVS1)          ! kg/m2s, > 0 deposition, < 0 sublimation
+FrostmDep = MAX(FrostmDepRaw,0) + FrostHasFrost*MIN(FrostmDepRaw,0)       ! no sublimation without frost
+FrostmMelt = FrostHasFrost*GE(FrostTc0,0)*MAX(FrostNCov,0)/FrostLfus           ! kg/m2s, frost at 0 degC, net flux melts it
+FrostTCover = LT(FrostTc0,0)*FrostTc1 + GE(FrostTc0,0)*(FrostTc0*(1-FrostHasFrost))   ! degC, cover temperature (0 degC while melting)
+
+***********************************************************
+** Frost mass balance (previous step: Type 993)
+***********************************************************
+EQUATIONS 6
+FrostMFrost = MAX(FrostMFrostRc + FrostOn*(FrostmDep - FrostmMelt)*3600*$dtSim, 0)   ! kg/m2
+FrostqLat_Wm2 = FrostOn*(FrostLsub*FrostmDep - FrostLfus*FrostmMelt)                       ! W/m2, latent heat on the cover (> 0 released by deposition)
+FrostMFrost_gm2 = FrostMFrost*1000
+FrostmDep_gm2h = FrostmDep*3.6e6
+FrostmMelt_gm2h = FrostmMelt*3.6e6
+FrostTabs = FrostFlowF*FrostTmFluid + (1-FrostFlowF)*(FrostTabsRc + 3600*$dtSim*(FrostSAbs + FrostUag*(FrostTCover - FrostTabsRc) + FrostUb*(FrostTaF - FrostTabsRc))/FrostCabsF)   ! degC
+
+UNIT 60 TYPE 993
+PARAMETERS 1
+3
+INPUTS 3
+FrostMFrost FrostTabs FrostqLat_Wm2
+FrostMIni FrostTabsIni 0
+EQUATIONS 3
+FrostMFrostRc = [60,1]
+FrostTabsRc = [60,2]
+FrostQLatRc = [60,3]     ! W/m2, latent heat on the cover of the previous step (night model of the collector)
+
+***********************************************************
+** Printer (time step of the simulation)
+***********************************************************
+CONSTANTS 1
+FrostunitPrtFrost = 61
+ASSIGN temp\FROST_STEP.Prt FrostunitPrtFrost
+
+UNIT 62 TYPE 25
+PARAMETERS 10
+$dtSim $START $STOP FrostunitPrtFrost 0 0 -1 1 0 1
+INPUTS 16
+FrostMFrost_gm2 FrostTauF FrostTCover FrostTc0 FrostTaF FrostTdF FrostTskyF FrostTeffK FrostvLoc FrosthcCov FrostmDep_gm2h FrostmMelt_gm2h FrostG_Wm2 FrostFlowF FrostTabsUse FrostqLat_Wm2
+FrostMFrost_gm2 FrostTauF FrostTCover FrostTc0 FrostTaF FrostTdF FrostTskyF FrostTeffK FrostvLoc FrosthcCov FrostmDep_gm2h FrostmMelt_gm2h FrostG_Wm2 FrostFlowF FrostTabsUse FrostqLat_Wm2
+
+*************************************
+** End CollectorFrost_nnc.ddck
+*************************************

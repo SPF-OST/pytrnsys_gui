@@ -1,0 +1,156 @@
+*******************************
+**BEGIN Type657.ddck
+*******************************
+
+*****************************************
+** Contact person : Mattia Battaglia
+** Creation date  : 01.12.2019
+** Last changes   : 07.12.2026
+*****************************************
+
+***********************************
+** HX with constant efficiency and internal flow control (bypass).
+** Side2 corresponds to the hot side (controlled to TSetSide2), Side1 to the cold side.
+** The mass flow is controlled internally and has to be used in the control of the pump.
+***********************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS 4
+TSide1In = @temp(Side1In, TPiHxIn)
+MfrSide1In = ABS(@mfr(Side1In, MfrPiHxIn))
+TSide2In = @temp(Side2In, TPiHxSecIn)
+MfrSide2In = ABS(@mfr(Side2In, MfrPiHxSecIn))
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS 2
+@temp(Side1Out, TSide1Out) = TSide1Out		!Side1 (cold side) outlet temperature	C
+@temp(Side2Out, TSide2Out) = TSide2Out		!Side2 (hot side) outlet temperature	C
+
+******************************************************************************************
+** outputs to energy balance in kWh and ABSOLUTE value
+** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
+******************************************************************************************
+
+***********************************
+** Dependencies with other ddck
+***********************************
+CONSTANTS 4
+Eff = 0.85
+TSetSide2 = 20			! Side2 (hot side) outlet set temperature	C
+nSteps = 1000			! Number of possible steps of the flow control
+modControl = 0			! Modulation control
+
+UNIT 500 TYPE 657		! Heat Exchanger with Constant Effectiveness and flow control
+PARAMETERS 4
+Eff		            ! 1: HX Efficiency [-]
+@cp(Side2In)		! 2: Specific heat of hot side (Side2) fluid [kJ/kgK]
+@cp(Side1In)     	! 3: Specific heat of cold side (Side1) fluid [kJ/kgK]
+nSteps				! 4: Number of possible steps
+INPUTS 6
+TSide2In		! 1: Hot side (Side2) inlet temperature	C
+MfrSide2In		! 2: Hot side (Side2) flow rate	kg/hr
+TSide1In		! 3: Cold side (Side1) inlet temperature	C
+MfrSide1In		! 4: Cold side (Side1) flow rate	kg/hr
+TSetSide2		! 5: Hot side (Side2) set temperature	C
+modControl		! 6: Modulation control	-
+TSide2In MfrSide2In TSide1In MfrSide1In TSetSide2 modControl
+
+EQUATIONS 6
+TSide2Out = [500,1]		! Side2 (hot side) outlet temperature	C
+MfrSide2 = [500,2]		! Side2 (hot side) flow rate	kg/hr
+TSide1Out = [500,7]		! Side1 (cold side) outlet temperature	C
+MfrSide1 = [500,8]		! Side1 (cold side) flow rate	kg/hr
+fractionOfBypass = [500,9]		! Fraction of bypass	-
+HTR = [500,10]		! Heat transfer rate	kJ/hr
+
+!UNIT 501 TYPE 65		! Online Plotter HX
+!PARAMETERS 12
+!2					! 1: Nb. of left-axis variables
+!4					! 2: Nb. of right-axis variables
+!0					! 3: Left axis minimum
+!6000				! 4: Left axis maximum
+!0					! 5: Right axis minimum
+!60					! 6: Right axis maximum
+!nPlotsPerSim		! 7: Number of plots per simulation
+!12					! 8: X-axis gridpoints
+!1					! 9: Shut off Online w/o removing
+!-1					! 10: Logical unit for output file
+!0					! 11: Output file units
+!0					! 12: Output file delimiter
+!INPUTS 6
+!MfrSide1In	MfrSide2In TSide1In TSide2In TSide2Out fractionOfBypass
+!MfrSide1In	MfrSide2In TSide1In TSide2In TSide2Out fractionOfBypass
+!LABELS  3
+!MassFlows
+!Temperatures
+!HX
+!
+
+***********************************
+** Calculations
+***********************************
+EQUATIONS #
+checkM = NEWARN(AND(GE(MfrSide1,0),GE(MfrSide2,0)), 1, 2)
+on = GT(MfrSide1,0)*GT(MfrSide2,0)*GT(TSide2In,TSide1Out)*GT(TSide2Out,TSide1In)
+
+ignoreValue = 999999
+
+TDeltaA = on*(TSide2In-TSide1Out) + NOT(on)*ignoreValue
+TDeltaB = on*(TSide2Out-TSide1In) + NOT(on)*ignoreValue
+EqTDelta = LT(ABS(TDeltaA-TDeltaB), 1e-3)
+
+LogTDeltaDelta = NOT(EqTDelta)*(LN(TDeltaA) - LN(TDeltaB)) + EqTDelta*ignoreValue
+
+LMTD = on*(TDeltaA-TDeltaB)/LogTDeltaDelta
+
+EQUATIONS 3
+QSide1_kW = ABS(MfrSide1*(@temp(Side1Out, TSide1Out)-TSide1In)*@cp(Side1In)/3600)
+QSide2_kW = ABS(MfrSide2*(TSide2In-@temp(Side2Out, TSide2Out))*@cp(Side2In)/3600)
+Q_dev_kW = ABS(QSide1_kW - QSide2_kW)
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitPrintMo = 31
+
+ASSIGN temp\HX_MO.Prt unitPrintMo
+
+UNIT 32 TYPE 46
+PARAMETERS 6
+unitPrintMo		! 1: Logical unit number, -
+-1           		! 2: Logical unit for monthly summaries, -
+1            		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+-1           		! 4: Printing & integrating interval, h. -1 for monthly integration
+1            		! 5: Number of inputs to avoid integration, -
+1            		! 6: Output number to avoid integration
+INPUTS 4
+$Time  QSide1_kW  QSide2_kW  Q_dev_kW
+**
+$Time  QSide1_kW  QSide2_kW  Q_dev_kW
+
+***********************************
+** Hourly printer
+***********************************
+CONSTANTS 1
+unitPrintHo = 33
+
+ASSIGN temp\HX_HO.prt unitPrintHo
+UNIT 34 TYPE 46		! Printegrator Hourly Values for System
+PARAMETERS 5
+unitPrintHo      	! 1: Logical unit number, -
+-1            		! 2: Logical unit for monthly summaries, -
+1             		! 3: Relative or absolute start time. 0: print at time intervals relative to the simulation start time. 1: print at absolute time intervals. No effect for monthly integrations
+1             		! 4: Printing & integrating interval, h. -1 for monthly integration
+0             		! 5: Number of inputs to avoid integration, -
+INPUTS 4
+QSide1_kW QSide2_kW Q_dev_kW fractionOfBypass
+QSide1_kW QSide2_kW Q_dev_kW fractionOfBypass
+
+*******************************
+**END Type657.ddck
+*******************************

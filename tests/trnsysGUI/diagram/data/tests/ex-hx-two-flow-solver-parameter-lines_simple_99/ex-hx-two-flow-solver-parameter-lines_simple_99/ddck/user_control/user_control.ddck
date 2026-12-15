@@ -1,0 +1,6 @@
+*************************************
+**BEGIN user_control.ddck
+*************************************
+
+CONSTANTS 1
+$TRoomStore = 10 ! ambient temperature of pipes and storage tanks [deg C]

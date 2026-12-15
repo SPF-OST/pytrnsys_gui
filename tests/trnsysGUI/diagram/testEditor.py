@@ -27,23 +27,8 @@ from . import _testHelper as _th
 
 
 def getProjects() -> _tp.Iterable[_th.Project]:
-    yield _th.Project.createForExampleProject(
-        "TRIHP_dualSource", exampleDirNameToCopyFrom="examplesToBeCompleted"
-    )
-    yield _th.Project.createForExampleProject("icegrid")
-
-    resultsDirPath = _pl.Path("results")
-    loadDiagramWarning = _th.LoadDiagramWarning(
-        "Orphaned ddck folders",
-        "The following ddck folder does not have a corresponding component in the diagram:\n\tdhw_demand",
-    )
-    yield _th.Project.createForExampleProject(
-        "solar_dhw_GUI",
-        resultsDirPath=resultsDirPath,
-        loadDiagramWarning=loadDiagramWarning,
-    )
-
     yield from getTestProjects()
+    yield from getExampleProjects()
 
 
 def getTestProjects() -> _tp.Iterable[_th.Project]:
@@ -55,10 +40,55 @@ def getTestProjects() -> _tp.Iterable[_th.Project]:
     ]
     for testProjectTestCaseDirPath in testProjectTestCaseDirPaths:
         projectName = testProjectTestCaseDirPath.name
-        yield _th.Project.createForTestProject(projectName)
+        yield _createTestProject(projectName)
+
+
+def _createTestProject(projectName: str) -> _th.Project:
+    # icegrid, solar_dhw_GUI and TRIHP_dualSource were examples: their diagrams are saved in old model versions
+    # and have complex hydraulics. Apart from the ddcks the GUI exports, they keep the old project structure (global
+    # visibility). Their "control" ddck folder was renamed to "user_control", which the GUI doesn't report as orphaned.
+    if projectName == "solar_dhw_GUI":
+        return _th.Project.createForTestProject(
+            projectName,
+            resultsDirPath=_pl.Path("results"),
+            loadDiagramWarning=_createOrphanedDdckFolderWarning("dhw_demand"),
+        )
+
+    return _th.Project.createForTestProject(projectName)
+
+
+def getExampleProjects() -> _tp.Iterable[_th.Project]:
+    yield _th.Project.createForExampleProject("ASHP_COMBITES_SFH45")
+    yield _th.Project.createForExampleProject(
+        "ASHP_SH_DHW_SFH45",
+        loadDiagramWarning=_createOrphanedDdckFolderWarning("plotter"),
+    )
+    yield _th.Project.createForExampleProject("PV_ASHP_SH_DHW_MFB")
+    yield _th.Project.createForExampleProject(
+        "SOLAR_ASHP_COMBITES_SFH45",
+        loadDiagramWarning=_createOrphanedDdckFolderWarning("plotter"),
+    )
+
+
+def _createOrphanedDdckFolderWarning(
+    folderName: str,
+) -> _th.LoadDiagramWarning:
+    return _th.LoadDiagramWarning(
+        "Orphaned ddck folders",
+        f"The following ddck folder does not have a corresponding component in the diagram:\n\t{folderName}",
+    )
+
+
+def _hasRunConfig(project: _th.Project) -> bool:
+    # PV_ASHP_SH_DHW_MFB has its run.config files only in its variants' folders
+    return project.projectName != "PV_ASHP_SH_DHW_MFB"
 
 
 TEST_CASES = [_pt.param(p, id=p.testId) for p in getProjects()]
+
+DECK_TEST_CASES = [
+    _pt.param(p, id=p.testId) for p in getProjects() if _hasRunConfig(p)
+]
 
 
 class TestEditor:
@@ -69,13 +99,13 @@ class TestEditor:
         helper = _th.Helper(testProject)
         helper.setup()
 
-        mainWindow, _ = self._createMainWindowAndWarningHelper(
+        mainWindow, _ = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
 
         editor = mainWindow.editor
 
-        self._exportAndTestStorageDdckFiles(editor, helper)
+        self._exportAndTestStorageDdckFiles(editor, helper, monkeypatch)
 
     @_pt.mark.parametrize("testProject", TEST_CASES)
     def testExportHydraulic(
@@ -84,7 +114,7 @@ class TestEditor:
         helper = _th.Helper(testProject)
         helper.setup()
 
-        mainWindow, _ = self._createMainWindowAndWarningHelper(
+        mainWindow, _ = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
 
@@ -99,7 +129,7 @@ class TestEditor:
         helper = _th.Helper(testProject)
         helper.setup()
 
-        mainWindow, _ = self._createMainWindowAndWarningHelper(
+        mainWindow, _ = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
 
@@ -109,7 +139,7 @@ class TestEditor:
             editor, helper, monkeypatch
         )
 
-    @_pt.mark.parametrize("testProject", TEST_CASES)
+    @_pt.mark.parametrize("testProject", DECK_TEST_CASES)
     def testExportDeck(
         self,
         testProject: _th.Project,
@@ -120,14 +150,14 @@ class TestEditor:
         helper = _th.Helper(testProject, shallComparisonsAlwaysSucceed)
         helper.setup()
 
-        mainWindow, _ = self._createMainWindowAndWarningHelper(
+        mainWindow, _ = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
         editor = mainWindow.editor
 
         monkeypatch.chdir(helper.actualProjectFolderPath)
 
-        self._exportAndTestStorageDdckFiles(editor, helper)
+        self._exportAndTestStorageDdckFiles(editor, helper, monkeypatch)
 
         self._exportAndTestHydraulicDdckFile(editor, helper)
 
@@ -135,8 +165,13 @@ class TestEditor:
             mainWindow, testProject, helper, monkeypatch
         )
 
-    def _exportAndTestStorageDdckFiles(self, editor, helper):
-        storageTankNames = self._exportStorageTanksAndGetNames(editor)
+    def _exportAndTestStorageDdckFiles(self, editor, helper, monkeypatch):
+        with monkeypatch.context() as context:
+            # warnings about loop fluids other than water: not what these tests check
+            context.setattr(
+                _qtw.QMessageBox, "warning", lambda parent, title, text: None
+            )
+            storageTankNames = self._exportStorageTanksAndGetNames(editor)
         for storageTankName in storageTankNames:
             ddckFileRelativePath = (
                 f"ddck/{storageTankName}/{storageTankName}.ddck"
@@ -249,7 +284,7 @@ class TestEditor:
         helper = _th.Helper(testProject)
         helper.setup()
 
-        mainWindow, warningHelper = self._createMainWindowAndWarningHelper(
+        mainWindow, warningHelper = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
 
@@ -289,7 +324,7 @@ class TestEditor:
         helper = _th.Helper(testProject, shallComparisonsAlwaysSucceed)
         helper.setup()
 
-        mainWindow, _ = self._createMainWindowAndWarningHelper(
+        mainWindow, _ = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
 
@@ -315,82 +350,138 @@ class TestEditor:
         )
 
     @staticmethod
-    def _getTestProjectByName(projectName: str) -> _th.Project:
-        return next(
-            p for p in getTestProjects() if p.projectName == projectName
+    def _assertMassFlowVisualizerLoadsData(
+        massFlowRatesPrintFilePath: _pl.Path,
+        temperaturesPrintFilePath: _pl.Path,
+        mainWindow: _mw.MainWindow,  # type: ignore[name-defined]
+    ):
+        blockItemsAndConnections = mainWindow.editor.trnsysObj
+        singlePipeConnections = [
+            o
+            for o in blockItemsAndConnections
+            if isinstance(o, _spc.SinglePipeConnection)
+        ]
+        valves = [
+            o for o in blockItemsAndConnections if isinstance(o, _tv.TVentil)
+        ]
+
+        for singlePipeConnection in singlePipeConnections:
+            singlePipeConnection.massFlowLabel.setPlainText("")
+
+        for valve in valves:
+            valve.posLabel.setPlainText("")
+
+        massFlowSolverVisualizer = _mfv.MassFlowVisualizer(  # type: ignore[attr-defined]  # pylint: disable=unused-variable
+            mainWindow, massFlowRatesPrintFilePath, temperaturesPrintFilePath
         )
 
-    @staticmethod
-    def _copyTestProjectToTmpPath(
-        testProject: _th.Project,
-        tmp_path: _pl.Path,  # pylint: disable=invalid-name
-    ) -> _pl.Path:
-        sourceProjectFolderPath = (
-            _th.DATA_DIR
-            / "tests"
-            / testProject.projectName
-            / testProject.projectName
+        areAllMassFlowLabelsSet = all(
+            c.massFlowLabel.toPlainText() for c in singlePipeConnections
         )
-        targetProjectFolderPath = tmp_path / testProject.projectName
-        _su.copytree(sourceProjectFolderPath, targetProjectFolderPath)
-        return targetProjectFolderPath
+        areAllValvePositionLabelsSet = all(
+            v.posLabel.toPlainText() for v in valves
+        )
+        assert areAllMassFlowLabelsSet and areAllValvePositionLabelsSet
+
+    def _exportMassFlowSolverDeckAndRunTrnsys(self, editor: _de.Editor):  # type: ignore[name-defined]
+        # Type 9352 is passed explicitly, so that the CI runner doesn't need
+        # julia4trnsys and the Type 9352 export stays covered (see #649).
+        exportedFilePath = self._exportHydraulic(
+            editor,
+            _format="mfs",
+            massFlowSolver=_mfsol.MassFlowSolver.TYPE_9352,
+        )
+
+        trnExePath = self._getTrnExePath()
+
+        _sp.run([str(trnExePath), str(exportedFilePath), "/H"], check=True)
 
     @staticmethod
-    def _getProjectJsonFilePath(projectFolderPath: _pl.Path) -> _pl.Path:
-        return projectFolderPath / f"{projectFolderPath.name}.json"
+    def _getTrnExePath():
+        isRunDuringCi = _os.environ.get("CI") == "true"
+        if isRunDuringCi:
+            return _pl.PureWindowsPath(
+                r"C:\CI-Programs\TRNSYS18_pytrnsys\Exe\TrnEXE.exe"
+            )
 
-    @staticmethod
-    def _createMainWindow(
-        qtbot, project: _prj.Project
-    ) -> _mw.MainWindow:  # type: ignore[name-defined]
-        logger = _ulog.getOrCreateCustomLogger("root", "DEBUG")  # type: ignore[attr-defined]
-        mainWindow = _mw.MainWindow(logger, project)  # type: ignore[attr-defined]
-        qtbot.addWidget(mainWindow)
-        return mainWindow
+        return _pl.PureWindowsPath(r"C:\TRNSYS18\Exe\TrnEXE.exe")
 
     @classmethod
-    def _configureMainWindowForTmpPath(cls, monkeypatch) -> None:
-        monkeypatch.setattr(
-            RecentProjectsHandler,
-            RecentProjectsHandler.addProject.__name__,
-            lambda path: None,
+    def _exportHydraulic(
+        cls,
+        editor: _de.Editor,  # type: ignore[name-defined]
+        *,
+        _format,
+        massFlowSolver: _mfsol.MassFlowSolver,
+    ) -> str:  # type: ignore[name-defined]
+        exportedFilePath = editor.exportHydraulics(
+            exportTo=_format, massFlowSolver=massFlowSolver
         )
-        cls._configureDontAskWhetherWindowShouldBeClosed(monkeypatch)
+        return exportedFilePath
 
-    def _createProjectInTmpPath(
-        self,
-        monkeypatch,
-        tmp_path: _pl.Path,  # pylint: disable=invalid-name
-        massFlowSolverValue: _tp.Optional[str],
-    ) -> _pl.Path:
-        self._configureMainWindowForTmpPath(monkeypatch)
-
-        projectFolderPath = self._copyTestProjectToTmpPath(
-            self._getTestProjectByName("storage-tank"), tmp_path
-        )
-        projectJsonFilePath = self._getProjectJsonFilePath(projectFolderPath)
-        self._setMassFlowSolverKeyInProjectJson(
-            projectJsonFilePath, massFlowSolverValue
-        )
-
-        return projectJsonFilePath
-
-    @staticmethod
-    def _setMassFlowSolverKeyInProjectJson(
-        projectJsonFilePath: _pl.Path, value: _tp.Optional[str]
+    @_pt.mark.tool
+    @_pt.mark.skip(
+        "This test is really a script to be run by the user from the IDE to update the expected files."
+    )
+    @_pt.mark.parametrize("testProject", DECK_TEST_CASES)
+    def testToolUpdateExportDeckExpectedFiles(
+        self, testProject: _th.Project, qtbot, monkeypatch
     ) -> None:
-        projectJson = _json.loads(
-            projectJsonFilePath.read_text(encoding="utf-8")
-        )
-        if value is None:
-            del projectJson["massFlowSolver"]
-        else:
-            projectJson["massFlowSolver"] = value
-        projectJsonFilePath.write_text(
-            _json.dumps(projectJson, indent=4, sort_keys=True),
-            encoding="utf-8",
+        shallComparisonsAlwaysSucceed = True
+        self.testExportDeck(
+            testProject, qtbot, monkeypatch, shallComparisonsAlwaysSucceed
         )
 
+        self._updateExpectedFiles(testProject)
+
+    @_pt.mark.tool
+    @_pt.mark.skip(
+        "This test is really a script to be run by the user from the IDE to update the expected files."
+    )
+    @_pt.mark.parametrize("testProject", TEST_CASES)
+    def testToolUpdateMassFlowSolverExpectedFiles(
+        self, testProject: _th.Project, qtbot, monkeypatch
+    ) -> None:
+        shallComparisonsAlwaysSucceed = True
+        self.testMassFlowSolver(
+            testProject, qtbot, monkeypatch, shallComparisonsAlwaysSucceed
+        )
+
+        self._updateExpectedFiles(testProject)
+
+    def _updateExpectedFiles(self, testProject):
+        helper = _th.Helper(testProject)
+        _su.copytree(
+            helper.actualProjectFolderPath,
+            helper.expectedProjectFolderPath,
+            dirs_exist_ok=True,
+        )
+        self._resetHardCodedPathsInDeckFile(testProject, helper)
+
+    def _resetHardCodedPathsInDeckFile(
+        self, project: _th.Project, helper: _th.Helper
+    ) -> None:
+        deckFileName = f"{project.projectName}.dck"
+        relativeDeckFilePath: str | _pl.Path = (
+            project.resultsDirPathOrNone / deckFileName
+            if project.resultsDirPathOrNone
+            else deckFileName
+        )
+        deckFilePath = helper.expectedProjectFolderPath / relativeDeckFilePath
+        (
+            hardcodedPathInExpectedDeck,
+            hardCodedPathInActualDeck,
+        ) = self._getHardCodedPathPrefixesForReplacingInExpectedDeck()
+        deckFileContent = deckFilePath.read_text(encoding="windows-1252")
+        updatedDeckFileContent = deckFileContent.replace(
+            hardCodedPathInActualDeck, hardcodedPathInExpectedDeck
+        )
+        deckFilePath.write_text(
+            updatedDeckFileContent, encoding="windows-1252"
+        )
+
+
+class TestMassFlowSolverSetting:
     def testProjectWithoutMassFlowSolverKeyLoadsAsType9352(
         self, qtbot, monkeypatch, tmp_path  # pylint: disable=invalid-name
     ) -> None:
@@ -398,7 +489,7 @@ class TestEditor:
             monkeypatch, tmp_path, massFlowSolverValue=None
         )
 
-        mainWindow = self._createMainWindow(
+        mainWindow = _createMainWindow(
             qtbot, _prj.LoadProject(projectJsonFilePath)
         )
 
@@ -417,9 +508,7 @@ class TestEditor:
         )
 
         with _pt.raises(ValueError) as excinfo:
-            self._createMainWindow(
-                qtbot, _prj.LoadProject(projectJsonFilePath)
-            )
+            _createMainWindow(qtbot, _prj.LoadProject(projectJsonFilePath))
 
         message = str(excinfo.value)
         assert "Julia" in message
@@ -437,7 +526,7 @@ class TestEditor:
             newProjectFolderPath
         )
 
-        mainWindow = self._createMainWindow(
+        mainWindow = _createMainWindow(
             qtbot, _prj.CreateProject(newProjectJsonFilePath)
         )
         assert mainWindow.editor.massFlowSolver == _mfsol.MassFlowSolver.JULIA
@@ -448,7 +537,7 @@ class TestEditor:
         )
         assert savedProjectJson["massFlowSolver"] == "julia"
 
-        mainWindow = self._createMainWindow(
+        mainWindow = _createMainWindow(
             qtbot, _prj.LoadProject(newProjectJsonFilePath)
         )
         assert mainWindow.editor.massFlowSolver == _mfsol.MassFlowSolver.JULIA
@@ -459,7 +548,7 @@ class TestEditor:
         projectJsonFilePath = self._createProjectInTmpPath(
             monkeypatch, tmp_path, massFlowSolverValue="julia"
         )
-        mainWindow = self._createMainWindow(
+        mainWindow = _createMainWindow(
             qtbot, _prj.LoadProject(projectJsonFilePath)
         )
 
@@ -470,7 +559,7 @@ class TestEditor:
         )
         assert savedProjectJson["massFlowSolver"] == "type9352"
 
-        mainWindow = self._createMainWindow(
+        mainWindow = _createMainWindow(
             qtbot, _prj.LoadProject(projectJsonFilePath)
         )
         assert (
@@ -478,11 +567,11 @@ class TestEditor:
         )
 
     def testMassFlowSolverMenu(self, qtbot, monkeypatch) -> None:
-        testProject = self._getTestProjectByName("storage-tank")
+        testProject = _getTestProjectByName("storage-tank")
         helper = _th.Helper(testProject)
         helper.setup()
 
-        mainWindow, _ = self._createMainWindowAndWarningHelper(
+        mainWindow, _ = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
 
@@ -532,7 +621,7 @@ class TestEditor:
             monkeypatch, tmp_path, massFlowSolverValue="type9352"
         )
 
-        mainWindow = self._createMainWindow(
+        mainWindow = _createMainWindow(
             qtbot, _prj.LoadProject(projectJsonFilePath)
         )
 
@@ -551,7 +640,7 @@ class TestEditor:
         self._getHydraulicDdckPath(projectJsonFilePath.parent).unlink(
             missing_ok=True
         )
-        mainWindow = self._createMainWindow(
+        mainWindow = _createMainWindow(
             qtbot, _prj.LoadProject(projectJsonFilePath)
         )
         informationMessages = self._recordInformationMessages(monkeypatch)
@@ -563,6 +652,68 @@ class TestEditor:
             mainWindow.editor.massFlowSolver == _mfsol.MassFlowSolver.TYPE_9352
         )
         assert not informationMessages
+
+    @staticmethod
+    def _copyTestProjectToTmpPath(
+        testProject: _th.Project,
+        tmp_path: _pl.Path,  # pylint: disable=invalid-name
+    ) -> _pl.Path:
+        sourceProjectFolderPath = (
+            _th.DATA_DIR
+            / "tests"
+            / testProject.projectName
+            / testProject.projectName
+        )
+        targetProjectFolderPath = tmp_path / testProject.projectName
+        _su.copytree(sourceProjectFolderPath, targetProjectFolderPath)
+        return targetProjectFolderPath
+
+    @staticmethod
+    def _getProjectJsonFilePath(projectFolderPath: _pl.Path) -> _pl.Path:
+        return projectFolderPath / f"{projectFolderPath.name}.json"
+
+    @staticmethod
+    def _configureMainWindowForTmpPath(monkeypatch) -> None:
+        monkeypatch.setattr(
+            RecentProjectsHandler,
+            RecentProjectsHandler.addProject.__name__,
+            lambda path: None,
+        )
+        _configureDontAskWhetherWindowShouldBeClosed(monkeypatch)
+
+    def _createProjectInTmpPath(
+        self,
+        monkeypatch,
+        tmp_path: _pl.Path,  # pylint: disable=invalid-name
+        massFlowSolverValue: _tp.Optional[str],
+    ) -> _pl.Path:
+        self._configureMainWindowForTmpPath(monkeypatch)
+
+        projectFolderPath = self._copyTestProjectToTmpPath(
+            _getTestProjectByName("storage-tank"), tmp_path
+        )
+        projectJsonFilePath = self._getProjectJsonFilePath(projectFolderPath)
+        self._setMassFlowSolverKeyInProjectJson(
+            projectJsonFilePath, massFlowSolverValue
+        )
+
+        return projectJsonFilePath
+
+    @staticmethod
+    def _setMassFlowSolverKeyInProjectJson(
+        projectJsonFilePath: _pl.Path, value: _tp.Optional[str]
+    ) -> None:
+        projectJson = _json.loads(
+            projectJsonFilePath.read_text(encoding="utf-8")
+        )
+        if value is None:
+            del projectJson["massFlowSolver"]
+        else:
+            projectJson["massFlowSolver"] = value
+        projectJsonFilePath.write_text(
+            _json.dumps(projectJson, indent=4, sort_keys=True),
+            encoding="utf-8",
+        )
 
     @staticmethod
     def _getMassFlowSolverActions(
@@ -593,6 +744,8 @@ class TestEditor:
 
         return informationMessages
 
+
+class TestHydraulicExport:
     def testExportHydraulicsWritesSolverUnitAndParameters(
         self, qtbot, monkeypatch
     ) -> None:
@@ -676,16 +829,30 @@ class TestEditor:
             in supplyWaterEquation
         )
 
+    def testExportHydraulicControlDefinesRoomTemperature(
+        self, qtbot, monkeypatch
+    ) -> None:
+        editor = self._loadEditorWithSupply(qtbot, monkeypatch)
+
+        controlDdckText = _pl.Path(editor.exportHydraulicControl()).read_text(
+            encoding="windows-1252"
+        )
+
+        controlDdckLines = controlDdckText.splitlines()
+        assert any(
+            line.startswith("$TRoomStore = 10") for line in controlDdckLines
+        )
+
     def _loadEditorWithSupply(
         self, qtbot, monkeypatch
     ) -> _de.Editor:  # type: ignore[name-defined]
-        testProject = self._getTestProjectByName(
+        testProject = _getTestProjectByName(
             "ex-hx-two-flow-solver-parameter-lines_complex_99"
         )
         helper = _th.Helper(testProject)
         helper.setup()
 
-        mainWindow, _ = self._createMainWindowAndWarningHelper(
+        mainWindow, _ = _createMainWindowAndWarningHelper(
             helper, testProject.loadDiagramWarningOrNone, qtbot, monkeypatch
         )
 
@@ -737,174 +904,53 @@ class TestEditor:
             if f" : {componentName}" in line
         )
 
-    @classmethod
-    def _createMainWindowAndWarningHelper(
-        cls,
-        helper: _th.Helper,
-        loadDiagramWarningOrNone: _th.LoadDiagramWarning | None,
-        qtbot,
-        monkeypatch,
-    ) -> _tp.Tuple[_mw.MainWindow, _th.LoadDiagramWarningHelper]:  # type: ignore[name-defined]
-        cls._configureDontAskWhetherWindowShouldBeClosed(monkeypatch)
 
-        warningHelper = _th.LoadDiagramWarningHelper(loadDiagramWarningOrNone)
+def _getTestProjectByName(projectName: str) -> _th.Project:
+    return next(p for p in getTestProjects() if p.projectName == projectName)
 
-        monkeypatch.setattr(
-            _qtw.QMessageBox,
-            _qtw.QMessageBox.warning.__name__,  # pylint: disable=no-member
-            warningHelper.warning,
-        )
 
-        projectFolderPath = helper.actualProjectFolderPath
-        projectJsonFilePath = (
-            projectFolderPath / f"{projectFolderPath.name}.json"
-        )
-        project = _prj.LoadProject(projectJsonFilePath)
+def _createMainWindowAndWarningHelper(
+    helper: _th.Helper,
+    loadDiagramWarningOrNone: _th.LoadDiagramWarning | None,
+    qtbot,
+    monkeypatch,
+) -> _tp.Tuple[_mw.MainWindow, _th.LoadDiagramWarningHelper]:  # type: ignore[name-defined]
+    _configureDontAskWhetherWindowShouldBeClosed(monkeypatch)
 
-        mainWindow = cls._createMainWindow(qtbot, project)
+    warningHelper = _th.LoadDiagramWarningHelper(loadDiagramWarningOrNone)
 
-        warningHelper.verifyOrRaise()
-
-        return mainWindow, warningHelper
-
-    @staticmethod
-    def _configureDontAskWhetherWindowShouldBeClosed(monkeypatch) -> None:
-        def patchedCloseEvent(_, closeEvent):
-            return closeEvent.accept()
-
-        monkeypatch.setattr(
-            _mw.MainWindow,  # type: ignore[attr-defined]
-            _mw.MainWindow.closeEvent.__name__,  # type: ignore[attr-defined]
-            patchedCloseEvent,
-        )
-
-    @staticmethod
-    def _assertMassFlowVisualizerLoadsData(
-        massFlowRatesPrintFilePath: _pl.Path,
-        temperaturesPrintFilePath: _pl.Path,
-        mainWindow: _mw.MainWindow,  # type: ignore[name-defined]
-    ):
-        blockItemsAndConnections = mainWindow.editor.trnsysObj
-        singlePipeConnections = [
-            o
-            for o in blockItemsAndConnections
-            if isinstance(o, _spc.SinglePipeConnection)
-        ]
-        valves = [
-            o for o in blockItemsAndConnections if isinstance(o, _tv.TVentil)
-        ]
-
-        for singlePipeConnection in singlePipeConnections:
-            singlePipeConnection.massFlowLabel.setPlainText("")
-
-        for valve in valves:
-            valve.posLabel.setPlainText("")
-
-        massFlowSolverVisualizer = _mfv.MassFlowVisualizer(  # type: ignore[attr-defined]  # pylint: disable=unused-variable
-            mainWindow, massFlowRatesPrintFilePath, temperaturesPrintFilePath
-        )
-
-        areAllMassFlowLabelsSet = all(
-            c.massFlowLabel.toPlainText() for c in singlePipeConnections
-        )
-        areAllValvePositionLabelsSet = all(
-            v.posLabel.toPlainText() for v in valves
-        )
-        assert areAllMassFlowLabelsSet and areAllValvePositionLabelsSet
-
-    def _exportMassFlowSolverDeckAndRunTrnsys(self, editor: _de.Editor):  # type: ignore[name-defined]
-        # Type 9352 is passed explicitly, so that the CI runner doesn't need
-        # julia4trnsys and the Type 9352 export stays covered (see #649).
-        exportedFilePath = self._exportHydraulic(
-            editor,
-            _format="mfs",
-            massFlowSolver=_mfsol.MassFlowSolver.TYPE_9352,
-        )
-
-        trnExePath = self._getTrnExePath()
-
-        _sp.run([str(trnExePath), str(exportedFilePath), "/H"], check=True)
-
-    @staticmethod
-    def _getTrnExePath():
-        isRunDuringCi = _os.environ.get("CI") == "true"
-        if isRunDuringCi:
-            return _pl.PureWindowsPath(
-                r"C:\CI-Programs\TRNSYS18_pytrnsys\Exe\TrnEXE.exe"
-            )
-
-        return _pl.PureWindowsPath(r"C:\TRNSYS18\Exe\TrnEXE.exe")
-
-    @classmethod
-    def _exportHydraulic(
-        cls,
-        editor: _de.Editor,  # type: ignore[name-defined]
-        *,
-        _format,
-        massFlowSolver: _mfsol.MassFlowSolver,
-    ) -> str:  # type: ignore[name-defined]
-        exportedFilePath = editor.exportHydraulics(
-            exportTo=_format, massFlowSolver=massFlowSolver
-        )
-        return exportedFilePath
-
-    @_pt.mark.tool
-    @_pt.mark.skip(
-        "This test is really a script to be run by the user from the IDE to update the expected files."
+    monkeypatch.setattr(
+        _qtw.QMessageBox,
+        _qtw.QMessageBox.warning.__name__,  # pylint: disable=no-member
+        warningHelper.warning,
     )
-    @_pt.mark.parametrize("testProject", TEST_CASES)
-    def testToolUpdateExportDeckExpectedFiles(
-        self, testProject: _th.Project, qtbot, monkeypatch
-    ) -> None:
-        shallComparisonsAlwaysSucceed = True
-        self.testExportDeck(
-            testProject, qtbot, monkeypatch, shallComparisonsAlwaysSucceed
-        )
 
-        self._updateExpectedFiles(testProject)
+    projectFolderPath = helper.actualProjectFolderPath
+    projectJsonFilePath = projectFolderPath / f"{projectFolderPath.name}.json"
+    project = _prj.LoadProject(projectJsonFilePath)
 
-    @_pt.mark.tool
-    @_pt.mark.skip(
-        "This test is really a script to be run by the user from the IDE to update the expected files."
+    mainWindow = _createMainWindow(qtbot, project)
+
+    warningHelper.verifyOrRaise()
+
+    return mainWindow, warningHelper
+
+
+def _createMainWindow(
+    qtbot, project: _prj.Project
+) -> _mw.MainWindow:  # type: ignore[name-defined]
+    logger = _ulog.getOrCreateCustomLogger("root", "DEBUG")  # type: ignore[attr-defined]
+    mainWindow = _mw.MainWindow(logger, project)  # type: ignore[attr-defined]
+    qtbot.addWidget(mainWindow)
+    return mainWindow
+
+
+def _configureDontAskWhetherWindowShouldBeClosed(monkeypatch) -> None:
+    def patchedCloseEvent(_, closeEvent):
+        return closeEvent.accept()
+
+    monkeypatch.setattr(
+        _mw.MainWindow,  # type: ignore[attr-defined]
+        _mw.MainWindow.closeEvent.__name__,  # type: ignore[attr-defined]
+        patchedCloseEvent,
     )
-    @_pt.mark.parametrize("testProject", TEST_CASES)
-    def testToolUpdateMassFlowSolverExpectedFiles(
-        self, testProject: _th.Project, qtbot, monkeypatch
-    ) -> None:
-        shallComparisonsAlwaysSucceed = True
-        self.testMassFlowSolver(
-            testProject, qtbot, monkeypatch, shallComparisonsAlwaysSucceed
-        )
-
-        self._updateExpectedFiles(testProject)
-
-    def _updateExpectedFiles(self, testProject):
-        helper = _th.Helper(testProject)
-        _su.copytree(
-            helper.actualProjectFolderPath,
-            helper.expectedProjectFolderPath,
-            dirs_exist_ok=True,
-        )
-        self._resetHardCodedPathsInDeckFile(testProject, helper)
-
-    def _resetHardCodedPathsInDeckFile(
-        self, project: _th.Project, helper: _th.Helper
-    ) -> None:
-        deckFileName = f"{project.projectName}.dck"
-        relativeDeckFilePath: str | _pl.Path = (
-            project.resultsDirPathOrNone / deckFileName
-            if project.resultsDirPathOrNone
-            else deckFileName
-        )
-        deckFilePath = helper.expectedProjectFolderPath / relativeDeckFilePath
-        (
-            hardcodedPathInExpectedDeck,
-            hardCodedPathInActualDeck,
-        ) = self._getHardCodedPathPrefixesForReplacingInExpectedDeck()
-        deckFileContent = deckFilePath.read_text(encoding="windows-1252")
-        updatedDeckFileContent = deckFileContent.replace(
-            hardCodedPathInActualDeck, hardcodedPathInExpectedDeck
-        )
-        deckFilePath.write_text(
-            updatedDeckFileContent, encoding="windows-1252"
-        )

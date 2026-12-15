@@ -124,6 +124,17 @@ jobs:
         # Use always() to always run this step to publish test results when there are test failures
         if: ${{ always() }}
 
+      # The actual outputs next to the expected files, to regenerate or compare them (e.g. diff images)
+      - name: Upload the tests folder with the actual outputs
+        uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: tests-folder-windows
+          path: |
+            tests
+            !tests/trnsysGUI/diagram/data/examples/ddck
+          retention-days: 7
+
       - if: github.event_name == 'push' || env.PYTRNSYS_DEPENDENCY_CHANGED == 'true'
         name: Trigger build of executable for push
         uses: peter-evans/repository-dispatch@ff45666b9427631e3450c54a1bcbee4d9ff4d7c0

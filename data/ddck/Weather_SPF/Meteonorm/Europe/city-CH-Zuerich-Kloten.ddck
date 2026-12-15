@@ -1,0 +1,31 @@
+*******************************
+**BEGIN City.ddck
+*******************************
+
+*******************************************************************
+** Author         : Dani Carbonell
+** Creation date  : 2016
+** Last changes   : 10.2024 udpates for defaultVisibility "local"
+********************************************************************
+
+********************************************************************
+** Description:
+** city specific weather data and reference path to Meteonorm file
+********************************************************************
+
+CONSTANTS #
+Lat = 47.38     ! Latitude, °
+TambD = -13.2     ! ambient design temperature of heating system, °C
+TambAvg = 9.99    ! average outdoor temperature, °C
+dTambAmpl = 9.3   ! amplitude of outside temperature, K
+tTambShift = 488  ! Offset of outside air temperature minimum , h
+ddTcwOffset = 40  ! time shift of minimum cold water temperature, d
+altid = 556
+formatWeatherData  = 2  ! 1 = user format, 2 = Standard weather file in the TMY2 format
+unitWeatherData    = 38
+
+ASSIGN PATH$\Weather\Meteonorm\Europe\CH-Zuerich-Kloten-66700.tm2 unitWeatherData
+
+*******************************
+**END City.ddck
+*******************************

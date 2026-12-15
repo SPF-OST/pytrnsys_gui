@@ -1,0 +1,60 @@
+**************************************
+**BEGIN plotter.ddck
+**************************************
+
+
+
+UNIT 59 TYPE 65		! Online Plotter Building (element OpB)
+PARAMETERS 12
+4					! 1: Nb. of left-axis variables
+2					! 2: Nb. of right-axis variables
+-5				! 3: Left axis minimum
+60				! 4: Left axis maximum
+-3000				! 5: Right axis minimum
+3000				! 6: Right axis maximum
+nPlotsPerSim		! 7: Number of plots per simulation
+12				! 8: X-axis gridpoints
+0					! 9: Shut off Online w/o removing
+-1				! 10: Logical unit for output file
+0					! 11: Output file units
+0					! 12: Output file delimiter
+INPUTS 6
+RadTRdFl  TRad type56Tamb  type56Troom
+MAshp_PuCond MRad_Pump
+*******
+RadTRdFl  TRad type56Tamb  type56Troom
+MAshp_PuCond MRad_Pump
+****
+LABELS  3
+Temperatures
+Massflowrates
+Building
+
+UNIT 60 TYPE 65		! Online Plotter Building (element OpB)
+PARAMETERS 12
+7					! 1: Nb. of left-axis variables
+7					! 2: Nb. of right-axis variables
+0				! 3: Left axis minimum
+6000				! 4: Left axis maximum
+0				! 5: Right axis minimum
+6000				! 6: Right axis maximum
+nPlotsPerSim		! 7: Number of plots per simulation
+12				! 8: X-axis gridpoints
+0					! 9: Shut off Online w/o removing
+-1				! 10: Logical unit for output file
+0					! 11: Output file units
+0					! 12: Output file delimiter
+INPUTS 14
+weatherIT_H weatherIT_N weatherIT_W weatherIT_E weatherIT_S weatherIT_surfUser_1 weatherIT_surfUser_3
+weatherIB_H weatherIB_N weatherIB_W weatherIB_E weatherIB_S weatherIB_surfUser_1 weatherIB_surfUser_3
+*******
+weatherIT_H weatherIT_N weatherIT_W weatherIT_E weatherIT_S weatherIT_surfUser_1 weatherIT_surfUser_3
+weatherIB_H weatherIB_N weatherIB_W weatherIB_E weatherIB_S weatherIB_surfUser_1 weatherIB_surfUser_3
+****
+LABELS  3
+Power
+Power
+Weather
+
+
+

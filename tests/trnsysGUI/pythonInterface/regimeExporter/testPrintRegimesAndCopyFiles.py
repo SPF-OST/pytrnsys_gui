@@ -213,6 +213,15 @@ class TestPrintRegimesAndCopyFiles:
         actualFile: _pl.Path, expectedFile: _pl.Path
     ) -> None:
         assert actualFile.is_file()
+
+        if actualFile.suffix == ".svg":
+            # As text: converted to PNG, identical SVGs sometimes differed in
+            # the colour of fully transparent pixels.
+            actualText = actualFile.read_text()
+            expectedText = expectedFile.read_text()
+            assert actualText == expectedText
+            return
+
         result = _mpltc.compare_images(
             str(expectedFile), str(actualFile), 0.001, in_decorator=False
         )

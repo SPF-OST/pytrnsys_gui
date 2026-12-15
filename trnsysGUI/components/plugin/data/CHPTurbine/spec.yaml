@@ -1,0 +1,13 @@
+defaultName: chpTurbine
+description: Combined heat and power unit (gas turbine), heat recovery circuit
+connections:
+  - name: Heat
+    input:
+      position: [120, 100]
+    output:
+      position: [120, 20]
+electrical-terminals:
+  - name: El
+    position: [80, 120]
+    direction: out
+size: [120, 120]
