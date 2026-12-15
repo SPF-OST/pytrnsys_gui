@@ -54,8 +54,17 @@ class Project:
     loadDiagramWarningOrNone: LoadDiagramWarning | None = None
 
     @staticmethod
-    def createForTestProject(projectName: str) -> "Project":
-        return Project(projectName, "tests")
+    def createForTestProject(
+        projectName: str,
+        resultsDirPath: _pl.Path | None = None,
+        loadDiagramWarning: LoadDiagramWarning | None = None,
+    ) -> "Project":
+        return Project(
+            projectName,
+            "tests",
+            resultsDirPathOrNone=resultsDirPath,
+            loadDiagramWarningOrNone=loadDiagramWarning,
+        )
 
     @staticmethod
     def createForExampleProject(

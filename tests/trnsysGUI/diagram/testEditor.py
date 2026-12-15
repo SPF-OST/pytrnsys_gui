@@ -27,22 +27,6 @@ from . import _testHelper as _th
 
 
 def getProjects() -> _tp.Iterable[_th.Project]:
-    yield _th.Project.createForExampleProject(
-        "TRIHP_dualSource", exampleDirNameToCopyFrom="examplesToBeCompleted"
-    )
-    yield _th.Project.createForExampleProject("icegrid")
-
-    resultsDirPath = _pl.Path("results")
-    loadDiagramWarning = _th.LoadDiagramWarning(
-        "Orphaned ddck folders",
-        "The following ddck folder does not have a corresponding component in the diagram:\n\tdhw_demand",
-    )
-    yield _th.Project.createForExampleProject(
-        "solar_dhw_GUI",
-        resultsDirPath=resultsDirPath,
-        loadDiagramWarning=loadDiagramWarning,
-    )
-
     yield from getTestProjects()
 
 
@@ -55,7 +39,30 @@ def getTestProjects() -> _tp.Iterable[_th.Project]:
     ]
     for testProjectTestCaseDirPath in testProjectTestCaseDirPaths:
         projectName = testProjectTestCaseDirPath.name
-        yield _th.Project.createForTestProject(projectName)
+        yield _createTestProject(projectName)
+
+
+def _createTestProject(projectName: str) -> _th.Project:
+    # icegrid, solar_dhw_GUI and TRIHP_dualSource were examples: their diagrams are saved in old model versions
+    # and have complex hydraulics. Apart from the ddcks the GUI exports, they keep the old project structure (global
+    # visibility). Their "control" ddck folder was renamed to "user_control", which the GUI doesn't report as orphaned.
+    if projectName == "solar_dhw_GUI":
+        return _th.Project.createForTestProject(
+            projectName,
+            resultsDirPath=_pl.Path("results"),
+            loadDiagramWarning=_createOrphanedDdckFolderWarning("dhw_demand"),
+        )
+
+    return _th.Project.createForTestProject(projectName)
+
+
+def _createOrphanedDdckFolderWarning(
+    folderName: str,
+) -> _th.LoadDiagramWarning:
+    return _th.LoadDiagramWarning(
+        "Orphaned ddck folders",
+        f"The following ddck folder does not have a corresponding component in the diagram:\n\t{folderName}",
+    )
 
 
 TEST_CASES = [_pt.param(p, id=p.testId) for p in getProjects()]
