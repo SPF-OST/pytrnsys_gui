@@ -334,10 +334,6 @@ class Type1924_TesPlugFlow:
         lines = "CONSTANTS #\n"
         line = "Vol=1          ! 1: m3, volume of store\n"
         lines = lines + line
-        # line = "RhoWat=RhoWat  ! 2: kg/m3, density of storage media\n"
-        # lines = lines + line
-        # line = "CpWat=CpWat    ! 3: kJ/kgK, specific heat of storage media\n"
-        # lines = lines + line
         line = "lamZ=0.6       ! 4: W/mK, effective vertical thermal conductivity of TES\n"
         lines = lines + line
         line = "Heigh=1.       ! 5: m, storage height\n"
@@ -585,7 +581,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getInputsFromOtherDdck(self, inputs):
+    def getInputsFromOtherDdck(self):
 
         lines = self.sLine + "**inputs from other ddck\n" + self.sLine
 
@@ -611,9 +607,6 @@ class Type1924_TesPlugFlow:
     def getOutputsToOtherDdck(self, inputs):
 
         nUnit = inputs["nUnit"]
-        nTes = inputs["nTes"]
-        nHx = inputs["nHx"]
-        nPorts = inputs["nPorts"]
 
         lines = self.sLine + "**outputs to other ddck\n" + self.sLine
 
@@ -657,20 +650,11 @@ class Type1924_TesPlugFlow:
             line = "Qdp%d=[%d,%d] ! \n" % (idPort + 1, nUnit, 30 + idPort + 1)
             lines = lines + line
 
-        nEq = 21
         line = "EQUATIONS #\n"
         lines = lines + line
 
         line = "TAvg = [%d,180] ! Average storage temperature \n" % (nUnit)
         lines = lines + line
-        # line = "***Temperatures at 10 equally distributed height \n"
-        # lines = lines + line
-        # counter = 21
-        # for i in range(10):
-        #    height = 0.05 + 0.1 * i
-        #    line = "T%d =[%d,%d] !temperature at %.2f \n" % (i + 1, nUnit, counter, height)
-        #    lines = lines + line
-        #    counter = counter + 1
 
         line = "***Temperatures at 10 sensors user defined height\n"
         lines = lines + line
@@ -922,10 +906,6 @@ class Type1924_TesPlugFlow:
                 "@energy(in, el, %sAux)     = qHeatSource\n" % (tankName)
             )
 
-        # lines = lines + ("qSysOut_%sLoss = QLoss_Tes%d\n" % (tankName, self.inputs["nTes"]))
-        # lines = lines + ("qSysOut_%sAcum = QAcum_Tes%d\n" % (tankName, self.inputs["nTes"]))
-        # lines = lines + ("elSysIn_Q_%sAux = qHeatSource_Tes%d\n" % (tankName, self.inputs["nTes"]))
-
         elif typeFile == "dck":
             self.extension = "dck"
             lines = self.getHead()
@@ -995,7 +975,7 @@ class Type1924_TesPlugFlow:
             counter = counter + 10
 
         lines = lines + "\n"
-        lines = lines + self.getInputsFromOtherDdck(self.inputs)
+        lines = lines + self.getInputsFromOtherDdck()
 
         lines = lines + "\n"
         lines = lines + self.getOutputsToOtherDdck(self.inputs)
