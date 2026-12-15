@@ -177,6 +177,12 @@ paths that contain the checkout's name, and TRNSYS isn't long-path aware. In a c
 deep, `testMassFlowSolver` crashed TRNSYS for the projects with long names
 (`ex-hx-two-flow-solver-parameter-lines_*_99`).
 
+Some decks exceed the equation limit of a stock TRNSYS 18 (TRNSYS message 22), so their tests fail locally. So far:
+the mass flow solver deck of `ex-hx-two-flow-solver-parameter-lines_complex_99` (`testMassFlowSolver`). CI's TRNSYS
+has a custom TRNDll with a higher limit (`C:\CI-Programs\TRNSYS18_pytrnsys`): regenerate such expected files with a
+TRNSYS like it. When tests fail in CI, the job uploads the `tests` folder with the actual outputs as the artifact
+`tests-folder-windows`.
+
 The tests run TRNSYS from `C:\TRNSYS18\Exe\TrnEXE.exe`, and it must be a TRNSYS kernel compiled with a higher
 limit on the number of CONSTANTs and EQUATIONs: the pytrnsys developers provide it, get in touch at
 spf-info@ost.ch. With the stock kernel, `testMassFlowSolver` fails for
