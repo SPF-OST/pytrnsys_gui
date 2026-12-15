@@ -535,7 +535,7 @@ class Type1924_TesPlugFlow:
             else:
                 line = "zero zero zero\n"
             lines = lines + line
-        lines = lines + "****************\n$TRoomStore"  # This adds one input
+        lines = lines + "****************\nTRoomStore"  # This adds one input
         lines = lines + "\n***************** 6 HX INPUTS ******************\n"
 
         for idHx in range(self.nMaxHx):  # This adds 18 inputs
@@ -596,6 +596,14 @@ class Type1924_TesPlugFlow:
         line = "CpWat = $FwaterCp  ! kJ/kgK, specific heat of storage media\n"
         lines = lines + line
         line = "PI = $PI \n"
+        lines = lines + line
+
+        lines = lines + "EQUATIONS 1\n"
+        line = (
+            "TRoomStore = $TRoomStore  ! degC, ambient of the storage tank: the room temperature "
+            "of pipes and storage tanks, unless a config sets it per storage tank "
+            '(e.g. "deck %sTRoomStore <variable>")\n' % self.nameTes
+        )
         lines = lines + line
 
         return lines

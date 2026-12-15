@@ -43,6 +43,8 @@ CONSTANTS #
 RhoWat = $FwaterRho  ! kg/m3, density of storage media
 CpWat = $FwaterCp  ! kJ/kgK, specific heat of storage media
 PI = $PI 
+EQUATIONS 1
+TRoomStore = $TRoomStore  ! degC, ambient of the storage tank: the room temperature of pipes and storage tanks, unless a config sets it per storage tank (e.g. "deck TesTRoomStore <variable>")
 
 *************************************
 **outputs to other ddck
@@ -206,7 +208,7 @@ zero zero zero
 zero zero zero
 zero zero zero
 ****************
-$TRoomStore
+TRoomStore
 ***************** 6 HX INPUTS ******************
 zero zero zero
 zero zero zero

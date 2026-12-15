@@ -2160,6 +2160,8 @@ CONSTANTS 3
 combiTesRhoWat = FwaterRho  ! kg/m3, density of storage media
 combiTesCpWat = FwaterCp  ! kJ/kgK, specific heat of storage media
 combiTesPI = PI 
+EQUATIONS 1
+combiTesTRoomStore = TRoomStore  ! degC, ambient of the storage tank: the room temperature of pipes and storage tanks, unless a config sets it per storage tank (e.g. "deck combiTesTRoomStore <variable>")
 EQUATIONS 11
 combiTes_T1 =[92,21]  !Changed automatically
 combiTes_T2 =[92,22]  !Changed automatically
@@ -2323,7 +2325,7 @@ combiTeszero combiTeszero combiTeszero
 combiTeszero combiTeszero combiTeszero
 combiTeszero combiTeszero combiTeszero
 combiTeszero combiTeszero combiTeszero
-TRoomStore
+combiTesTRoomStore
 combiTesThx1In combiTesMfrhx1 combiTesThx1InRev
 combiTeszero combiTeszero combiTeszero
 combiTeszero combiTeszero combiTeszero

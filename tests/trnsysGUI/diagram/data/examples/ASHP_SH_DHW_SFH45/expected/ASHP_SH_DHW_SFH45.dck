@@ -2217,6 +2217,8 @@ CONSTANTS 3
 TesDhwRhoWat = FwaterRho  ! kg/m3, density of storage media
 TesDhwCpWat = FwaterCp  ! kJ/kgK, specific heat of storage media
 TesDhwPI = PI 
+EQUATIONS 1
+TesDhwTRoomStore = TRoomStore  ! degC, ambient of the storage tank: the room temperature of pipes and storage tanks, unless a config sets it per storage tank (e.g. "deck TesDhwTRoomStore <variable>")
 EQUATIONS 11
 TesDhw_T1 =[96,21]  !Changed automatically
 TesDhw_T2 =[96,22]  !Changed automatically
@@ -2370,7 +2372,7 @@ TesDhwzero TesDhwzero TesDhwzero
 TesDhwzero TesDhwzero TesDhwzero
 TesDhwzero TesDhwzero TesDhwzero
 TesDhwzero TesDhwzero TesDhwzero
-TRoomStore
+TesDhwTRoomStore
 TesDhwThx1In TesDhwMfrhx1 TesDhwThx1InRev
 TesDhwzero TesDhwzero TesDhwzero
 TesDhwzero TesDhwzero TesDhwzero
@@ -2466,6 +2468,8 @@ CONSTANTS 3
 TesShRhoWat = FwaterRho  ! kg/m3, density of storage media
 TesShCpWat = FwaterCp  ! kJ/kgK, specific heat of storage media
 TesShPI = PI 
+EQUATIONS 1
+TesShTRoomStore = TRoomStore  ! degC, ambient of the storage tank: the room temperature of pipes and storage tanks, unless a config sets it per storage tank (e.g. "deck TesShTRoomStore <variable>")
 EQUATIONS 11
 TesSh_T1 =[100,21]  !Changed automatically
 TesSh_T2 =[100,22]  !Changed automatically
@@ -2597,7 +2601,7 @@ TesShzero TesShzero TesShzero
 TesShzero TesShzero TesShzero
 TesShzero TesShzero TesShzero
 TesShzero TesShzero TesShzero
-TRoomStore
+TesShTRoomStore
 TesShzero TesShzero TesShzero
 TesShzero TesShzero TesShzero
 TesShzero TesShzero TesShzero

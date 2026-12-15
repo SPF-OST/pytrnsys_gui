@@ -784,6 +784,8 @@ CONSTANTS 3
 DhwRhoWat = FwaterRho  ! kg/m3, density of storage media
 DhwCpWat = FwaterCp  ! kJ/kgK, specific heat of storage media
 DhwPI = PI 
+EQUATIONS 1
+DhwTRoomStore = TRoomStore  ! degC, ambient of the storage tank: the room temperature of pipes and storage tanks, unless a config sets it per storage tank (e.g. "deck DhwTRoomStore <variable>")
 EQUATIONS 11
 Dhw_T1 =[39,21]  !Changed automatically
 Dhw_T2 =[39,22]  !Changed automatically
@@ -937,7 +939,7 @@ Dhwzero Dhwzero Dhwzero
 Dhwzero Dhwzero Dhwzero
 Dhwzero Dhwzero Dhwzero
 Dhwzero Dhwzero Dhwzero
-TRoomStore
+DhwTRoomStore
 DhwThx1In DhwMfrhx1 DhwThx1InRev
 Dhwzero Dhwzero Dhwzero
 Dhwzero Dhwzero Dhwzero
