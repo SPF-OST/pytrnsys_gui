@@ -159,10 +159,15 @@ python .\dev-tools\devTools.py -s -u
 
 The unit tests leave untracked output files under `tests\**\data\`. To list them, run `git clean -nd -- tests`.
 Remove them before rerunning the tests: some tests fail if they're still there (e.g.
-`testHydraulicModesGui.py::testRunModesInvalidDckUnmodifiedDlls`).
+`testHydraulicModesGui.py::testRunModesInvalidDckUnmodifiedDlls`). Stage new expected files and test projects before
+you remove that output with `git clean -fd -- tests`.
 
 The editor tests delete untracked files in a test project's folder before they run (`Helper.setup` in
 `tests/trnsysGUI/diagram/_testHelper.py`): stage new test projects and new files in existing ones first.
+
+Don't commit generated files in a test project's folder, e.g. `ddck/user_control/user_control_default.ddck`. The setup
+only deletes untracked files, so a committed one makes the export ask whether to overwrite it, and that blocks the run.
+Add test projects file by file and check `git status`, rather than `git add -A` on a test folder.
 
 Tests must not show message boxes: a box blocks the test run, possibly behind other windows. Set the test up so that
 none appears; patch `QMessageBox` only for a warning the test expects, and check it (see `LoadDiagramWarningHelper`).

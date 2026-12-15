@@ -19,6 +19,7 @@ For setup, checks and tests, see `DEVELOPER-README.md`; for how the code is orga
    (`checkIfProjectEnviromentIsValid` in `trnsysGUI/project.py`). Keep to that when creating example projects or
    test data by hand.
 3. An editor test that hangs is usually waiting on a modal `QMessageBox`, possibly hidden behind other windows (see
-   the note on message boxes in `DEVELOPER-README.md`).
+   the note on message boxes in `DEVELOPER-README.md`). Run long test runs in the background and treat about 90 s
+   without new output as a hang, not as slowness.
 4. TRNSYS variable names are case-insensitive: scripts that match them (e.g. across ddcks) must compare them
    case-insensitively.
