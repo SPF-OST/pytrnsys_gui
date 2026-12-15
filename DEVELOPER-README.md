@@ -210,3 +210,6 @@ SonarCloud analyses every PR and every push to `master`, and its quality gate sh
 3. To suppress an issue, put `# NOSONAR` at the end of the line Sonar reports it on. If black would wrap that line,
    shorten it, e.g. with a type alias.
 4. Don't write the word NOSONAR anywhere else in a comment: Sonar reads it as a malformed suppression (`S7632`).
+5. `devTools.py` doesn't run Sonar. Before calling a PR ready, check all its checks with `gh pr checks <n>`, and list
+   the gate's findings with
+   https://sonarcloud.io/api/issues/search?componentKeys=SPF-OST_pytrnsys_gui&pullRequest=<n>&resolved=false.
