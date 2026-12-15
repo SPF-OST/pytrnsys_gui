@@ -31,7 +31,8 @@ For how the code is organized, see [ARCHITECTURE.md](ARCHITECTURE.md).
 ##### Recommended
 * [PyCharm Community IDE](https://www.jetbrains.com/pycharm/download)
 * [Ghostscript](https://ghostscript.com/releases/gsdnld.html): without it, the unit test `testMplInstallation` fails,
-  as matplotlib can only compare PDF images with Ghostscript installed.
+  and the regime exporter's image tests (`testPrintRegimesAndCopyFiles.py`) are skipped, as matplotlib can only
+  compare PDF images with Ghostscript installed.
 
 #### Getting started
 
@@ -171,6 +172,10 @@ Add test projects file by file and check `git status`, rather than `git add -A` 
 
 Tests must not show message boxes: a box blocks the test run, possibly behind other windows. Set the test up so that
 none appears; patch `QMessageBox` only for a warning the test expects, and check it (see `LoadDiagramWarningHelper`).
+
+The tests run DPI-unaware, i.e. as on a screen without scaling, whatever your display settings (`tests/conftest.py`):
+the regime exporter's expected PDFs and SVGs depend on the DPI, because text sizes do. Expected files regenerated
+locally therefore match CI's.
 
 Run the tests in a checkout named `pytrnsys_gui` at a short path: the `testConfigFileUpdater` tests compare
 paths that contain the checkout's name, and TRNSYS isn't long-path aware. In a checkout about 115 characters
