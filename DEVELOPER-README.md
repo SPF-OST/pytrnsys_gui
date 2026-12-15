@@ -126,6 +126,12 @@ The unit tests leave untracked output files under `tests\**\data\`. To list them
 Remove them before rerunning the tests: some tests fail if they're still there (e.g.
 `testHydraulicModesGui.py::testRunModesInvalidDckUnmodifiedDlls`).
 
+The editor tests delete untracked files in a test project's folder before they run (`Helper.setup` in
+`tests/trnsysGUI/diagram/_testHelper.py`): stage new test projects and new files in existing ones first.
+
+Tests must not show message boxes: a box blocks the test run, possibly behind other windows. Set the test up so that
+none appears; patch `QMessageBox` only for a warning the test expects, and check it (see `LoadDiagramWarningHelper`).
+
 Run the tests in a checkout named `pytrnsys_gui` at a short path: the `testConfigFileUpdater` tests compare
 paths that contain the checkout's name, and TRNSYS isn't long-path aware. In a checkout about 115 characters
 deep, `testMassFlowSolver` crashed TRNSYS for the projects with long names

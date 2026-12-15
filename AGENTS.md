@@ -20,3 +20,7 @@ For setup, checks and tests, see `DEVELOPER-README.md`; for how the code is orga
    contains a `ddck` folder; otherwise it offers to migrate the project to a new folder
    (`checkIfProjectEnviromentIsValid` in `trnsysGUI/project.py`). Keep to that when creating example projects or
    test data by hand.
+3. An editor test that hangs is usually waiting on a modal `QMessageBox`, possibly hidden behind other windows (see
+   the note on message boxes in `DEVELOPER-README.md`).
+4. TRNSYS variable names are case-insensitive: scripts that match them (e.g. across ddcks) must compare them
+   case-insensitively.
