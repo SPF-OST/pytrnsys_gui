@@ -681,6 +681,20 @@ class TestEditor:
             in supplyWaterEquation
         )
 
+    def testExportHydraulicControlDefinesRoomTemperature(
+        self, qtbot, monkeypatch
+    ) -> None:
+        editor = self._loadEditorWithSupply(qtbot, monkeypatch)
+
+        controlDdckText = _pl.Path(editor.exportHydraulicControl()).read_text(
+            encoding="windows-1252"
+        )
+
+        controlDdckLines = controlDdckText.splitlines()
+        assert any(
+            line.startswith("$TRoomStore = 10") for line in controlDdckLines
+        )
+
     def _loadEditorWithSupply(
         self, qtbot, monkeypatch
     ) -> _de.Editor:  # type: ignore[name-defined]
@@ -711,20 +725,6 @@ class TestEditor:
         return type9352Text, juliaText
 
     @staticmethod
-    def testExportHydraulicControlDefinesRoomTemperature(
-        self, qtbot, monkeypatch
-    ) -> None:
-        editor = self._loadEditorWithSupply(qtbot, monkeypatch)
-
-        controlDdckText = _pl.Path(editor.exportHydraulicControl()).read_text(
-            encoding="windows-1252"
-        )
-
-        controlDdckLines = controlDdckText.splitlines()
-        assert any(
-            line.startswith("$TRoomStore = 10") for line in controlDdckLines
-        )
-
     def _exportHydraulicsAndReadText(
         editor: _de.Editor,  # type: ignore[name-defined]
         massFlowSolver: _mfsol.MassFlowSolver,
