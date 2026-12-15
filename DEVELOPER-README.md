@@ -182,17 +182,13 @@ paths that contain the checkout's name, and TRNSYS isn't long-path aware. In a c
 deep, `testMassFlowSolver` crashed TRNSYS for the projects with long names
 (`ex-hx-two-flow-solver-parameter-lines_*_99`).
 
-Some decks exceed the equation limit of a stock TRNSYS 18 (TRNSYS message 22), so their tests fail locally. So far:
-the mass flow solver deck of `ex-hx-two-flow-solver-parameter-lines_complex_99` (`testMassFlowSolver`). CI's TRNSYS
-has a custom TRNDll with a higher limit (`C:\CI-Programs\TRNSYS18_pytrnsys`): regenerate such expected files with a
-TRNSYS like it. When tests fail in CI, the job uploads the `tests` folder with the actual outputs as the artifact
-`tests-folder-windows`.
-
-The tests run TRNSYS from `C:\TRNSYS18\Exe\TrnEXE.exe`, and it must be a TRNSYS kernel compiled with a higher
-limit on the number of CONSTANTs and EQUATIONs: the pytrnsys developers provide it, get in touch at
-spf-info@ost.ch. With the stock kernel, `testMassFlowSolver` fails for
-`ex-hx-two-flow-solver-parameter-lines_complex_99`, because TRNSYS stops with error 22 ("The array which holds
-the EQUATIONs and CONSTANTs has been corruped").
+Some decks exceed the equation limit of a stock TRNSYS 18: TRNSYS stops with error 22 ("The array which holds the
+EQUATIONs and CONSTANTs has been corruped"). So far: the mass flow solver deck of
+`ex-hx-two-flow-solver-parameter-lines_complex_99` (`testMassFlowSolver`). The tests therefore need a TRNSYS kernel
+compiled with a higher limit on the number of CONSTANTs and EQUATIONs, at `C:\TRNSYS18\Exe\TrnEXE.exe` (CI:
+`C:\CI-Programs\TRNSYS18_pytrnsys`): the pytrnsys developers provide it, get in touch at spf-info@ost.ch. Regenerate
+such expected files with it. When tests fail in CI, the job uploads the `tests` folder with the actual outputs as the
+artifact `tests-folder-windows`.
 
 To run the tests on another commit without touching your checkout, use a worktree in a folder that is also named
 `pytrnsys_gui`, at a short path (`git worktree add --detach <dir>\pytrnsys_gui <commit>`). Generate the UI code
