@@ -1,0 +1,4 @@
+defaultName: ES
+description: "Energy sources and costs: sums of the energy sources at the system boundary (fuels, grid import / export, solar) with their prices, CO2 and primary energy (no ports)"
+standalone: true
+size: [100, 100]
