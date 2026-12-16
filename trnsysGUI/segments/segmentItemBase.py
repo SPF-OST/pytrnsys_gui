@@ -192,16 +192,19 @@ class SegmentItemBase(_qtw.QGraphicsItemGroup):
             if event.button() == _qtc.Qt.LeftButton:
                 self.connection.selectConnection()
             return
+
         self.connection.onMousePressed(self, event)
 
     @_tp.override
     def mouseMoveEvent(self, event: _qtw.QGraphicsSceneMouseEvent) -> None:
         if self._isDiagramFrozen():
             return
+
         self.connection.onMouseMoved(event)
 
     @_tp.override
     def mouseReleaseEvent(self, event: _qtw.QGraphicsSceneMouseEvent) -> None:
         if self._isDiagramFrozen():
             return
+
         self.connection.onMouseReleased(event)
