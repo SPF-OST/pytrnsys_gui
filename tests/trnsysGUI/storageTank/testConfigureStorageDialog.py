@@ -16,15 +16,18 @@ _PROJECT_NAME = "diagramForConfigStorageDialog"
 
 class TestConfigureStorageDialog:
     storageTank = None
+    mainWindow = None
 
     @_pt.fixture()
     def storageDialog(self, qtbot, monkeypatch) -> ConfigureStorageDialog:
         monkeypatch.setattr(QMessageBox, "exec", lambda qbox: QMessageBox.Ok)
 
-        mainWindow = utils.createMainWindow(_PROJECT_DIR, _PROJECT_NAME)
-        qtbot.addWidget(mainWindow)
+        # qtbot only keeps a weak reference: without this one, the garbage collector can delete the main
+        # window, and with it the scene, in the middle of a test.
+        self.mainWindow = utils.createMainWindow(_PROJECT_DIR, _PROJECT_NAME)
+        qtbot.addWidget(self.mainWindow)
         self.storageTank = utils.getDesiredTrnsysObjectFromList(
-            mainWindow.editor.trnsysObj, stw.StorageTank  # type: ignore
+            self.mainWindow.editor.trnsysObj, stw.StorageTank  # type: ignore
         )
         configureStorageDialog = self.storageTank.createStorageDialog()
         qtbot.addWidget(configureStorageDialog)
