@@ -20,6 +20,7 @@ import trnsysGUI.connection.doublePipeConnection as _dpc
 import trnsysGUI.connection.names as _cnames
 import trnsysGUI.connection.singlePipeConnection as _spc
 import trnsysGUI.electrical.connection as _econn
+import trnsysGUI.flowVisualization as _fv
 import trnsysGUI.massFlowSolver.names as _mnames
 import trnsysGUI.massFlowSolver.networkModel as _mfn
 import trnsysGUI.warningsAndErrors as _werrors
@@ -44,63 +45,6 @@ _DISTRIBUTION_BLOCKS = (
 _MIN_ELECTRICAL_WIDTH = 1.5
 _MAX_ELECTRICAL_WIDTH = 8.0
 
-# Temperature colour scales, from min (0) to max (1)
-_COLOR_SCALES = {
-    # blue -> cyan -> green -> yellow -> red
-    "Default": [
-        (0.0, (0, 0, 200)),
-        (0.25, (0, 160, 255)),
-        (0.5, (32, 192, 64)),
-        (0.75, (255, 208, 0)),
-        (1.0, (208, 0, 0)),
-    ],
-    # viridis: dark purple -> blue -> green -> yellow, readable with colour blindness and in grey
-    "Colour-blind safe": [
-        (0.0, (68, 1, 84)),
-        (0.25, (59, 82, 139)),
-        (0.5, (33, 145, 140)),
-        (0.75, (94, 201, 98)),
-        (1.0, (253, 231, 37)),
-    ],
-    # heat map: dark blue -> blue -> purple -> red -> dark red (no white middle: stays visible on white)
-    "Heat map": [
-        (0.0, (5, 30, 90)),
-        (0.25, (40, 100, 190)),
-        (0.5, (140, 80, 160)),
-        (0.75, (215, 45, 45)),
-        (1.0, (100, 0, 15)),
-    ],
-}
-_COLOR_SCALE_STOPS = _COLOR_SCALES["Default"]
-
-
-def getTemperatureColor(
-    temperature: float,
-    minTemperature: float,
-    maxTemperature: float,
-    stops=None,
-) -> _qtg.QColor:
-    """Colour of a temperature on the scale; values outside [min, max] get the end colours."""
-    stops = stops or _COLOR_SCALE_STOPS
-    if maxTemperature <= minTemperature:
-        fraction = 0.5
-    else:
-        fraction = (temperature - minTemperature) / (
-            maxTemperature - minTemperature
-        )
-    fraction = min(1.0, max(0.0, fraction))
-    for (lowerStop, lowerColor), (upperStop, upperColor) in zip(
-        stops, stops[1:]
-    ):
-        if fraction <= upperStop:
-            weight = (fraction - lowerStop) / (upperStop - lowerStop)
-            red, green, blue = (
-                round(lower + (upper - lower) * weight)
-                for lower, upper in zip(lowerColor, upperColor)
-            )
-            return _qtg.QColor(red, green, blue)
-    return _qtg.QColor(*stops[-1][1])
-
 
 class _DayMonthPicker(_qtw.QFrame):
     """Pop-up to pick a day: a month list and the day numbers 1..31.
@@ -122,6 +66,8 @@ class _DayMonthPicker(_qtw.QFrame):
         "Dec",
     ]
 
+    _DAYS_PER_ROW = 7
+
     def __init__(self, dateTimeEdit: _qtw.QDateTimeEdit, onPicked):
         super().__init__(None, _qtc.Qt.Popup)
         self.setFrameShape(_qtw.QFrame.StyledPanel)
@@ -129,25 +75,15 @@ class _DayMonthPicker(_qtw.QFrame):
         self._onPicked = onPicked
         self._first = dateTimeEdit.minimumDateTime().date()
         self._last = dateTimeEdit.maximumDateTime().date()
-        firstYear = self._first.year()
 
-        self._months = []  # (year, month) in the range of the file
-        year, month = self._first.year(), self._first.month()
-        while (year, month) <= (self._last.year(), self._last.month()):
-            self._months.append((year, month))
-            year, month = (year + 1, 1) if month == 12 else (year, month + 1)
-
-        self._monthComboBox = _qtw.QComboBox()
-        severalYears = self._last.year() > firstYear
-        for year, month in self._months:
-            label = self._MONTH_NAMES[month - 1]
-            if severalYears:
-                label += f" (year {year - firstYear + 1})"
-            self._monthComboBox.addItem(label)
-        current = dateTimeEdit.date()
-        self._monthComboBox.setCurrentIndex(
-            self._months.index((current.year(), current.month()))
+        self._yearsAndMonths = _fv.getYearsAndMonths(
+            self._first.year(),
+            self._first.month(),
+            self._last.year(),
+            self._last.month(),
         )
+
+        self._monthComboBox = self._createMonthComboBox()
         self._monthComboBox.currentIndexChanged.connect(self._fillDays)
 
         self._daysLayout = _qtw.QGridLayout()
@@ -157,25 +93,57 @@ class _DayMonthPicker(_qtw.QFrame):
         layout.addLayout(self._daysLayout)
         self._fillDays()
 
+    def _createMonthComboBox(self) -> _qtw.QComboBox:
+        monthComboBox = _qtw.QComboBox()
+
+        firstYear = self._first.year()
+        hasSeveralYears = self._last.year() > firstYear
+        for year, month in self._yearsAndMonths:
+            label = self._MONTH_NAMES[month - 1]
+            if hasSeveralYears:
+                label += f" (year {year - firstYear + 1})"
+            monthComboBox.addItem(label)
+
+        current = self._edit.date()
+        currentMonthIndex = self._yearsAndMonths.index(
+            (current.year(), current.month())
+        )
+        monthComboBox.setCurrentIndex(currentMonthIndex)
+
+        return monthComboBox
+
     def _fillDays(self) -> None:
+        self._removeDayButtons()
+
+        monthIndex = self._monthComboBox.currentIndex()
+        year, month = self._yearsAndMonths[monthIndex]
+        current = self._edit.date()
+        nDaysInMonth = _qtc.QDate(year, month, 1).daysInMonth()
+        for day in range(1, nDaysInMonth + 1):
+            date = _qtc.QDate(year, month, day)
+            button = self._createDayButton(date, current)
+            # A week's worth of days per row, but without weekdays.
+            row, column = divmod(day - 1, self._DAYS_PER_ROW)
+            self._daysLayout.addWidget(button, row, column)
+
+    def _removeDayButtons(self) -> None:
         while self._daysLayout.count():
-            oldButton = self._daysLayout.takeAt(0).widget()
+            oldItem = self._daysLayout.takeAt(0)
+            oldButton = oldItem.widget()
             oldButton.hide()
             oldButton.deleteLater()
-        year, month = self._months[self._monthComboBox.currentIndex()]
-        current = self._edit.date()
-        for day in range(1, _qtc.QDate(year, month, 1).daysInMonth() + 1):
-            date = _qtc.QDate(year, month, day)
-            button = _qtw.QToolButton()
-            button.setText(str(day))
-            button.setFixedSize(30, 24)
-            button.setEnabled(self._first <= date <= self._last)
-            if date == current:
-                button.setStyleSheet("font-weight: bold")
-            button.clicked.connect(lambda _=False, d=date: self._pick(d))
-            self._daysLayout.addWidget(
-                button, (day - 1) // 7, (day - 1) % 7
-            )  # 7 per row, no weekdays
+
+    def _createDayButton(
+        self, date: _qtc.QDate, current: _qtc.QDate
+    ) -> _qtw.QToolButton:
+        button = _qtw.QToolButton()
+        button.setText(str(date.day()))
+        button.setFixedSize(30, 24)
+        button.setEnabled(self._first <= date <= self._last)
+        if date == current:
+            button.setStyleSheet("font-weight: bold")
+        button.clicked.connect(lambda _=False, d=date: self._pick(d))
+        return button
 
     def _pick(self, date: _qtc.QDate) -> None:
         dateTime = _qtc.QDateTime(date, self._edit.time(), _qtc.Qt.UTC)
@@ -191,7 +159,7 @@ class _ColorBar(_qtw.QWidget):
         super().__init__(parent)
         self._minTemperature = 0.0
         self._maxTemperature = 100.0
-        self._stops = _COLOR_SCALE_STOPS
+        self._stops = _fv.DEFAULT_COLOR_SCALE_STOPS
         self.setMinimumHeight(42)
         self.setMinimumWidth(300)
 
@@ -204,50 +172,52 @@ class _ColorBar(_qtw.QWidget):
         self._stops = stops
         self.update()
 
-    def paintEvent(self, event):  # pylint: disable=unused-argument
+    def paintEvent(self, _event):
         painter = _qtg.QPainter(self)
         painter.setRenderHint(_qtg.QPainter.Antialiasing)
         left, right, barHeight = 10, self.width() - 40, 16
-        gradient = _qtg.QLinearGradient(left, 0, right, 0)
-        for stop, color in self._stops:
-            gradient.setColorAt(stop, _qtg.QColor(*color))
-        barRect = _qtc.QRectF(left, 2, right - left, barHeight)
-        painter.fillRect(barRect, _qtg.QBrush(gradient))
-        painter.setPen(_qtg.QColor(80, 80, 80))
-        painter.drawRect(barRect)
+
+        self._paintBar(painter, left, right, barHeight)
 
         span = self._maxTemperature - self._minTemperature
         if span <= 0:
             return
-        tickStep = _getNiceTickStep(span)
-        firstTick = _np.ceil(self._minTemperature / tickStep) * tickStep
-        tick = firstTick
-        while tick <= self._maxTemperature + 1e-9:
+
+        self._paintTicks(painter, left, right, barHeight)
+
+        unitRect = _qtc.QRectF(right + 6, 2, 34, barHeight)
+        painter.drawText(unitRect, _qtc.Qt.AlignVCenter, "°C")
+
+    def _paintBar(
+        self, painter: _qtg.QPainter, left: float, right: float, barHeight: int
+    ) -> None:
+        gradient = _qtg.QLinearGradient(left, 0, right, 0)
+        for stop, color in self._stops:
+            stopColor = _qtg.QColor(*color)
+            gradient.setColorAt(stop, stopColor)
+
+        barRect = _qtc.QRectF(left, 2, right - left, barHeight)
+        gradientBrush = _qtg.QBrush(gradient)
+        painter.fillRect(barRect, gradientBrush)
+
+        frameColor = _qtg.QColor(80, 80, 80)
+        painter.setPen(frameColor)
+        painter.drawRect(barRect)
+
+    def _paintTicks(
+        self, painter: _qtg.QPainter, left: float, right: float, barHeight: int
+    ) -> None:
+        span = self._maxTemperature - self._minTemperature
+        ticks = _fv.getTicks(self._minTemperature, self._maxTemperature)
+        for tick in ticks:
             x = left + (tick - self._minTemperature) / span * (right - left)
-            painter.drawLine(
-                _qtc.QPointF(x, 2 + barHeight), _qtc.QPointF(x, 6 + barHeight)
-            )
-            label = f"{tick:g}"
-            painter.drawText(
-                _qtc.QRectF(x - 20, 8 + barHeight, 40, 14),
-                _qtc.Qt.AlignHCenter,
-                label,
-            )
-            tick += tickStep
-        painter.drawText(
-            _qtc.QRectF(right + 6, 2, 34, barHeight),
-            _qtc.Qt.AlignVCenter,
-            "°C",
-        )
 
+            tickStart = _qtc.QPointF(x, 2 + barHeight)
+            tickEnd = _qtc.QPointF(x, 6 + barHeight)
+            painter.drawLine(tickStart, tickEnd)
 
-def _getNiceTickStep(span: float) -> float:
-    rawStep = span / 10
-    magnitude = 10 ** _np.floor(_np.log10(rawStep))
-    for factor in (1, 2, 5, 10):
-        if rawStep <= factor * magnitude:
-            return factor * magnitude
-    return 10 * magnitude
+            labelRect = _qtc.QRectF(x - 20, 8 + barHeight, 40, 14)
+            painter.drawText(labelRect, _qtc.Qt.AlignHCenter, f"{tick:g}")
 
 
 class MassFlowVisualizer(_qtw.QDialog):
@@ -382,9 +352,9 @@ class MassFlowVisualizer(_qtw.QDialog):
         self._colorBar = _ColorBar()
         self._colorBar.setRange(self._minTemperature, self._maxTemperature)
 
-        self._colorScaleStops = _COLOR_SCALES["Default"]
+        self._colorScaleStops = _fv.COLOR_SCALES["Default"]
         self._colorScaleComboBox = _qtw.QComboBox()
-        self._colorScaleComboBox.addItems(list(_COLOR_SCALES))
+        self._colorScaleComboBox.addItems(list(_fv.COLOR_SCALES))
         self._colorScaleComboBox.setToolTip(
             "Default: blue - green - red\n"
             "Colour-blind safe: purple - green - yellow (viridis)\n"
@@ -626,7 +596,7 @@ class MassFlowVisualizer(_qtw.QDialog):
                 if massFlow == 0 or _pd.isna(temperature):
                     t.setColor(thickValue, mfr="ZeroMfr")
                 else:
-                    color = getTemperatureColor(
+                    color = _fv.getTemperatureColor(
                         temperature,
                         self._minTemperature,
                         self._maxTemperature,
@@ -969,7 +939,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.advance()
 
     def _onColorScaleChanged(self, name: str) -> None:
-        self._colorScaleStops = _COLOR_SCALES[name]
+        self._colorScaleStops = _fv.COLOR_SCALES[name]
         self._colorBar.setStops(self._colorScaleStops)
         self.advance()
 
