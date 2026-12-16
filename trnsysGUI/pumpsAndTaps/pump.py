@@ -41,13 +41,13 @@ class Pump(
 
     @property
     def inputPort(self) -> _spi.SinglePipePortItem:
-        return self._getSingleSinglePortItem(self.inputs)
+        return self._getSingleSinglePipePortItem(self.inputs)
 
     @property
     def outputPort(self) -> _spi.SinglePipePortItem:
-        return self._getSingleSinglePortItem(self.outputs)
+        return self._getSingleSinglePipePortItem(self.outputs)
 
-    def _getSingleSinglePortItem(
+    def _getSingleSinglePipePortItem(
         self, portItems: _cabc.Sequence[_pib.PortItemBase]
     ) -> _spi.SinglePipePortItem:
         portItem = _com.getSingle(portItems)

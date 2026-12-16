@@ -529,12 +529,7 @@ class StorageTank(
 
         partsWithOtherFluid = self._getPartsWithLoopFluidOtherThanWater()
         if partsWithOtherFluid:
-            _qtw.QMessageBox.warning(
-                None,
-                "Loop fluids other than water",
-                "The ddck was exported, but the storage tank model assumes water for:\n\n"
-                + "\n".join(partsWithOtherFluid),
-            )
+            _warnThatModelAssumesWater(partsWithOtherFluid)
 
     def _getDirectPairPortsForExport(self):
         directPairsPorts = []
@@ -708,3 +703,14 @@ class StorageTank(
                 return False
 
         return True
+
+
+def _warnThatModelAssumesWater(
+    partsWithOtherFluid: _tp.Sequence[str],
+) -> None:
+    _qtw.QMessageBox.warning(
+        None,
+        "Loop fluids other than water",
+        "The ddck was exported, but the storage tank model assumes water for:\n\n"
+        + "\n".join(partsWithOtherFluid),
+    )
