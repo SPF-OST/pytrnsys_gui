@@ -36,6 +36,8 @@ _BUILT_IN_TERMINALS: _cabc.Mapping[str, _cabc.Sequence[TerminalSpec]] = {
     ],
 }
 
+_SEARCH_RADIUS_FOR_TARGET_TERMINAL = 5
+
 
 def getTerminalSpecs(blockItem: _bi.BlockItem) -> _cabc.Sequence[TerminalSpec]:
     pluginSpecs = getattr(blockItem, "electricalTerminalSpecs", None)
@@ -57,6 +59,30 @@ def getTerminals(
     return getattr(blockItem, "electricalTerminals", [])
 
 
+def getOutwardNormalOfNearestEdge(
+    x: float, y: float, width: float, height: float
+) -> tuple[int, int]:
+    """The unit vector pointing out of the edge of a `width` x `height` rectangle nearest to (x, y)."""
+    distancesAndNormals = [
+        (x, (-1, 0)),
+        (width - x, (1, 0)),
+        (y, (0, -1)),
+        (height - y, (0, 1)),
+    ]
+    _, normal = min(distancesAndNormals, key=lambda dn: dn[0])
+    return normal
+
+
+def _getSignConvention(direction: _smodel.ElectricalTerminalDirection) -> str:
+    match direction:
+        case "in":
+            return "power received is positive"
+        case "out":
+            return "power delivered is positive"
+        case _:
+            _tp.assert_never(direction)
+
+
 class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
     """Purple empty dot on the edge of a component. Drag from one terminal to another to connect them."""
 
@@ -72,11 +98,13 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
         self.connections: list[_econn.ElectricalConnection] = []
 
         self.setPos(*spec.position)
-        self.setPen(_qtg.QPen(PURPLE, 1.3))
-        self.setBrush(_qtg.QBrush(_qtc.Qt.white))
+        pen = _qtg.QPen(PURPLE, 1.3)
+        self.setPen(pen)
+        self._setBrushColor(_qtc.Qt.white)
         self.setFlag(self.ItemSendsScenePositionChanges, True)
         self.setAcceptHoverEvents(True)
-        self.setCursor(_qtg.QCursor(_qtc.Qt.CrossCursor))
+        crossCursor = _qtg.QCursor(_qtc.Qt.CrossCursor)
+        self.setCursor(crossCursor)
         self._updateToolTip()
 
         self._dragLine: _qtw.QGraphicsLineItem | None = None
@@ -89,48 +117,53 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
     def qualifiedName(self) -> str:
         return f"{self.blockItem.displayName}.{self.name}"
 
+    def _setBrushColor(self, color: _qtg.QColor | _qtc.Qt.GlobalColor) -> None:
+        brush = _qtg.QBrush(color)
+        self.setBrush(brush)
+
     def _updateToolTip(self) -> None:
-        directions = {
-            "in": "receives power",
-            "out": "delivers power",
-            "bi": "both directions",
-        }
-        self.setToolTip(
-            f"Electrical terminal {self.name} ({directions[self.direction]})"
-        )
+        signConvention = _getSignConvention(self.direction)
+        self.setToolTip(f"Electrical terminal {self.name} ({signConvention})")
 
     def getOutwardNormal(self) -> _qtc.QPointF:
         """Unit vector in scene coordinates pointing away from the component."""
         x, y = self.pos().x(), self.pos().y()
-        w, h = self.blockItem.w, self.blockItem.h
-        distancesAndNormals = [
-            (x, (-1, 0)),
-            (w - x, (1, 0)),
-            (y, (0, -1)),
-            (h - y, (0, 1)),
-        ]
-        _, (nx, ny) = min(distancesAndNormals, key=lambda dn: dn[0])
-        start = self.blockItem.mapToScene(_qtc.QPointF(x, y))
-        end = self.blockItem.mapToScene(_qtc.QPointF(x + nx, y + ny))
+        nx, ny = getOutwardNormalOfNearestEdge(
+            x, y, self.blockItem.w, self.blockItem.h
+        )
+
+        position = _qtc.QPointF(x, y)
+        positionMovedOutward = _qtc.QPointF(x + nx, y + ny)
+        start = self.blockItem.mapToScene(position)
+        end = self.blockItem.mapToScene(positionMovedOutward)
         return end - start
 
-    # pylint: disable=invalid-name
     def itemChange(self, change, value):
-        if change == self.ItemScenePositionHasChanged:
-            for connection in self.connections:
-                connection.updatePath()
-        elif change == self.ItemSceneChange and value is None:
-            # the component is removed from the diagram: its connections go with it
-            for connection in list(self.connections):
-                connection.delete()
+        hasMoved = change == self.ItemScenePositionHasChanged
+        isBeingRemovedFromScene = (
+            change == self.ItemSceneChange and value is None
+        )
+        if hasMoved:
+            self._updateConnectionPaths()
+        elif isBeingRemovedFromScene:
+            self._deleteConnections()
         return super().itemChange(change, value)
 
+    def _updateConnectionPaths(self) -> None:
+        for connection in self.connections:
+            connection.updatePath()
+
+    def _deleteConnections(self) -> None:
+        for connection in list(self.connections):
+            connection.delete()
+
     def hoverEnterEvent(self, event):
-        self.setBrush(_qtg.QBrush(PURPLE.lighter(170)))
+        highlightColor = PURPLE.lighter(170)
+        self._setBrushColor(highlightColor)
         super().hoverEnterEvent(event)
 
     def hoverLeaveEvent(self, event):
-        self.setBrush(_qtg.QBrush(_qtc.Qt.white))
+        self._setBrushColor(_qtc.Qt.white)
         super().hoverLeaveEvent(event)
 
     def mousePressEvent(self, event):
@@ -139,7 +172,8 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
             return
 
         start = self.scenePos()
-        self._dragLine = _qtw.QGraphicsLineItem(_qtc.QLineF(start, start))
+        line = _qtc.QLineF(start, start)
+        self._dragLine = _qtw.QGraphicsLineItem(line)
         pen = _qtg.QPen(PURPLE, 2, _qtc.Qt.DashLine)
         self._dragLine.setPen(pen)
         self.scene().addItem(self._dragLine)
@@ -147,9 +181,10 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
 
     def mouseMoveEvent(self, event):
         if self._dragLine:
-            self._dragLine.setLine(
-                _qtc.QLineF(self.scenePos(), event.scenePos())
-            )
+            start = self.scenePos()
+            end = event.scenePos()
+            line = _qtc.QLineF(start, end)
+            self._dragLine.setLine(line)
 
     def mouseReleaseEvent(self, event):
         if not self._dragLine:
@@ -158,7 +193,8 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
         self.scene().removeItem(self._dragLine)
         self._dragLine = None
 
-        target = self._findTerminalAt(event.scenePos())
+        releasePosition = event.scenePos()
+        target = self._findTerminalAt(releasePosition)
         if target:
             import trnsysGUI.electrical.connection as _econn  # pylint: disable=import-outside-toplevel
 
@@ -167,9 +203,10 @@ class ElectricalTerminalItem(_qtw.QGraphicsEllipseItem):
     def _findTerminalAt(
         self, scenePos: _qtc.QPointF
     ) -> ElectricalTerminalItem | None:
-        searchRect = _qtc.QRectF(
-            scenePos - _qtc.QPointF(5, 5), _qtc.QSizeF(10, 10)
-        )
+        radius = _SEARCH_RADIUS_FOR_TARGET_TERMINAL
+        topLeft = scenePos - _qtc.QPointF(radius, radius)
+        size = _qtc.QSizeF(2 * radius, 2 * radius)
+        searchRect = _qtc.QRectF(topLeft, size)
         for item in self.scene().items(searchRect):
             if (
                 isinstance(item, ElectricalTerminalItem)

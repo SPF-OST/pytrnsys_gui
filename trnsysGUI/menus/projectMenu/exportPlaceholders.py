@@ -5,14 +5,12 @@ import typing as _tp
 import PyQt5.QtWidgets as _qtw
 
 import pytrnsys.utils.result as _res
-import pytrnsys.utils.warnings as _warn
 import trnsysGUI.blockItemHasInternalPiping as _biip
 import trnsysGUI.diagram.Editor as _ed
 import trnsysGUI.electrical.export as _eexp
 import trnsysGUI.hydraulicLoops.model as _hlm
 import trnsysGUI.internalPiping as _ip
 import trnsysGUI.menus.projectMenu.placeholders as _ph
-import trnsysGUI.warningsAndErrors as _werrs
 
 
 def exportDdckPlaceHolderValuesJsonFile(editor: _ed.Editor) -> _res.Result[None]:  # type: ignore[name-defined]
@@ -45,21 +43,11 @@ def exportDdckPlaceHolderValuesJsonFile(editor: _ed.Editor) -> _res.Result[None]
         if pressedButton != _qtw.QMessageBox.Save:
             return None
 
-    valueWithWarnings = encodeDdckPlaceHolderValuesToJson(
-        editor.projectFolder,
+    encodeDdckPlaceHolderValuesToJson(
         jsonFilePath,
         editor.trnsysObj,
         editor.hydraulicLoops,
     )
-    if valueWithWarnings.hasWarnings():
-        message = (
-            "The following warnings were generated while creating the ddck placeholder file:\n\n"
-            + valueWithWarnings.toWarningMessage()
-            + "\n"
-        )
-        _werrs.showMessageBox(
-            message, title="Warnings encountered generating placeholders"
-        )
 
     _qtw.QMessageBox.information(
         editor,
@@ -72,42 +60,22 @@ def exportDdckPlaceHolderValuesJsonFile(editor: _ed.Editor) -> _res.Result[None]
 
 
 def encodeDdckPlaceHolderValuesToJson(
-    projectFolder: _pl.Path,
     filePath: _pl.Path,
     trnsysObjects: _tp.Sequence[_ip.HasInternalPiping],
     hydraulicLoops: _hlm.HydraulicLoops,
-) -> _warn.ValueWithWarnings[None]:
-
-    ddckDirNames = _getDdckDirNames(projectFolder)
-
+) -> None:
     blockItems = [
         o
         for o in trnsysObjects
         if isinstance(o, _biip.BlockItemHasInternalPiping)
     ]
 
-    placeHoldersWithWarnings = _ph.getPlaceholderValues(
-        ddckDirNames, blockItems, hydraulicLoops
-    )
+    placeHolders = _ph.getPlaceholderValues(blockItems, hydraulicLoops)
 
-    ddckPlaceHolderValuesDictionary = dict(placeHoldersWithWarnings.value)
+    ddckPlaceHolderValuesDictionary = dict(placeHolders)
     _eexp.addPlaceholders(ddckPlaceHolderValuesDictionary, trnsysObjects)
 
     jsonContent = _json.dumps(
         ddckPlaceHolderValuesDictionary, indent=4, sort_keys=True
     )
     filePath.write_text(jsonContent)
-
-    return placeHoldersWithWarnings.withValue(None)
-
-
-def _getDdckDirNames(projectFolder) -> _tp.Sequence[str]:
-    ddckDirPath = _pl.Path(projectFolder) / "ddck"
-
-    componentDdckDirPaths = list(ddckDirPath.iterdir())
-
-    ddckDirNames = []
-    for componentDirPath in componentDdckDirPaths:
-        ddckDirNames.append(componentDirPath.name)
-
-    return ddckDirNames

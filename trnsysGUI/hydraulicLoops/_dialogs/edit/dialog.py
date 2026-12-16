@@ -20,6 +20,8 @@ _dlgs.assertThatLocalGeneratedUIModuleAndResourcesExist(__name__)
 
 from . import _UI_dialog_generated as _uigen  # type: ignore[import]  # pylint: disable=wrong-import-position
 
+_MM_PER_CM = 10
+
 
 class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
     def __init__(
@@ -131,17 +133,20 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
     def _configureFluidComboBox(self) -> None:
         self._fillFluidComboBox()
 
+        self._addFluidsButton()
+
+        def onCurrentIndexChanged(_) -> None:
+            self._hydraulicLoop.fluid = self.fluidComboBox.currentData()
+
+        self.fluidComboBox.currentIndexChanged.connect(onCurrentIndexChanged)
+
+    def _addFluidsButton(self) -> None:
         fluidsButton = _qtw.QPushButton("Fluids...")
         fluidsButton.setToolTip(
             "Add fluids from the library or own fluids to the diagram"
         )
         fluidsButton.clicked.connect(self._editFluids)
         self.horizontalLayout_8.addWidget(fluidsButton)
-
-        def onCurrentIndexChanged(_) -> None:
-            self._hydraulicLoop.fluid = self.fluidComboBox.currentData()
-
-        self.fluidComboBox.currentIndexChanged.connect(onCurrentIndexChanged)
 
     def _fillFluidComboBox(self) -> None:
         self.fluidComboBox.blockSignals(True)
@@ -151,12 +156,15 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
         self.fluidComboBox.blockSignals(False)
 
     def _editFluids(self) -> None:
-        if not _fluidsDialog.FluidsDialog.showDialog(
+        isAccepted = _fluidsDialog.FluidsDialog.showDialog(
             self._fluids, self._hydraulicLoops, self
-        ):
+        )
+        if not isAccepted:
             return
+
         currentName = self._hydraulicLoop.fluid.name
         self._fillFluidComboBox()
+
         currentFluid = self._fluids.getFluid(currentName)
         assert currentFluid
         self._hydraulicLoop.fluid = currentFluid
@@ -173,8 +181,12 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
 
         def onBulkApplyButtonPressed() -> None:
 
-            diameterText = self.bulkDiameterLineEdit.text()  # mm
-            diameterInCm = float(diameterText) / 10 if diameterText else None
+            diameterInMmText = self.bulkDiameterLineEdit.text()
+            diameterInCm = (
+                float(diameterInMmText) / _MM_PER_CM
+                if diameterInMmText
+                else None
+            )
 
             uValueText = self.bulkUValueLineEdit.text()
             uValueInWPerM2K = float(uValueText) if uValueText else None
@@ -436,8 +448,9 @@ def _parsePositiveFloat(text: str) -> float:
 def _setConnectionDiameter(
     connection: _gmodel.Connection, diameterInMmText: _tp.Any
 ) -> None:
-    # shown and entered in mm, stored in cm (diagram files, hydraulic.ddck)
-    connection.diameterInCm = _parsePositiveFloat(diameterInMmText) / 10
+    connection.diameterInCm = (
+        _parsePositiveFloat(diameterInMmText) / _MM_PER_CM
+    )
 
 
 def _setConnectionUValue(
@@ -468,7 +481,7 @@ class _ConnectionsUiModel(_qtc.QAbstractItemModel):
         _TextProperty("Name", lambda c: c.name, shallHighlightOutliers=False),
         _TextProperty(
             "Diameter [mm]",
-            lambda c: round(c.diameterInCm * 10, 6),
+            lambda c: round(c.diameterInCm * _MM_PER_CM, 6),
             _setConnectionDiameter,
         ),
         _TextProperty(

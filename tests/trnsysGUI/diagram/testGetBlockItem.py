@@ -152,9 +152,9 @@ class TestGetBlockItem:
     ) -> None:
         editorMock = self._testHelper(tmp_path, qtbot)
 
-        with _pt.raises(ValueError):
-            namesManagerMock = self._createNamesManager()
+        namesManagerMock = self._createNamesManager()
 
+        with _pt.raises(ValueError):
             _gbi.createBlockItem("Blk", editorMock, namesManagerMock)
 
     @_pt.mark.parametrize(
@@ -237,7 +237,6 @@ class TestGetBlockItem:
             spec_set=[
                 "getID",
                 "getTrnsysID",
-                "getStoragenTes",
                 "getStorageType",
             ],
         )
@@ -247,7 +246,6 @@ class TestGetBlockItem:
 
         editorMock.idGen.getID = lambda: 7701
         editorMock.idGen.getTrnsysID = lambda: 7702
-        editorMock.idGen.getStoragenTes = lambda: 7703
         editorMock.idGen.getStorageType = lambda: 7704
 
         editorMock.namesManager = None

@@ -9,7 +9,7 @@
 
 ***************************************************************************
 ** Description: 
-** Basic TRNSYS variables including fluid properties
+** Basic TRNSYS variables
 ***************************************************************************
 
 VERSION 17    
@@ -92,21 +92,8 @@ Nix  = 0
 notused  = 0
 NPlotsPerSim = 18
 
-************************************** 
-***Constant fluid properties    ******
-** Superseded by the fluids of the diagram in hydraulic.ddck (pytrnsys_gui: F<fluid>Rho, F<fluid>Cp,
-** F<fluid>Lambda, F<fluid>Mu, ...). Kept for the ddcks that still use them; new ddcks use the
-** hydraulic.ddck names.
-**************************************
-
-CONSTANTS 7 
-CPBRI = 3.8160   ! spec. heat of Glycol  [kJ/kgK]; Value for an average pipe temperature with 55 °C Tyfocor LS
-RHOBRI = 1016.0  ! density Glycol [kg/m³]; Value for an average pipe temperature with 55 °C Tyfocor L
-CPWAT = 4.19     ! spec. heat of Water [kJ/kgK] at 20 °C
-RHOWAT = 998.0   ! density of Water  [kg/m³] at20 °C
-LAMWAT = 0.58    ! heat conductivity W/(mK) 
-CPWAT_SI = CPWAT*1000 ! J/(kgK)    
-CPBRI_SI = CPBRI*1000 ! J/(kgK)    
+** Fluid properties: use the fluids of the diagram in hydraulic.ddck (pytrnsys_gui: F<fluid>Rho,
+** F<fluid>Cp, F<fluid>Lambda, F<fluid>Mu, ...).
 
 *******************************
 **END Head.dck

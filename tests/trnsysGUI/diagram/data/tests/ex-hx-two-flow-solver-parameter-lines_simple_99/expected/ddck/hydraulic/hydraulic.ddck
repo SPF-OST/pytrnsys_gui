@@ -4,14 +4,11 @@
 
 *************************************
 ** Outputs to energy balance in kWh
-
-** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
-
 *************************************
 EQUATIONS 2
 *** single pipes
-qSysOut_PipeLoss = PipeLossTot
-qSysOut_spPipeIntTot = spPipeIntTot
+@energy(out, heat, PipeLoss) = PipeLossTot
+@energy(out, heat, PipeAcum) = spPipeIntTot
 
 
 
@@ -24,12 +21,35 @@ TExHxSide1H=TExHxSide1
 TExHxSide2H=TExHxSide2
 TColH=TCol
 
+*******************************************************************************************
+** Fluids of the diagram (pytrnsys_gui: Project -> Fluids...). Constant properties, in the
+** units the Types need: use F<fluid><property> in the ddcks, L<loop>Rho / L<loop>Cp per loop.
+*******************************************************************************************
+CONSTANTS 14
+** brine
+FbrineRho = 1016.0 ! [kg/m^3] density
+FbrineCp = 3.816 ! [kJ/(kg*K)] specific heat capacity
+FbrineCpSI = 3816.0 ! [J/(kg*K)]
+FbrineLambda = 0.4 ! [W/(m*K)] thermal conductivity
+FbrineLambdaKJh = FbrineLambda*3.6 ! [kJ/(h*m*K)]
+FbrineMu = 0.0023 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FbrineMuKgmh = FbrineMu*3600 ! [kg/(m*h)]
+** water
+FwaterRho = 998.0 ! [kg/m^3] density
+FwaterCp = 4.19 ! [kJ/(kg*K)] specific heat capacity
+FwaterCpSI = 4190.0 ! [J/(kg*K)]
+FwaterLambda = 0.58 ! [W/(m*K)] thermal conductivity
+FwaterLambdaKJh = FwaterLambda*3.6 ! [kJ/(h*m*K)]
+FwaterMu = 0.001 ! [Pa*s] = [kg/(m*s)] dynamic viscosity
+FwaterMuKgmh = FwaterMu*3600 ! [kg/(m*h)]
+
 *** Default global PARAMETERS for single pipes
 CONSTANTS 1
 spTIni = 20
 
-UNIT 450 TYPE 9352
-PARAMETERS 52
+UNIT 450 TYPE 4750
+PARAMETERS 53
+36 ! number of outputs: 3*N
 mfrSolverAbsTol
 mfrSolverRelTol
 mfrTolSwitchThreshold
@@ -52,6 +72,9 @@ INPUTS 12! for Type 9351
 *** Initial Inputs
 0 0 0 0 0 0 0 0 0 0 
 0 0 
+
+LABELS 1
+MassFlowSolver\MassFlowSolver.jl
 
 EQUATIONS 24	! Output up to three (A,B,C) mass flow rates of each component, positive = input/inlet, negative = output/outlet 
 MTesDpL50_10_A=[450,1]
@@ -79,15 +102,6 @@ MPiPump93_ExHx_B=[450,32]
 MPiPump93_Col_A=[450,34]
 MPiPump93_Col_B=[450,35]
 
-
-** Fluids:
-EQUATIONS 4
-** brine
-FbrineRho = RHOBRI ! [kg/m^3]
-FbrineCp = CPBRI_SI*0.001 ! [kJ/(kg*K)]
-** water
-FwaterRho = RHOWAT ! [kg/m^3]
-FwaterCp = CPWAT_SI*0.001 ! [kJ/(kg*K)]
 
 ** Hydraulic loops
 EQUATIONS 4

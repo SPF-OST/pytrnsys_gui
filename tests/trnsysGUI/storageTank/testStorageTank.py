@@ -72,7 +72,16 @@ class TestStorageTank:
 
         return storageTank
 
-    def testExportDdck(self, qtbot):  # pylint: disable=invalid-name
+    def testExportDdck(
+        self, qtbot, monkeypatch
+    ):  # pylint: disable=invalid-name
+        warnings: list[str] = []
+        monkeypatch.setattr(
+            _widgets.QMessageBox,
+            "warning",
+            lambda parent, title, text: warnings.append(text),
+        )
+
         self._deleteAndRecreateEmptyActualDir()
 
         logger = _log.getLogger("root")
@@ -103,6 +112,15 @@ class TestStorageTank:
         expectedDdckContent = (
             self.EXPECTED_DIR_PATH / "TesDhw.ddck"
         ).read_text()
+
+        assert len(warnings) == 1
+        assert (
+            "(brine): its heat transfer is computed as for water"
+            in warnings[0]
+        )
+        assert (
+            "(brine): the tank is computed as filled with water" in warnings[0]
+        )
 
         assert actualDdckContent == expectedDdckContent
 
@@ -235,7 +253,6 @@ class TestStorageTank:
             spec_set=[
                 "getID",
                 "getTrnsysID",
-                "getStoragenTes",
                 "getStorageType",
                 "getConnID",
             ],
@@ -246,7 +263,6 @@ class TestStorageTank:
 
         editorMock.idGen.getID = lambda: 7701
         editorMock.idGen.getTrnsysID = lambda: 7702
-        editorMock.idGen.getStoragenTes = lambda: 7703
         editorMock.idGen.getStorageType = lambda: 7704
         editorMock.idGen.getConnID = lambda: 7705
 

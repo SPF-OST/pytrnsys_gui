@@ -52,19 +52,21 @@ class TeePiece(NodeBase):
         return _nameMustBeCapitalized(cls.__name__, name)
 
 
-ElectricalTerminalDirection = _tp.Literal["in", "out", "bi"]
+ElectricalTerminalDirection = _tp.Literal["in", "out"]
 
 
 class ElectricalTerminal(_pc.BaseModel):
-    """A green terminal of the electrical layer: `in` receives power, `out` delivers it, `bi` both ways."""
+    """A purple terminal of the electrical layer. Its direction says which sign of the power is positive: power
+    received for `in`, power delivered for `out`. Power may flow both ways (e.g. a battery), as a negative value.
+    """
 
     name: str
     position: tuple[int, int]
-    direction: ElectricalTerminalDirection = "bi"
+    direction: ElectricalTerminalDirection
 
     @_pc.field_validator("name")
     @classmethod
-    def nameMustStartWithCapitalLetter(cls, name: str) -> str:
+    def _nameMustBeCapitalizedAndAlphanumeric(cls, name: str) -> str:
         if not (name[:1].isupper() and name.isalnum()):
             raise ValueError(
                 f"{cls.__name__} names must start with a capital letter and contain only letters and digits."
@@ -87,7 +89,9 @@ class Specification(_pc.BaseModel):
     """A block without ports and terminals (e.g. a summary such as the energy sources and costs ES): only its ddck folder."""
 
     @_pc.model_validator(mode="after")
-    def _oneConnectionOrTeePieceMustBeGiven(self) -> _tp.Self:
+    def _oneConnectionTeePieceOrElectricalTerminalMustBeGiven(
+        self,
+    ) -> _tp.Self:
         if self.standalone:
             return self
 

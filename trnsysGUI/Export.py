@@ -6,6 +6,7 @@ import typing as _tp
 import jinja2 as _jinja
 
 import trnsysGUI.TVentil as _tventil
+import trnsysGUI.common as _com
 import trnsysGUI.connection.connectionBase as _cb
 import trnsysGUI.connection.doublePipeConnection as _dpc
 import trnsysGUI.connection.hydraulicExport.doublePipe.getDoublePipeEnergyBalanceEquations as _gdpebe
@@ -21,10 +22,10 @@ import trnsysGUI.massFlowSolver.export as _mfse
 import trnsysGUI.massFlowSolver.globalNetwork as _gn
 import trnsysGUI.massFlowSolver.names as _mnames
 import trnsysGUI.massFlowSolver.networkModel as _mfn
+import trnsysGUI.massFlowSolver.solver as _mfsol
+import trnsysGUI.pumpsAndTaps.pump as _pump
 import trnsysGUI.temperatures as _temps
 import trnsysGUI.temperatures.hydraulic as _thyd
-import trnsysGUI.pumpsAndTaps.pump as _pump
-import trnsysGUI.common as _com
 
 _UNUSED_INDEX = 0
 
@@ -180,8 +181,9 @@ ddTcwOffset = 36 ! Days of minimum surface temperature
         equationNr = 0
 
         for t in self._hasInternalPipings:
-            f += t.exportMassFlows()[0]
-            equationNr += t.exportMassFlows()[1]
+            res = t.exportMassFlows()
+            f += res[0]
+            equationNr += res[1]
 
         if equationNr == 0:
             f = ""
@@ -190,14 +192,14 @@ ddTcwOffset = 36 ! Days of minimum surface temperature
 
         return f
 
-    def exportPumpConsumption(self) -> str:  # What the controller should give
-
+    def exportPumpConsumption(self) -> str:
         pumps = [
             ip for ip in self._hasInternalPipings if isinstance(ip, _pump.Pump)
         ]
 
-        formattedSummedPumpConsumptionNames = " + ".join(
-            p.exportPumpConsumptionName() for p in pumps
+        # without pumps the sum is 0, which TRNSYS needs written out
+        formattedSummedPumpConsumptionNames = (
+            " + ".join(p.exportPumpConsumptionName() for p in pumps) or "0"
         )
 
         result = f"""\
@@ -218,15 +220,20 @@ dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
 """
         for pump in pumps:
             connection = pump.inputPort.getConnection()
-            loop = _com.getSingle(
-                l
-                for l in self._hydraulicLoops
-                if l.containsConnection(connection)
-            )
+            hydraulicLoop = self._getHydraulicLoopContaining(connection)
 
-            result += pump.exportPumpPowerConsumption(loop)
+            result += pump.exportPumpPowerConsumption(hydraulicLoop)
 
         return result
+
+    def _getHydraulicLoopContaining(
+        self, connection: _spc.SinglePipeConnection
+    ) -> _hlm.HydraulicLoop:
+        return _com.getSingle(
+            hl
+            for hl in self._hydraulicLoops
+            if hl.containsConnection(connection)
+        )
 
     def exportDivSetting(self, unit):
         """
@@ -254,7 +261,11 @@ dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
         return f
 
     def exportParametersFlowSolver(
-        self, simulationUnit: int, simulationType: int, descConnLength: int
+        self,
+        simulationUnit: int,
+        simulationType: int,
+        descConnLength: int,
+        massFlowSolver: _mfsol.MassFlowSolver,
     ) -> str:
         hasInternalPipings = []
         for hasInternalPiping in self._hasInternalPipings:
@@ -269,7 +280,9 @@ dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
 
             hasInternalPipings.append(hasInternalPiping)
 
-        serializedNodes = self._getSerializedNodes(hasInternalPipings)
+        serializedNodes = self._getSerializedNodes(
+            hasInternalPipings, massFlowSolver
+        )
 
         lines = []
         for serializedNode in serializedNodes:
@@ -286,10 +299,15 @@ dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
 
         nToleranceParameters = 3
 
+        numberOfOutputsLine = self._getNumberOfOutputsParameterLine(
+            len(serializedNodes), massFlowSolver
+        )
+        nOutputCountParameters = 1 if numberOfOutputsLine else 0
+
         resultText = f"""\
 UNIT {simulationUnit} TYPE {simulationType}
-PARAMETERS {nToleranceParameters + 1 + len(serializedNodes) * 4}
-{_gnames.MassFlowSolver.ABSOLUTE_TOLERANCE}
+PARAMETERS {nToleranceParameters + 1 + nOutputCountParameters + len(serializedNodes) * 4}
+{numberOfOutputsLine}{_gnames.MassFlowSolver.ABSOLUTE_TOLERANCE}
 {_gnames.MassFlowSolver.RELATIVE_TOLERANCE}
 {_gnames.MassFlowSolver.SWITCHING_THRESHOLD}
 {len(serializedNodes)}
@@ -298,10 +316,22 @@ PARAMETERS {nToleranceParameters + 1 + len(serializedNodes) * 4}
 
         return resultText
 
+    @staticmethod
+    def _getNumberOfOutputsParameterLine(
+        nNodes: int, massFlowSolver: _mfsol.MassFlowSolver
+    ) -> str:
+        if massFlowSolver != _mfsol.MassFlowSolver.JULIA:
+            return ""
+
+        # Type 4750 takes the deck's parameter 1 as the number of outputs.
+        nOutputs = nNodes * _mfn.MAX_N_OUTPUT_VARIABLES_PER_NODE
+        return f"{nOutputs} ! number of outputs: 3*N\n"
+
     @classmethod
     def _getSerializedNodes(
         cls,
         hasInternalPipings: _tp.Sequence[_ip.HasInternalPiping],
+        massFlowSolver: _mfsol.MassFlowSolver,
     ) -> _tp.Sequence[_SerializedNode]:
         globalNetwork = _gn.getGlobalNetwork(hasInternalPipings)
         internalPortItemToExternalRealNode = (
@@ -328,7 +358,10 @@ PARAMETERS {nToleranceParameters + 1 + len(serializedNodes) * 4}
             nodeNameOrEmpty = node.name or ""
             fullName = f"{displayName}{nodeNameOrEmpty}"
             serializedNode = _SerializedNode(
-                fullName, index, node.getNodeType(), neighborsAndUnusedIndexes
+                fullName,
+                index,
+                node.getNodeType(massFlowSolver),
+                neighborsAndUnusedIndexes,
             )
 
             serializedNodes.append(serializedNode)
@@ -376,7 +409,7 @@ PARAMETERS {nToleranceParameters + 1 + len(serializedNodes) * 4}
             neighborAndUnusedIndexes[2],
         )
 
-    def exportInputsFlowSolver(self):
+    def exportInputsFlowSolver(self, massFlowSolver: _mfsol.MassFlowSolver):
         f = ""
         f += "INPUTS " + str(self.lineNumOfPar) + "! for Type 9351\n"
 
@@ -384,7 +417,7 @@ PARAMETERS {nToleranceParameters + 1 + len(serializedNodes) * 4}
 
         counter = 0
         for t in self._hasInternalPipings:
-            res = _mfse.exportInputsFlowSolver(t)
+            res = _mfse.exportInputsFlowSolver(t, massFlowSolver)
             f += res[0]
             counter += res[
                 1
@@ -409,6 +442,14 @@ PARAMETERS {nToleranceParameters + 1 + len(serializedNodes) * 4}
         f += "\n\n"
 
         return f
+
+    def exportLabelsFlowSolver(
+        self, massFlowSolver: _mfsol.MassFlowSolver
+    ) -> str:
+        if massFlowSolver != _mfsol.MassFlowSolver.JULIA:
+            return ""
+
+        return f"LABELS 1\n{_mfsol.JULIA_SCRIPT_LABEL}\n\n"
 
     def exportOutputsFlowSolver(self, simulationUnit):
         f = ""
@@ -718,22 +759,9 @@ INPUTS {len(allVariableNames)}
         return temperatureVariableNames
 
     def exportFluids(self) -> str:
-        def getValueOrVariableName(
-            valueOrVariable: float | _hlm.Variable, factor: float = 1
-        ) -> float | str:
-            if isinstance(valueOrVariable, float):
-                # rounded: 3816 J/(kg K) * 1e-3 gives 3.816, not 3.8160000000000003
-                return round(valueOrVariable * factor, 10)
-
-            if isinstance(valueOrVariable, _hlm.Variable):
-                if factor == 1:
-                    return valueOrVariable.name
-
-                return f"{valueOrVariable.name}*{factor}"
-
-            raise ValueError(
-                f"Can't deal with type {type(valueOrVariable).__name__}."
-            )
+        def scale(value: float, factor: float = 1) -> float:
+            # rounded: 3816 J/(kg K) * 1e-3 gives 3.816, not 3.8160000000000003
+            return round(value * factor, 10)
 
         template = """\
 *******************************************************************************************
@@ -743,9 +771,9 @@ INPUTS {len(allVariableNames)}
 CONSTANTS {{7 * fluids|length}}
 {% for fluid in fluids -%}
 ** {{fluid.name}}
-{% set rho = getValueOrVariableName(fluid.densityInKgPerM3) -%}
-{% set cp = getValueOrVariableName(fluid.specificHeatCapacityInJPerKgK, 1e-3) -%}
-{% set cpSI = getValueOrVariableName(fluid.specificHeatCapacityInJPerKgK) -%}
+{% set rho = scale(fluid.densityInKgPerM3) -%}
+{% set cp = scale(fluid.specificHeatCapacityInJPerKgK, 1e-3) -%}
+{% set cpSI = scale(fluid.specificHeatCapacityInJPerKgK) -%}
 F{{fluid.name}}Rho = {{rho}} ! [kg/m^3] density
 F{{fluid.name}}Cp = {{cp}} ! [kJ/(kg*K)] specific heat capacity
 F{{fluid.name}}CpSI = {{cpSI}} ! [J/(kg*K)]
@@ -759,7 +787,7 @@ F{{fluid.name}}MuKgmh = F{{fluid.name}}Mu*3600 ! [kg/(m*h)]
         return self._render(
             template,
             fluids=fluids,
-            getValueOrVariableName=getValueOrVariableName,
+            scale=scale,
         )
 
     def exportHydraulicLoops(self) -> str:

@@ -24,6 +24,7 @@ import trnsysGUI.hydraulicLoops.edit as _hledit
 import trnsysGUI.hydraulicLoops.migration as _hlmig
 import trnsysGUI.hydraulicLoops.model as _hlm
 import trnsysGUI.internalPiping as _ip
+import trnsysGUI.massFlowSolver.solver as _mfsol
 import trnsysGUI.names.create as _nc
 import trnsysGUI.names.manager as _nm
 import trnsysGUI.names.rename as _rename
@@ -141,9 +142,12 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         )
 
         self.graphicalObj = []
-        self.electricalConnections: list = []
+        self.electricalConnections: list[_econn.ElectricalConnection] = []
         self.fluids = _hlm.Fluids.createDefault()
         self.hydraulicLoops = _hlm.HydraulicLoops([])
+        # New projects use the Julia solver; projects saved without the key
+        # (see `_decodeDiagram`) fall back to Type 9352.
+        self.massFlowSolver = _mfsol.MassFlowSolver.JULIA
 
         self.copyGroupList = _qtw.QGraphicsItemGroup()
         self.selectionGroupList = _qtw.QGraphicsItemGroup()
@@ -191,13 +195,16 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         elif loadValue == "json":
             self._decodeDiagram(jsonPath, loadValue=loadValue)
 
-        # bridges where pipes cross without being connected
-        self.pipeCrossingsOverlay = _pcross.PipeCrossingsOverlay(self)
-        self.diagramScene.addItem(self.pipeCrossingsOverlay)
+        self.pipeCrossingsOverlay = self._createPipeCrossingsOverlay()
+
+    def _createPipeCrossingsOverlay(self) -> _pcross.PipeCrossingsOverlay:
+        pipeCrossingsOverlay = _pcross.PipeCrossingsOverlay(self)
+        self.diagramScene.addItem(pipeCrossingsOverlay)
         self.diagramScene.changed.connect(
-            self.pipeCrossingsOverlay.scheduleRecompute
+            pipeCrossingsOverlay.scheduleRecompute
         )
-        self.pipeCrossingsOverlay.recompute()
+        pipeCrossingsOverlay.recompute()
+        return pipeCrossingsOverlay
 
     def _setupWidgetHierarchy(self):
         libraryBrowserView = self._createLibraryBrowserView()
@@ -470,7 +477,11 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         return relevantPortItems
 
     def exportHydraulics(
-        self, exportTo=_tp.Literal["ddck", "mfs"], disableFileExistMsgb=False
+        self,
+        exportTo=_tp.Literal["ddck", "mfs"],
+        *,
+        massFlowSolver: _mfsol.MassFlowSolver,
+        disableFileExistMsgb=False,
     ):
         assert exportTo in ["ddck", "mfs"]
 
@@ -550,9 +561,9 @@ EQUATIONS 2
                 doublePipesEnergyBalanceEquations = f"""\
 EQUATIONS 3
 *** double pipes
-qSysOut_{DoublePipeTotals.DISSIPATION_TO_FAR_FIELD} = {DoublePipeTotals.DISSIPATION_TO_FAR_FIELD}
-qSysOut_{DoublePipeTotals.PIPE_INTERNAL_CHANGE} = {DoublePipeTotals.PIPE_INTERNAL_CHANGE}
-qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNAL_CHANGE}
+@energy(out, heat, {DoublePipeTotals.DISSIPATION_TO_FAR_FIELD}) = {DoublePipeTotals.DISSIPATION_TO_FAR_FIELD}
+@energy(out, heat, {DoublePipeTotals.PIPE_INTERNAL_CHANGE}) = {DoublePipeTotals.PIPE_INTERNAL_CHANGE}
+@energy(out, heat, {DoublePipeTotals.SOIL_INTERNAL_CHANGE}) = {DoublePipeTotals.SOIL_INTERNAL_CHANGE}
 """
             energyBalanceEquations = f"""\
 *************************************
@@ -561,9 +572,6 @@ qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNA
 
 *************************************
 ** Outputs to energy balance in kWh
-
-** Following this naming standard : qSysIn_name, qSysOut_name, elSysIn_name, elSysOut_name
-
 *************************************
 {singlePipeEnergyBalanceEquations}
 {doublePipesEnergyBalanceEquations}
@@ -573,8 +581,13 @@ qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNA
             fullExportText += energyBalanceEquations
 
         simulationUnit = 450
-        simulationType = 9352
+        simulationType = massFlowSolver.trnsysTypeNumber
         descConnLength = 15
+
+        self.logger.info(
+            f"Exporting the hydraulics with the mass flow solver "
+            f"'{massFlowSolver}' (Type {simulationType})."
+        )
 
         exporter = self._createExporter()
 
@@ -595,16 +608,18 @@ qSysOut_{DoublePipeTotals.SOIL_INTERNAL_CHANGE} = {DoublePipeTotals.SOIL_INTERNA
             exportTo=exportTo
         )
 
-        fullExportText += """\
+        if exportTo == "mfs":
+            fullExportText += """\
 CONSTANTS 1
-TRoomStore = 10        
+TRoomStore = 10
 
 """
         fullExportText += exporter.exportParametersFlowSolver(
-            simulationUnit, simulationType, descConnLength
+            simulationUnit, simulationType, descConnLength, massFlowSolver
         )
 
-        fullExportText += exporter.exportInputsFlowSolver()
+        fullExportText += exporter.exportInputsFlowSolver(massFlowSolver)
+        fullExportText += exporter.exportLabelsFlowSolver(massFlowSolver)
         fullExportText += exporter.exportOutputsFlowSolver(simulationUnit)
         fullExportText += exporter.exportHydraulicLoops() + "\n"
         fullExportText += exporter.exportPipeAndTeeTypesForTemp(
@@ -622,8 +637,8 @@ TRoomStore = 10
 
         if exportTo == "mfs":
             fullExportText += """\
-CONSTANTS 1            
-Tcw=1
+CONSTANTS 1
+weatherTcwAvg=1
 """
             fullExportText += "ENDS"
 
@@ -732,100 +747,49 @@ Tcw=1
         self.logger.info("Overwriting")
         return False
 
-    def exportHydraulicControl(self):
-        self.logger.info(
-            "------------------------> START OF EXPORT <------------------------"
-        )
+    def exportHydraulicControl(self) -> _pl.Path | None:
+        exportPath = self._getUserControlDdckPath("user_control_default.ddck")
+        if self._doesFileExistAndDontOverwrite(exportPath):
+            return None
 
         self.sortTrnsysObj()
-
-        fullExportText = ""
-
-        ddckFolder = os.path.join(self.projectFolder, "ddck")
-
-        hydCtrlPath = os.path.join(
-            ddckFolder, "user_control", "user_control_default.ddck"
-        )
-        if _pl.Path(hydCtrlPath).exists():
-            qmb = _qtw.QMessageBox(self)
-            qmb.setText(
-                "Warning: "
-                + "The file user_control_defalut.ddck already exists in the user_control folder. Do you want to overwrite it or cancel?"
-            )
-            qmb.setStandardButtons(
-                _qtw.QMessageBox.Save | _qtw.QMessageBox.Cancel
-            )
-            qmb.setDefaultButton(_qtw.QMessageBox.Cancel)
-            ret = qmb.exec()
-            if ret == _qtw.QMessageBox.Save:
-                self.canceled = False
-                self.logger.info("Overwriting")
-            else:
-                self.canceled = True
-                self.logger.info("Canceling")
-                return
-
-        fullExportText += "*************************************\n"
-        fullExportText += "**BEGIN user_control_default.ddck\n"
-        fullExportText += "*************************************\n"
-
-        simulationUnit = 450
-
         exporter = self._createExporter()
 
-        fullExportText += exporter.exportMassFlows()
-        fullExportText += exporter.exportDivSetting(simulationUnit - 10)
-
-        self.logger.info(
-            "------------------------> END OF EXPORT <------------------------"
+        simulationUnit = 450
+        content = (
+            "*************************************\n"
+            "**BEGIN user_control_default.ddck\n"
+            "*************************************\n"
+            "CONSTANTS 1\n"
+            "$TRoomStore = 10 ! ambient temperature of pipes and storage tanks [deg C]\n"
+            "\n"
+            + exporter.exportMassFlows()
+            + exporter.exportDivSetting(simulationUnit - 10)
         )
 
-        if fullExportText[:1] == "\n":
-            fullExportText = fullExportText[1:]
-        controlFolder = os.path.split(hydCtrlPath)[0]
-        if not (os.path.isdir(controlFolder)):
-            os.makedirs(controlFolder)
-        f = open(str(hydCtrlPath), "w")
-        f.truncate(0)
-        f.write(fullExportText)
-        f.close()
+        self._writeUserControlDdck(exportPath, content)
+        return exportPath
 
-        return hydCtrlPath
+    def exportPumpConsumptionFile(self) -> _pl.Path | None:
+        if not self.isHydraulicConnected():
+            _qtw.QMessageBox.information(
+                None,
+                "Hydraulic not connected",
+                "You need to connect all port items before you can export the pump consumption.",
+            )
+            return None
 
-    def exportPumpConsumptionFile(self):
-        self.logger.info(
-            "------------------------> START OF EXPORT <------------------------"
+        exportPath = self._getUserControlDdckPath(
+            "pump_consumption_default.ddck"
         )
+        if self._doesFileExistAndDontOverwrite(exportPath):
+            return None
 
         self.sortTrnsysObj()
+        exporter = self._createExporter()
 
-        fullExportText = ""
-
-        ddckFolder = os.path.join(self.projectFolder, "ddck")
-
-        hydCtrlPath = os.path.join(
-            ddckFolder, "user_control", "pump_consumption_default.ddck"
-        )
-        if _pl.Path(hydCtrlPath).exists():
-            qmb = _qtw.QMessageBox(self)
-            qmb.setText(
-                "Warning: "
-                + "The file pump_consumption_default.ddck already exists in the user_control folder. Do you want to overwrite it or cancel?"
-            )
-            qmb.setStandardButtons(
-                _qtw.QMessageBox.Save | _qtw.QMessageBox.Cancel
-            )
-            qmb.setDefaultButton(_qtw.QMessageBox.Cancel)
-            ret = qmb.exec()
-            if ret == _qtw.QMessageBox.Save:
-                self.canceled = False
-                self.logger.info("Overwriting")
-            else:
-                self.canceled = True
-                self.logger.info("Canceling")
-                return
-
-        fullExportText = """
+        content = (
+            """\
 **************************************
 **BEGIN pump_consumption_default.ddck
 **************************************
@@ -840,31 +804,28 @@ Tcw=1
 ** The nominal mass flow rates are taken from GUI,if not precise adapt here
 ****************************************************************************
 """
-
-        exporter = self._createExporter()
-
-        fullExportText += exporter.exportPumpConsumption()
-        fullExportText += """
+            + exporter.exportPumpConsumption()
+            + """
 **************************************
 **END pump_consumption_default.ddck
 **************************************
 """
-
-        self.logger.info(
-            "------------------------> END OF EXPORT <------------------------"
         )
 
-        if fullExportText[:1] == "\n":
-            fullExportText = fullExportText[1:]
-        controlFolder = os.path.split(hydCtrlPath)[0]
-        if not (os.path.isdir(controlFolder)):
-            os.makedirs(controlFolder)
-        f = open(str(hydCtrlPath), "w")
-        f.truncate(0)
-        f.write(fullExportText)
-        f.close()
+        self._writeUserControlDdck(exportPath, content)
+        return exportPath
 
-        return hydCtrlPath
+    def _getUserControlDdckPath(self, fileName: str) -> _pl.Path:
+        return (
+            _pl.Path(self.projectFolder) / "ddck" / "user_control" / fileName
+        )
+
+    def _writeUserControlDdck(
+        self, exportPath: _pl.Path, content: str
+    ) -> None:
+        exportPath.parent.mkdir(parents=True, exist_ok=True)
+        exportPath.write_text(content)
+        self.logger.info("Exported %s", exportPath)
 
     def sortTrnsysObj(self):
         self.trnsysObj.sort(key=self.sortId)
@@ -943,6 +904,10 @@ Tcw=1
         with open(filename, "r") as jsonfile:
             blocklist = json.load(jsonfile, cls=Decoder, editor=self)
 
+        # Projects saved before the setting existed use Type 9352, so that
+        # their exports don't change until the project is switched.
+        self.massFlowSolver = self._decodeMassFlowSolver(blocklist, filename)
+
         blockFolderNames = []
 
         for j in blocklist["Blocks"]:
@@ -1014,15 +979,40 @@ Tcw=1
             if hasattr(t, "isTempering"):
                 self.logger.debug("tv has " + str(t.isTempering))
 
-        # fluids of the diagram (older diagrams: only the built-in water and brine)
-        self.fluids = _hlm.Fluids.createFromJson(blocklist.get("fluids", []))
+        self.fluids = self._decodeFluids(blocklist)
         self._decodeHydraulicLoops(blocklist)
 
-        _econn.decodeConnections(
-            self, blocklist.get("electricalConnections", [])
+        serializedElectricalConnections = blocklist.get(
+            "electricalConnections", []
         )
+        _econn.decodeConnections(self, serializedElectricalConnections)
 
         self._setHydraulicLoopsOnStorageTanks()
+
+    @staticmethod
+    def _decodeFluids(blocklist: _tp.Mapping[str, _tp.Any]) -> _hlm.Fluids:
+        if "fluids" not in blocklist:
+            return _hlm.Fluids.createForDiagramSavedWithoutFluids()
+
+        return _hlm.Fluids.createFromJson(blocklist["fluids"])
+
+    @staticmethod
+    def _decodeMassFlowSolver(
+        blocklist: _tp.Mapping[str, _tp.Any], filename: str
+    ) -> _mfsol.MassFlowSolver:
+        massFlowSolver = blocklist.get(
+            "massFlowSolver", _mfsol.MassFlowSolver.TYPE_9352
+        )
+        try:
+            return _mfsol.MassFlowSolver(massFlowSolver)
+        except ValueError as error:
+            validValues = ", ".join(
+                f"'{solver}'" for solver in _mfsol.MassFlowSolver
+            )
+            raise ValueError(
+                f"Unknown massFlowSolver value '{massFlowSolver}' in "
+                f"{filename}; valid values are {validValues}."
+            ) from error
 
     def _decodeHydraulicLoops(self, blocklist) -> None:
         singlePipeConnections = [

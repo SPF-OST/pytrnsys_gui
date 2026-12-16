@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import collections.abc as _cabc
 import re as _re
 import typing as _tp
 
@@ -43,19 +44,24 @@ class FluidsDialog(_qtw.QDialog):
         self._fluids = fluids
         self._hydraulicLoops = hydraulicLoops
 
-        self._table = _qtw.QTableWidget(0, len(_HEADERS))
-        self._table.setHorizontalHeaderLabels(_HEADERS)
-        self._table.horizontalHeader().setStretchLastSection(True)
-        self._table.verticalHeader().setVisible(False)
+        self._table = _createTable()
         for fluid in fluids.fluids:
             self._addRow(fluid)
 
-        self._libraryComboBox = _qtw.QComboBox()
-        for libraryFluid in _lib.LIBRARY_FLUIDS:
-            self._libraryComboBox.addItem(
-                f"{libraryFluid.name} - {libraryFluid.description}",
-                userData=libraryFluid,
-            )
+        self._libraryComboBox = _createLibraryComboBox()
+        buttonsLayout = self._createButtonsLayout()
+        okCancelButtonBox = self._createOkCancelButtonBox()
+        note = _createNote()
+
+        layout = _qtw.QVBoxLayout(self)
+        layout.addWidget(note)
+        layout.addWidget(self._table)
+        layout.addLayout(buttonsLayout)
+        layout.addWidget(okCancelButtonBox)
+
+        self._table.resizeColumnsToContents()
+
+    def _createButtonsLayout(self) -> _qtw.QHBoxLayout:
         addFromLibraryButton = _qtw.QPushButton("Add from library")
         addFromLibraryButton.clicked.connect(self._addFromLibrary)
         newButton = _qtw.QPushButton("New fluid")
@@ -69,35 +75,21 @@ class FluidsDialog(_qtw.QDialog):
         buttonsLayout.addSpacing(20)
         buttonsLayout.addWidget(newButton)
         buttonsLayout.addWidget(removeButton)
+        return buttonsLayout
 
-        okCancel = _qtw.QDialogButtonBox(
+    def _createOkCancelButtonBox(self) -> _qtw.QDialogButtonBox:
+        okCancelButtonBox = _qtw.QDialogButtonBox(
             _qtw.QDialogButtonBox.Ok | _qtw.QDialogButtonBox.Cancel
         )
-        okCancel.accepted.connect(self.accept)
-        okCancel.rejected.connect(self.reject)
+        okCancelButtonBox.accepted.connect(self.accept)
+        okCancelButtonBox.rejected.connect(self.reject)
+        return okCancelButtonBox
 
-        note = _qtw.QLabel(
-            "Properties are constants (one value per fluid), exported to hydraulic.ddck as F<name>Rho, "
-            "F<name>Cp (kJ/(kg K)), F<name>CpSI, F<name>Lambda, F<name>LambdaKJh, F<name>Mu (Pa s), "
-            "F<name>MuKgmh.\nwater and brine are built in (their names can't be changed); a fluid used by a loop "
-            "can't be removed or renamed."
-        )
-        note.setWordWrap(True)
-
-        layout = _qtw.QVBoxLayout(self)
-        layout.addWidget(note)
-        layout.addWidget(self._table)
-        layout.addLayout(buttonsLayout)
-        layout.addWidget(okCancel)
-
-        self._table.resizeColumnsToContents()
-
-    # --- rows ------------------------------------------------------------------------------
-    def _usedBy(self, fluidName: str) -> list[str]:
+    def _getNamesOfLoopsUsing(self, fluidName: str) -> list[str]:
         return [
-            l.name.value
-            for l in self._hydraulicLoops
-            if l.fluid.name == fluidName
+            loop.name.value
+            for loop in self._hydraulicLoops
+            if loop.fluid.name == fluidName
         ]
 
     def _addRow(self, fluid: _ser.Fluid, description: str = "") -> None:
@@ -105,77 +97,78 @@ class FluidsDialog(_qtw.QDialog):
         self._table.insertRow(row)
 
         isBuiltIn = fluid.name in _lib.BUILT_IN_DESCRIPTIONS
-        usedBy = self._usedBy(fluid.name)
+        namesOfLoopsUsingFluid = self._getNamesOfLoopsUsing(fluid.name)
         description = _lib.BUILT_IN_DESCRIPTIONS.get(fluid.name, description)
 
-        cells: list[tuple[str, bool, _tp.Any]] = [
-            (fluid.name, not isBuiltIn and not usedBy, None),
-            *_valueCell(fluid.specificHeatCapacityInJPerKgK),
-            *_valueCell(fluid.densityInKgPerM3),
-            (f"{fluid.thermalConductivityInWPerMK or 0:g}", True, None),
-            (
-                f"{(fluid.dynamicViscosityInPaS or 0) * _MPAS_PER_PAS:g}",
-                True,
-                None,
-            ),
-            (", ".join(usedBy), False, None),
-            (description, False, None),
+        cells: list[tuple[str, bool]] = [
+            (fluid.name, not isBuiltIn and not namesOfLoopsUsingFluid),
+            (f"{fluid.specificHeatCapacityInJPerKgK:g}", True),
+            (f"{fluid.densityInKgPerM3:g}", True),
+            (f"{fluid.thermalConductivityInWPerMK:g}", True),
+            (f"{fluid.dynamicViscosityInPaS * _MPAS_PER_PAS:g}", True),
+            (", ".join(namesOfLoopsUsingFluid), False),
+            (description, False),
         ]
-        for column, (text, isEditable, data) in enumerate(cells):
+        for column, (text, isEditable) in enumerate(cells):
             item = _qtw.QTableWidgetItem(text)
             if not isEditable:
                 item.setFlags(item.flags() & ~_qtc.Qt.ItemIsEditable)
-            item.setData(_qtc.Qt.UserRole, data)
             self._table.setItem(row, column, item)
+
         self._table.resizeColumnToContents(_NAME)
 
-    def _cell(self, row: int, column: int) -> _qtw.QTableWidgetItem:
+    def _getCell(self, row: int, column: int) -> _qtw.QTableWidgetItem:
         item = self._table.item(row, column)
         assert item is not None
         return item
 
-    def _names(self) -> list[str]:
-        return [
-            self._cell(r, _NAME).text().strip()
+    def _getCellText(self, row: int, column: int) -> str:
+        cell = self._getCell(row, column)
+        return cell.text()
+
+    def _getLowerCaseNames(self) -> set[str]:
+        return {
+            self._getCellText(r, _NAME).strip().lower()
             for r in range(self._table.rowCount())
-        ]
+        }
 
     def _addFromLibrary(self) -> None:
         libraryFluid = self._libraryComboBox.currentData()
-        if libraryFluid.name.lower() in {n.lower() for n in self._names()}:
+        if libraryFluid.name.lower() in self._getLowerCaseNames():
             _qtw.QMessageBox.information(
                 self,
                 "Fluid exists",
                 f"The diagram already has a fluid called `{libraryFluid.name}`.",
             )
             return
-        self._addRow(libraryFluid.createFluid(), libraryFluid.description)
+
+        fluid = _model.createFluid(libraryFluid)
+        self._addRow(fluid, libraryFluid.description)
 
     def _addNew(self) -> None:
-        names = {n.lower() for n in self._names()}
-        suffix = 1
-        while f"fluid{suffix}" in names:
-            suffix += 1
+        lowerCaseNames = self._getLowerCaseNames()
+        name = getUnusedDefaultName(lowerCaseNames)
         water = _lib.WATER
-        self._addRow(
-            _ser.Fluid(
-                f"fluid{suffix}",
-                specificHeatCapacityInJPerKgK=water.specificHeatCapacityInJPerKgK,
-                densityInKgPerM3=water.densityInKgPerM3,
-                thermalConductivityInWPerMK=water.thermalConductivityInWPerMK,
-                dynamicViscosityInPaS=water.dynamicViscosityInPaS,
-            ),
-            "own fluid",
+        newFluid = _ser.Fluid(
+            name,
+            specificHeatCapacityInJPerKgK=water.specificHeatCapacityInJPerKgK,
+            densityInKgPerM3=water.densityInKgPerM3,
+            thermalConductivityInWPerMK=water.thermalConductivityInWPerMK,
+            dynamicViscosityInPaS=water.dynamicViscosityInPaS,
         )
-        self._table.editItem(self._cell(self._table.rowCount() - 1, 0))
+        self._addRow(newFluid, "own fluid")
+
+        lastRow = self._table.rowCount() - 1
+        nameCell = self._getCell(lastRow, _NAME)
+        self._table.editItem(nameCell)
 
     def _removeSelected(self) -> None:
         rows = sorted(
             {i.row() for i in self._table.selectedIndexes()}, reverse=True
         )
         for row in rows:
-            name = self._cell(row, _NAME).text()
-            if name in _lib.BUILT_IN_DESCRIPTIONS or self._usedBy(name):
+            name = self._getCellText(row, _NAME)
+            if not self._isRemovable(name):
                 _qtw.QMessageBox.information(
                     self,
                     "Fluid can't be removed",
@@ -184,60 +177,51 @@ class FluidsDialog(_qtw.QDialog):
                 continue
             self._table.removeRow(row)
 
-    # --- apply ------------------------------------------------------------------------------
-    def accept(self) -> None:  # pylint: disable=invalid-name
-        result = self._readFluids()
-        if isinstance(result, str):
-            _qtw.QMessageBox.warning(self, "Invalid fluids", result)
+    def _isRemovable(self, fluidName: str) -> bool:
+        isBuiltIn = fluidName in _lib.BUILT_IN_DESCRIPTIONS
+        isUsedByALoop = bool(self._getNamesOfLoopsUsing(fluidName))
+        return not isBuiltIn and not isUsedByALoop
+
+    @_tp.override
+    def accept(self) -> None:
+        fluidsOrProblem = self._readFluids()
+        if isinstance(fluidsOrProblem, str):
+            _qtw.QMessageBox.warning(self, "Invalid fluids", fluidsOrProblem)
             return
 
-        self._fluids.fluids = sorted(result, key=lambda f: f.name)
-        # the loops keep their fluid by name (new values of an edited fluid)
+        self._fluids.fluids = sorted(fluidsOrProblem, key=lambda f: f.name)
+        self._giveLoopsTheirFluidsNewValues()
+        super().accept()
+
+    def _giveLoopsTheirFluidsNewValues(self) -> None:
+        """The loops keep their fluid by name."""
         for loop in self._hydraulicLoops:
             newFluid = self._fluids.getFluid(loop.fluid.name)
             assert newFluid
             loop.fluid = newFluid
-        super().accept()
 
     def _readFluids(self) -> list[_ser.Fluid] | str:
         fluids: list[_ser.Fluid] = []
-        seen: set[str] = set()
+        lowerCaseNames: set[str] = set()
         for row in range(self._table.rowCount()):
-            name = self._cell(row, _NAME).text().strip()
-            if not _VALID_NAME.match(name):
-                return f"`{name}`: a name must start with a letter and contain only letters, digits and `_`."
-            if name.lower() in seen:
-                return f"The name `{name}` is used twice (names are case insensitive)."
-            seen.add(name.lower())
-            try:
-                cp = self._readValue(row, _CP)
-                rho = self._readValue(row, _RHO)
-                conductivity = float(self._cell(row, _LAMBDA).text())
-                viscosity = float(self._cell(row, _MU).text()) / _MPAS_PER_PAS
-            except ValueError:
-                return f"`{name}`: the properties must be numbers."
-            values = [conductivity, viscosity] + [
-                v for v in (cp, rho) if isinstance(v, float)
-            ]
-            if any(v <= 0 for v in values):
-                return f"`{name}`: the properties must be positive."
-            fluids.append(
-                _ser.Fluid(
-                    name,
-                    specificHeatCapacityInJPerKgK=cp,
-                    densityInKgPerM3=rho,
-                    thermalConductivityInWPerMK=conductivity,
-                    dynamicViscosityInPaS=viscosity,
-                )
-            )
-        return fluids
+            name = self._getCellText(row, _NAME).strip()
+            nameProblem = getProblemWithName(name, lowerCaseNames)
+            if nameProblem:
+                return nameProblem
+            lowerCaseNames.add(name.lower())
 
-    def _readValue(self, row: int, column: int) -> float | _ser.Variable:
-        """A number, or the head.ddck variable of a diagram saved before (shown read-only)."""
-        variable = self._cell(row, column).data(_qtc.Qt.UserRole)
-        if isinstance(variable, _ser.Variable):
-            return variable
-        return float(self._cell(row, column).text())
+            fluidOrProblem = parseFluid(
+                name,
+                self._getCellText(row, _CP),
+                self._getCellText(row, _RHO),
+                self._getCellText(row, _LAMBDA),
+                self._getCellText(row, _MU),
+            )
+            if isinstance(fluidOrProblem, str):
+                return fluidOrProblem
+            fluids.append(fluidOrProblem)
+
+        return fluids
 
     @classmethod
     def showDialog(
@@ -246,14 +230,88 @@ class FluidsDialog(_qtw.QDialog):
         hydraulicLoops: _tp.Sequence[_model.HydraulicLoop],
         parent: _qtw.QWidget | None = None,
     ) -> bool:
-        return (
-            cls(fluids, hydraulicLoops, parent).exec() == _qtw.QDialog.Accepted
+        dialog = cls(fluids, hydraulicLoops, parent)
+        dialogCode = dialog.exec()
+        return dialogCode == _qtw.QDialog.Accepted
+
+
+def _createTable() -> _qtw.QTableWidget:
+    table = _qtw.QTableWidget(0, len(_HEADERS))
+    table.setHorizontalHeaderLabels(_HEADERS)
+    table.horizontalHeader().setStretchLastSection(True)
+    table.verticalHeader().setVisible(False)
+    return table
+
+
+def _createLibraryComboBox() -> _qtw.QComboBox:
+    libraryComboBox = _qtw.QComboBox()
+    for libraryFluid in _lib.LIBRARY_FLUIDS:
+        libraryComboBox.addItem(
+            f"{libraryFluid.name} - {libraryFluid.description}",
+            userData=libraryFluid,
         )
+    return libraryComboBox
 
 
-def _valueCell(
-    value: float | _ser.Variable,
-) -> list[tuple[str, bool, _tp.Any]]:
-    if isinstance(value, _ser.Variable):
-        return [(value.name, False, value)]
-    return [(f"{value:g}", True, None)]
+def _createNote() -> _qtw.QLabel:
+    note = _qtw.QLabel(
+        "Properties are constants (one value per fluid), exported to hydraulic.ddck as F<name>Rho, "
+        "F<name>Cp (kJ/(kg K)), F<name>CpSI, F<name>Lambda, F<name>LambdaKJh, F<name>Mu (Pa s), "
+        "F<name>MuKgmh.\nwater and brine are built in (their names can't be changed); a fluid used by a loop "
+        "can't be removed or renamed."
+    )
+    note.setWordWrap(True)
+    return note
+
+
+def getUnusedDefaultName(lowerCaseNames: _cabc.Set[str]) -> str:
+    suffix = 1
+    while f"fluid{suffix}" in lowerCaseNames:
+        suffix += 1
+    return f"fluid{suffix}"
+
+
+def getProblemWithName(
+    name: str, lowerCaseNamesSoFar: _cabc.Set[str]
+) -> str | None:
+    if not _VALID_NAME.match(name):
+        return f"`{name}`: a name must start with a letter and contain only letters, digits and `_`."
+
+    if name.lower() in lowerCaseNamesSoFar:
+        return f"The name `{name}` is used twice (names are case insensitive)."
+
+    return None
+
+
+def parseFluid(
+    name: str,
+    specificHeatCapacityText: str,
+    densityText: str,
+    thermalConductivityText: str,
+    dynamicViscosityInMPaSText: str,
+) -> _ser.Fluid | str:
+    """The fluid of a row of the table, or what's wrong with its properties."""
+    try:
+        specificHeatCapacity = float(specificHeatCapacityText)
+        density = float(densityText)
+        thermalConductivity = float(thermalConductivityText)
+        dynamicViscosity = float(dynamicViscosityInMPaSText) / _MPAS_PER_PAS
+    except ValueError:
+        return f"`{name}`: the properties must be numbers."
+
+    properties = (
+        specificHeatCapacity,
+        density,
+        thermalConductivity,
+        dynamicViscosity,
+    )
+    if any(p <= 0 for p in properties):
+        return f"`{name}`: the properties must be positive."
+
+    return _ser.Fluid(
+        name,
+        specificHeatCapacityInJPerKgK=specificHeatCapacity,
+        densityInKgPerM3=density,
+        thermalConductivityInWPerMK=thermalConductivity,
+        dynamicViscosityInPaS=dynamicViscosity,
+    )

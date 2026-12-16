@@ -212,9 +212,10 @@ class PortItemBase(
         return value
 
     def mousePressEvent(self, event):  # pylint: disable = unused-argument
+        # In a frozen diagram, ports can't be moved and no pipes drawn from them
         if getattr(self.parent.editor, "isFrozen", False):
             self.setFlag(self.ItemIsMovable, False)
-            return  # frozen diagram: no moving of ports and no new pipes
+            return
 
         if self.parent.editor.moveDirectPorts and hasattr(
             self.parent, "heatExchangers"

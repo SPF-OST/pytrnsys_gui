@@ -41,13 +41,13 @@ class Pump(
 
     @property
     def inputPort(self) -> _spi.SinglePipePortItem:
-        return self._getSingleSinglePortItem(self.inputs)
+        return self._getSingleSinglePipePortItem(self.inputs)
 
     @property
     def outputPort(self) -> _spi.SinglePipePortItem:
-        return self._getSingleSinglePortItem(self.outputs)
+        return self._getSingleSinglePipePortItem(self.outputs)
 
-    def _getSingleSinglePortItem(
+    def _getSingleSinglePipePortItem(
         self, portItems: _cabc.Sequence[_pib.PortItemBase]
     ) -> _spi.SinglePipePortItem:
         portItem = _com.getSingle(portItems)
@@ -180,7 +180,7 @@ dpPu{mfrVarName}_bar = fr{mfrVarName}^2*dpPu{mfrVarName}Nom_bar ! Pressure-drop 
 ! Required power to drive the flow in kW
 Pflow{mfrVarName}_kW = ((${mfrVarName}/3600)/ {loopDensityGlobalVarName}) * dpPu{mfrVarName}_bar*100
 
-eta{mfrVarName} = MAX(1E-3,0.85*(-0.60625*fr{mfrVarName}^2+1.25*fr{mfrVarName})) ! pump efficiency (electric 85 %)
+eta{mfrVarName} = MAX(1E-3,0.85*(-0.60625*fr{mfrVarName}^2+1.25*fr{mfrVarName})) ! efficiency, 55 % at nominal
 {pElVarName} = GT(${mfrVarName},0.1)*Pflow{mfrVarName}_kW/eta{mfrVarName} !required pump electric power, kW
 """
         return result

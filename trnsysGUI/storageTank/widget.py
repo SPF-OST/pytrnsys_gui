@@ -12,6 +12,7 @@ import trnsysGUI.blockItemHasInternalPiping as _bip
 import trnsysGUI.components.ddckFolderHelpers as _dfh
 import trnsysGUI.connection.names as _cnames
 import trnsysGUI.createSinglePipePortItem as _cspi
+import trnsysGUI.hydraulicLoops.fluidLibrary as _lib
 import trnsysGUI.hydraulicLoops.model as _hlm
 import trnsysGUI.hydraulicLoops.names as _lnames
 import trnsysGUI.images as _img
@@ -59,7 +60,6 @@ class StorageTank(
         self.heatExchangers: _tp.List[HeatExchanger] = []
 
         idGenerator: _id.IdGenerator = self.editor.idGen
-        self.nTes = idGenerator.getStoragenTes()
         self.storageType = idGenerator.getStorageType()
 
         self.changeSize()
@@ -490,7 +490,6 @@ class StorageTank(
         inputs = {
             "nUnit": 50,
             "nType": self.storageType,
-            "nTes": self.nTes,
             "nPorts": nPorts,
             "nHx": nHx,
             "nHeatSources": 1,
@@ -525,6 +524,10 @@ class StorageTank(
             return
 
         tool.createDDck(str(ddckDirPath), self.displayName, typeFile="ddck")
+
+        partsWithOtherFluid = self._getPartsWithLoopFluidOtherThanWater()
+        if partsWithOtherFluid:
+            _warnThatModelAssumesWater(partsWithOtherFluid)
 
     def _getDirectPairPortsForExport(self):
         directPairsPorts = []
@@ -614,9 +617,38 @@ class StorageTank(
             "Tout": outputTemperatureName,
             "cp": _lnames.getHeatCapacityName(loopName),
             "rho": _lnames.getDensityName(loopName),
+            "fluidName": loop.fluid.name,
         }
 
         return heatExchangerPort
+
+    def _getPartsWithLoopFluidOtherThanWater(self) -> list[str]:
+        parts: list[str] = []
+
+        for heatExchanger in self.heatExchangers:
+            fluidName = self._getLoopFluidName(heatExchanger.port1)
+            if fluidName != _lib.WATER.name:
+                parts.append(
+                    f"heat exchanger {heatExchanger.displayName} ({fluidName}): "
+                    "its heat transfer is computed as for water"
+                )
+
+        for directPortPair in self.directPortPairs:
+            fluidName = self._getLoopFluidName(directPortPair.fromPort)
+            if fluidName != _lib.WATER.name:
+                parts.append(
+                    f"direct ports {directPortPair.modelPipe.name} ({fluidName}): "
+                    "the tank is computed as filled with water"
+                )
+
+        return parts
+
+    def _getLoopFluidName(self, port: SinglePipePortItem) -> str:
+        assert self._hydraulicLoops, "Hydraulic loops not set."
+
+        connection = port.getConnection()
+        loop = self._hydraulicLoops.getLoopForExistingConnection(connection)
+        return loop.fluid.name
 
     @staticmethod
     def _getAuxiliaryPortForExport(inputs):
@@ -669,3 +701,14 @@ class StorageTank(
                 return False
 
         return True
+
+
+def _warnThatModelAssumesWater(
+    partsWithOtherFluid: _tp.Sequence[str],
+) -> None:
+    _qtw.QMessageBox.warning(
+        None,
+        "Loop fluids other than water",
+        "The ddck was exported, but the storage tank model assumes water for:\n\n"
+        + "\n".join(partsWithOtherFluid),
+    )

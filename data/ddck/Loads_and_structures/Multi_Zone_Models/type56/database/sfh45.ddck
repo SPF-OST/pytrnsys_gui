@@ -34,7 +34,7 @@ $bui_m_Rd         = 1.3
 CONSTANTS #
 factorMfrBuiNom = 1 !adapt this factor to achieve the nominal DeltaT you need in the distribution loop
 $bui_QPeak_kW   = 5
-$bui_MfrBuiNom  = factorMfrBuiNom*$bui_QPeak_kW/($cpWat*($bui_TBuiFlNom-$bui_TBuiRtNom))*3600 ! Nominal mass flow of heat distribution system [kg/h]
+$bui_MfrBuiNom  = factorMfrBuiNom*$bui_QPeak_kW/($FwaterCp*($bui_TBuiFlNom-$bui_TBuiRtNom))*3600 ! Nominal mass flow of heat distribution system [kg/h]
 
 unitAssignBuilding = 56
 

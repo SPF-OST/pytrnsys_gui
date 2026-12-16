@@ -1,11 +1,9 @@
 """Placeholders and `electrical.ddck` of the electrical layer.
 
-Each connected terminal `T` of a component gets two placeholders in `DdckPlaceHolderValues.json`:
-
-- `@pel(T)`: the power of the connection at `T` [kW], positive in the direction of its arrow. Exactly one of the
-  two components it connects must define it (e.g. `@pel(Out) = -@pelsign(Out)*PelProduced`), the other reads it.
-- `@pelsign(T)`: `(1)` if a positive connection power flows into the component at `T`, `(-1)` if it flows out.
-  So `@pelsign(T)*@pel(T)` is always the power going into the component at `T`.
+Each connected terminal `T` of a component gets the placeholder `@pel(T)` in `DdckPlaceHolderValues.json`: the
+power of its connection [kW]. A connection runs from an `out` terminal to an `in` terminal, so its power is
+positive as delivered at the `out` terminal and as received at the `in` terminal. Exactly one of the two components
+it connects must define it (e.g. `@pel(El) = PelProduced`), the other reads it.
 
 A component with at least one electrical connection gets placeholders for all its terminals: an unconnected
 terminal gets `@pel = 0`, so a ddck can read all its terminals (e.g. D1..D10); it must not assign to it.
@@ -20,6 +18,15 @@ import trnsysGUI.electrical.terminals as _et
 
 PlaceHoldersByTerminalName = dict[str, dict[str, str]]
 
+_MIN_VARIABLE_COLUMN_WIDTH = 8
+_VARIABLES_PER_LINE = 8
+
+_END = """\
+*******************************
+**END electrical.ddck
+*******************************
+"""
+
 
 def getPlaceholders(
     trnsysObjects: _cabc.Sequence[_tp.Any],
@@ -30,81 +37,100 @@ def getPlaceholders(
             continue
 
         terminals = _et.getTerminals(blockItem)
-        if not any(t.connections for t in terminals):
-            # not part of the electrical layer: no electrical placeholders
+        isPartOfElectricalLayer = any(t.connections for t in terminals)
+        if not isPartOfElectricalLayer:
             continue
 
-        placeholdersByTerminal: PlaceHoldersByTerminalName = {}
-        for terminal in terminals:
-            if not terminal.connections:
-                # unconnected: no power, so that a generic ddck can read all its terminals (e.g. D1..D10)
-                placeholdersByTerminal[terminal.name] = {
-                    "@pel": "0",
-                    "@pelsign": "(1)",
-                }
-                continue
-            connection = terminal.connections[0]
-            sign = "(1)" if connection.toTerminal is terminal else "(-1)"
-            placeholdersByTerminal[terminal.name] = {
-                "@pel": connection.variableName,
-                "@pelsign": sign,
-            }
-
-        placeholdersByComponent[blockItem.displayName] = placeholdersByTerminal
+        placeholdersByComponent[blockItem.displayName] = (
+            _getPlaceholdersByTerminalName(terminals)
+        )
 
     return placeholdersByComponent
+
+
+def _getPlaceholdersByTerminalName(
+    terminals: _cabc.Sequence[_et.ElectricalTerminalItem],
+) -> PlaceHoldersByTerminalName:
+    placeholdersByTerminalName: PlaceHoldersByTerminalName = {}
+    for terminal in terminals:
+        powerVariable = (
+            terminal.connections[0].variableName
+            if terminal.connections
+            else "0"
+        )
+        placeholdersByTerminalName[terminal.name] = {"@pel": powerVariable}
+    return placeholdersByTerminalName
 
 
 def addPlaceholders(
     placeholders: _cabc.MutableMapping[str, _tp.Any],
     trnsysObjects: _cabc.Sequence[_tp.Any],
 ) -> None:
-    for componentName, placeholdersByTerminal in getPlaceholders(
-        trnsysObjects
-    ).items():
-        existing = dict(placeholders.get(componentName, {}))
-        existing.update(placeholdersByTerminal)
-        placeholders[componentName] = existing
+    electricalPlaceholders = getPlaceholders(trnsysObjects)
+    for componentName, byTerminal in electricalPlaceholders.items():
+        componentPlaceholders = dict(placeholders.get(componentName, {}))
+        componentPlaceholders.update(byTerminal)
+        placeholders[componentName] = componentPlaceholders
 
 
 def createElectricalDdck(editor, projectName: str) -> str:
     connections = sorted(editor.electricalConnections, key=lambda c: c.name)
 
-    width = max([len(c.variableName) for c in connections] + [8])
-    connectionLines = "\n".join(
-        f"** {c.variableName:<{width}}  {c.fromTerminal.qualifiedName} -> {c.toTerminal.qualifiedName}"
-        for c in connections
-    )
+    header = _createHeader(connections)
+    if not connections:
+        return header + "\n" + _END
 
-    header = f"""\
+    variableNames = [c.variableName for c in connections]
+    printer = _createPrinter(variableNames, projectName)
+
+    return header + printer + "\n" + _END
+
+
+def _createHeader(
+    connections: _cabc.Sequence[_econn.ElectricalConnection],
+) -> str:
+    connectionLines = _createConnectionLines(connections)
+
+    return f"""\
 *******************************
 **BEGIN electrical.ddck
 *******************************
 
 *****************************************
 ** Contact person : pytrnsys GUI (generated, do not edit: export it again from the diagram)
-** Description    : electrical connections of the diagram. Each connection has a power Pel<Name> [kW],
-**                  positive in the direction of its arrow. It is defined by the ddck of one of the two
-**                  components it connects (placeholders @pel and @pelsign) and read by the other one.
+** Description    : electrical connections of the diagram. Each connection runs from an `out` terminal to an
+**                  `in` terminal and has a power Pel<Name> [kW], positive in the direction of its arrow. It is
+**                  defined by the ddck of one of the two components it connects (placeholder @pel) and read by
+**                  the other one.
 *****************************************
 
 ** Connections (variable, from -> to):
 {connectionLines or "** (none)"}
 """
 
-    if not connections:
-        return (
-            header
-            + "\n*******************************\n**END electrical.ddck\n*******************************\n"
-        )
 
-    variableNames = [c.variableName for c in connections]
-    formattedVariables = "\n".join(
-        " ".join(variableNames[i : i + 8])
-        for i in range(0, len(variableNames), 8)
+def _createConnectionLines(
+    connections: _cabc.Sequence[_econn.ElectricalConnection],
+) -> str:
+    width = max(
+        [len(c.variableName) for c in connections]
+        + [_MIN_VARIABLE_COLUMN_WIDTH]
+    )
+    return "\n".join(
+        f"** {c.variableName:<{width}}  {c.fromTerminal.qualifiedName} -> {c.toTerminal.qualifiedName}"
+        for c in connections
     )
 
-    printer = f"""
+
+def _createPrinter(
+    variableNames: _cabc.Sequence[str], projectName: str
+) -> str:
+    formattedVariables = "\n".join(
+        " ".join(variableNames[i : i + _VARIABLES_PER_LINE])
+        for i in range(0, len(variableNames), _VARIABLES_PER_LINE)
+    )
+
+    return f"""
 *****************************************
 ** Time step printer of the electrical powers [kW]
 *****************************************
@@ -129,9 +155,4 @@ INPUTS {len(variableNames)}
 {formattedVariables}
 ***
 {formattedVariables}
-
-*******************************
-**END electrical.ddck
-*******************************
 """
-    return header + printer

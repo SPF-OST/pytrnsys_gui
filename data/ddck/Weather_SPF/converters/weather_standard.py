@@ -2,7 +2,8 @@
 
 See ../README.md for the format. Summary:
 
-* CSV, 2 header lines (names, units), then one line per time step, interval-ending AVERAGES,
+* CSV, 2 header lines (names, units), then one line per time step (hourly by default, sub-hourly with --step-min,
+  e.g. 5-min measured data; the reader then needs 'deck weatherdtWeatherData <step in h>'), interval-ending AVERAGES,
   local STANDARD time (no daylight saving), first line = first interval of 1 January 00:00 of the first year,
   continuous (hour > 8760 for the following years).
 * Columns (fixed order, always present, -9999 = not available):
@@ -35,7 +36,7 @@ import pathlib as _pl
 import numpy as np
 import pandas as pd
 
-VERSION = "1.0 (2026-11-18)"
+VERSION = "1.1 (2026-12-13)"  # 1.1: sub-hourly files (--step-min), 1.0 (2026-11-18): first version
 MISSING = -9999.0
 COLUMNS = ["hour", "Tamb", "RH", "GHI", "DHI", "DNI", "vWind", "dirWind", "pAmb", "GPOAmeas", "flag"]
 UNITS = ["h", "degC", "%", "W/m2", "W/m2", "W/m2", "m/s", "deg", "Pa", "W/m2", "-"]
@@ -464,15 +465,21 @@ def build_standard(
     albedo: float = 0.2,
     synthetic: bool = False,
     decomposition: str = "erbs",
+    step_h: float = 1.0,
 ) -> tuple[pd.DataFrame, dict]:
-    """Standard table on a complete hourly grid.
+    """Standard table on a complete grid of step_h hours (default hourly; e.g. 5/60 for 5-min data).
+
+    n_hours is the length of the file in hours (lines = n_hours / step_h). A secondary source with a coarser step
+    (ERA5, hourly) is held constant over the steps of its interval (interval-ending values: backward fill).
 
     radiation_kind of the primary source: 'ghi', 'ghi_dhi', 'ghi_dni', 'dni_dhi', 'ghi_dhi_dni' or 'poa'
     (poa = {'orientation': 'fixed' | 'tracking_2axis' | 'tracking_1axis_ns', 'slope': deg, 'azimuth': deg}).
     Variables missing in the primary source, and gaps, are taken from the secondary source (flag 1 / 2).
     """
-    grid = pd.date_range(pd.Timestamp(year=first_year, month=1, day=1, hour=1), periods=n_hours, freq="h")
-    t_mid_utc = (grid - pd.Timedelta(minutes=30) - pd.Timedelta(hours=site.utc_offset_standard)).tz_localize("UTC")
+    step = pd.Timedelta(hours=step_h)
+    n_lines = int(round(n_hours / step_h))
+    grid = pd.date_range(pd.Timestamp(year=first_year, month=1, day=1) + step, periods=n_lines, freq=step)
+    t_mid_utc = (grid - step / 2 - pd.Timedelta(hours=site.utc_offset_standard)).tz_localize("UTC")
     zen, az, i0n = solar_position(t_mid_utc, site)
     conversions = []
 
@@ -516,7 +523,12 @@ def build_standard(
 
     out = pd.DataFrame(index=grid)
     flag = np.full(len(grid), FLAG_SYNTHETIC if synthetic else FLAG_MEASURED, dtype=int)
-    sec = secondary.reindex(grid) if secondary is not None else None
+    sec = None
+    if secondary is not None:
+        sec_step_h = (secondary.index.to_series().diff().median() / pd.Timedelta(hours=1)) if len(secondary) > 1 else step_h
+        n_fill = max(int(round(sec_step_h / step_h)) - 1, 0)
+        sec = secondary.sort_index().reindex(secondary.index.union(grid))
+        sec = (sec.bfill(limit=n_fill) if n_fill > 0 else sec).reindex(grid)
     sources = {}
     for col in ("Tamb", "RH", "GHI", "DHI", "DNI", "vWind", "dirWind", "pAmb"):
         has_primary = col in prim and prim[col].notna().any()
@@ -549,11 +561,11 @@ def build_standard(
         "format": "pytrnsys standard weather file " + VERSION,
         "site": dataclasses.asdict(site) | {"trnsys_shift_deg": site.trnsys_shift},
         "time": {
-            "first_line": f"interval ending {first_year}-01-01 01:00 local standard time",
+            "first_line": f"interval ending {grid[0]:%Y-%m-%d %H:%M} local standard time",
             "convention": "interval-ending averages, local standard time (UTC%+g), no daylight saving"
             % site.utc_offset_standard,
-            "step_h": 1.0,
-            "n_lines": n_hours,
+            "step_h": step_h,
+            "n_lines": n_lines,
         },
         "kind": "synthetic" if synthetic else primary_meta.get("kind", "measured"),
         "primary": primary_meta,
@@ -574,13 +586,18 @@ def write_standard(df: pd.DataFrame, meta: dict, path: _pl.Path) -> None:
     with open(path, "w", newline="") as f:
         f.write(",".join(COLUMNS) + "\n")
         f.write(",".join(UNITS) + "\n")
-        df[COLUMNS].to_csv(f, header=False, index=False, float_format="%.2f", lineterminator="\n")
+        out = df[COLUMNS].copy()
+        if not np.allclose(out["hour"] * 100, np.round(out["hour"] * 100)):  # sub-hourly (5 min: 0.08333 h)
+            out["hour"] = out["hour"].map(lambda v: f"{v:.5f}")
+        out.to_csv(f, header=False, index=False, float_format="%.2f", lineterminator="\n")
     path.with_suffix(".json").write_text(json.dumps(meta, indent=2, default=str))
 
 
 def site_constants(df: pd.DataFrame) -> dict:
     """Constants for the site ddck (TambAvg, amplitude and shift of the first harmonic, design temperature)."""
-    t = df.loc[df.Tamb > MISSING, "Tamb"].to_numpy()[:8760]
+    step_h = float(df.hour.iloc[1] - df.hour.iloc[0]) if len(df) > 1 else 1.0
+    tt = pd.Series(df.Tamb.where(df.Tamb > MISSING).to_numpy(), index=np.ceil(df.hour.to_numpy() - 1e-9))
+    t = tt.groupby(level=0).mean().dropna().to_numpy()[:8760]  # hourly means (also for sub-hourly files)
     hours = np.arange(len(t))
     w = 2 * np.pi / 8760
     a, b = 2 / len(t) * np.sum(t * np.cos(w * hours)), 2 / len(t) * np.sum(t * np.sin(w * hours))
@@ -601,7 +618,10 @@ def _main() -> None:
     p.add_argument("--alt", type=float, required=True)
     p.add_argument("--utc-offset", type=float, required=True, help="standard time of the site, CET = 1")
     p.add_argument("--first-year", type=int, required=True)
-    p.add_argument("--hours", type=int, required=True, help="number of lines (8760 for one year)")
+    p.add_argument("--hours", type=int, required=True, help="length of the file in hours (8760 for one year)")
+    p.add_argument("--step-min", type=float, default=60.0,
+                   help="time step of the file in minutes (default 60; e.g. 5 for 5-min measured data, which then "
+                        "needs 'deck weatherdtWeatherData 5/60' in the run config)")
     p.add_argument("--source", required=True, choices=["era5-openmeteo", "epw", "tmy2", "tmy3", "type109", "measured"])
     p.add_argument("--file", type=_pl.Path, required=True)
     p.add_argument("--spec", type=_pl.Path, help="JSON spec for --source measured")
@@ -636,7 +656,8 @@ def _main() -> None:
     sec, sm = (read_openmeteo_era5(a.fill_era5, site) if a.fill_era5 else (None, None))
     poa = {"orientation": a.poa_orientation, "slope": a.poa_slope, "azimuth": a.poa_azimuth}
     df, meta = build_standard(site, a.first_year, a.hours, prim, pm, a.radiation, sec, sm,
-                              poa if a.radiation == "poa" else None, a.albedo, a.synthetic, a.decomposition)
+                              poa if a.radiation == "poa" else None, a.albedo, a.synthetic, a.decomposition,
+                              a.step_min / 60.0)
     meta["site_constants"] = site_constants(df)
     write_standard(df, meta, a.out)
     print(json.dumps({k: meta[k] for k in ("kind", "flag_counts", "conversions", "site_constants")}, indent=2))

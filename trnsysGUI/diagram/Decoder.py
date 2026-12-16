@@ -89,7 +89,9 @@ class Decoder(_json.JSONDecoder):
                             displayName=i["BlockDisplayName"],
                         )
 
-                    if componentType != "GraphicalItem":  # symbols are kept in the editor's graphicalObj
+                    # Graphical items (symbols) add themselves to the editor's graphicalObj
+                    isGraphicalItem = componentType == "GraphicalItem"
+                    if not isGraphicalItem:
                         self.editor.trnsysObj.append(blockItem)
 
                     blockItem.decode(i, resBlockList)

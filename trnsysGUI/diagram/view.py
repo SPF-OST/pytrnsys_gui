@@ -61,7 +61,9 @@ class View(_qtw.QGraphicsView):
                 blockItem.displayName, _pl.Path(self._editor.projectFolder)
             )
 
-        if not isinstance(blockItem, _gi.GraphicalItem):  # symbols are kept in the editor's graphicalObj
+        # Graphical items (symbols) add themselves to the editor's graphicalObj
+        isGraphicalItem = isinstance(blockItem, _gi.GraphicalItem)
+        if not isGraphicalItem:
             self._editor.trnsysObj.append(blockItem)
 
         if componentType == "StorageTank":
@@ -82,7 +84,7 @@ class View(_qtw.QGraphicsView):
 
         blockItem.setPos(scenePosition)
         self.scene().addItem(blockItem)
-        if self._editor.isFrozen:  # a component dropped into a frozen diagram stays where it was dropped
+        if self._editor.isFrozen:
             blockItem.setFlag(blockItem.ItemIsMovable, False)
 
         blockItem.oldPos = blockItem.scenePos()

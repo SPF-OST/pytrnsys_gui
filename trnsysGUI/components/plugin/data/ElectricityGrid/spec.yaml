@@ -3,5 +3,5 @@ description: "Electricity grid (import and export)"
 electrical-terminals:
   - name: El
     position: [120, 100]
-    direction: bi
+    direction: out  # positive: import from the grid, negative: export
 size: [120, 120]

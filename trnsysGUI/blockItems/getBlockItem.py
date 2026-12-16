@@ -50,6 +50,7 @@ from trnsysGUI.teePieces.doublePipeTeePiece import DoublePipeTeePiece
 from trnsysGUI.teePieces.teePiece import TeePiece
 from trnsysGUI.water import Water
 
+import trnsysGUI.imageAccessor as _ia
 import trnsysGUI.images as _img
 import trnsysGUI.electrical.terminals as _et
 import trnsysGUI.components.pluginComponent as _pcomp
@@ -128,15 +129,11 @@ def createBlockItem(
     if componentTypeName == "GraphicalItem":
         return GraphicalItem(editor)
 
-    # Symbols without hydraulic connections: graphical items with a preset image
-    symbolImages = {
-        "Weather": _img.WEATHER_SVG,
-        "Control": _img.CONTROL_SVG,
-    }
-    if componentTypeName in symbolImages:
+    symbolImageAccessor = _getSymbolImageAccessor(componentTypeName)
+    if symbolImageAccessor is not None:
         return GraphicalItem(
             editor,
-            imageAccessor=symbolImages[componentTypeName],
+            imageAccessor=symbolImageAccessor,
             size=(120, 120),
         )
 
@@ -158,6 +155,19 @@ def createBlockItem(
     _et.addTerminals(blockItem)
 
     return blockItem
+
+
+def _getSymbolImageAccessor(
+    componentTypeName: str,
+) -> _ia.ImageAccessorBase | None:
+    """Symbols have no hydraulic connections: they are graphical items with a preset image."""
+    match componentTypeName:
+        case "Weather":
+            return _img.WEATHER_SVG
+        case "Control":
+            return _img.CONTROL_SVG
+        case _:
+            return None
 
 
 def _getBaseDisplayNameForPluginComponent(componentTypeName: str) -> str:

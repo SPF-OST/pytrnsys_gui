@@ -46,7 +46,7 @@ CONSTANTS 1
 SkyDiffAniso = 0 ! sky diffuse of the shaded rows: 0 = Type 30 (horizontal diffuse x view factor of the rows, isotropic
                  ! sky), 1 = anisotropic sky diffuse of the plane (Perez, Type 16 / measured plane irradiance) x the view
                  ! factor ratio of the rows (Type 30 sky diffuse / isotropic unshaded sky diffuse). With 0 the shading
-                 ! also contains the difference Perez - isotropic (e.g. Bad Rappenau: sky diffuse -11...-19 % instead of
+                 ! also contains the difference Perez - isotropic (e.g. measured plant 2025-26: sky diffuse -11...-19 % instead of
                  ! the geometric -4 %), with 1 only the rows. Beam and ground reflected radiation: Type 30 in both cases.
 
 ***********************************
