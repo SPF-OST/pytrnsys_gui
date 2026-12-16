@@ -1,7 +1,6 @@
 # pylint: skip-file
 # type: ignore
 
-import datetime as _dt
 import itertools as _it
 import typing as _tp
 
@@ -40,10 +39,6 @@ _DISTRIBUTION_BLOCKS = (
     _conn.Connector,
     _dpcb.DoublePipeConnectorBase,
 )
-
-# line width of the electrical connections: from no power to the largest power of the file
-_MIN_ELECTRICAL_WIDTH = 1.5
-_MAX_ELECTRICAL_WIDTH = 8.0
 
 
 class _DayMonthPicker(_qtw.QFrame):
@@ -265,7 +260,7 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         # Temperature scale: limits read from the file every time it is loaded
         self._fileMinTemperature, self._fileMaxTemperature = (
-            self._getFileTemperatureRange()
+            _fv.getTemperatureRange(self.tempMassFlowData)
         )
         self._minTemperature = self._fileMinTemperature
         self._maxTemperature = self._fileMaxTemperature
@@ -386,7 +381,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         # --- time interval of the file to show
         firstTime, lastTime = self.getTime(0), self.getTime(self.maxTimeStep)
         fileRangeLabel = _qtw.QLabel(
-            f"File: {self._formatTime(firstTime)} to {self._formatTime(lastTime)}"
+            f"File: {_fv.formatSimulationTime(firstTime)} to {_fv.formatSimulationTime(lastTime)}"
         )
         # date fields (day, month, hour, minute); they also work across the new year,
         # e.g. for a simulation from October to March
@@ -513,14 +508,19 @@ class MassFlowVisualizer(_qtw.QDialog):
         self._updateValueLabels()
 
     def _updateValueLabels(self) -> None:
-        onlyMainComponents = self.onlyMainComponentsCheckBox.isChecked()
+        shallShowOnlyAtMainComponents = (
+            self.onlyMainComponentsCheckBox.isChecked()
+        )
+        hasHydraulicResults = self.dataFilePath is not None
         for t in self.parent.editor.trnsysObj:
             if isinstance(t, _cb.ConnectionBase):
                 isShown = (
                     self.showMass
-                    and self.dataFilePath
-                    is not None  # no pipe values with only the electrical file
-                    and (not onlyMainComponents or _isAtMainComponent(t))
+                    and hasHydraulicResults
+                    and (
+                        not shallShowOnlyAtMainComponents
+                        or _isAtMainComponent(t)
+                    )
                 )
                 t.setMassFlowLabelVisible(isShown)
 
@@ -529,8 +529,9 @@ class MassFlowVisualizer(_qtw.QDialog):
                 connection.powerLabel.setVisible(self.showMass)
 
         self.logger.debug(
-            "temperature scale: %s ... %s"
-            % (str(self._minTemperature), str(self._maxTemperature))
+            "temperature scale: %s ... %s",
+            self._minTemperature,
+            self._maxTemperature,
         )
 
     def loadFile(self):
@@ -676,51 +677,37 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         self._advanceElectrical()
 
-    # --- electrical connections -----------------------------------------------------------
     def _loadElectricalFile(self, pelFile) -> None:
         self._electricalData = None
         self._maxElectricalPower = 0.0
         if pelFile is None:
             return
-        data = _pd.read_csv(pelFile, sep="	").rename(
-            columns=lambda x: x.strip()
-        )
-        data = data.loc[:, ~data.columns.str.startswith("Unnamed")]
-        _truncateColumnNames(data)
-        self._electricalData = data
-        powers = data.iloc[:, 1:].abs().to_numpy(dtype=float)
-        if powers.size:
-            self._maxElectricalPower = float(_np.nanmax(powers))
 
-    def _getElectricalWidth(self, power: float) -> float:
-        if self._maxElectricalPower <= 0:
-            return _MIN_ELECTRICAL_WIDTH
-        fraction = min(abs(power) / self._maxElectricalPower, 1.0)
-        return _MIN_ELECTRICAL_WIDTH + fraction * (
-            _MAX_ELECTRICAL_WIDTH - _MIN_ELECTRICAL_WIDTH
-        )
+        data = _readElectricalFile(pelFile)
+        self._electricalData = data
+        self._maxElectricalPower = _fv.getLargestPower(data)
 
     def _advanceElectrical(self) -> None:
         if self._electricalData is None:
             return
 
-        # same printing interval as the hydraulic printers, but match the time to be safe
+        # Same printing interval as the hydraulic printers, but the time
+        # is matched to be safe.
         timeColumn = self._electricalData[
             self._electricalData.columns[0]
         ].to_numpy(dtype=float)
         time = float(self.getTime(self.timeStep))
-        row = int(_np.searchsorted(timeColumn, time - 1e-9, side="left"))
-        rowExists = (
-            row < len(timeColumn) and abs(timeColumn[row] - time) < 1e-6
-        )
+        row = _fv.findRowPrintedAt(timeColumn, time)
 
         for connection in self.parent.editor.electricalConnections:
             columnName = _truncateName(connection.variableName)
-            if not rowExists or columnName not in self._electricalData.columns:
+            if row is None or columnName not in self._electricalData.columns:
                 connection.clearPower()
                 continue
+
             power = float(self._electricalData[columnName].iloc[row])
-            connection.setPower(power, self._getElectricalWidth(power))
+            width = _fv.getElectricalLineWidth(power, self._maxElectricalPower)
+            connection.setPower(power, width)
 
     def _clearElectrical(self) -> None:
         for connection in self.parent.editor.electricalConnections:
@@ -795,10 +782,6 @@ class MassFlowVisualizer(_qtw.QDialog):
             return
         self._dueSteps -= nSteps
         self.increaseValue(nSteps)
-
-    def _getStepsPerImage(self) -> int:
-        intervalInS = self._getTimerIntervalInMs() / 1000
-        return max(1, round(self._framesPerSecond * intervalInS))
 
     def increaseValue(self, nSteps: int = 1):
         """
@@ -908,21 +891,6 @@ class MassFlowVisualizer(_qtw.QDialog):
         else:
             return 2
 
-    def _getFileTemperatureRange(self) -> _tp.Tuple[float, float]:
-        """Lowest and highest temperature in the temperature file (time column excluded)."""
-        temperatures = self.tempMassFlowData.iloc[:, 1:].apply(
-            _pd.to_numeric, errors="coerce"
-        )
-        values = temperatures.to_numpy(dtype=float).ravel()
-        values = values[~_np.isnan(values)]
-        if values.size == 0:
-            return 0.0, 100.0
-        minTemperature = float(_np.floor(values.min()))
-        maxTemperature = float(_np.ceil(values.max()))
-        if maxTemperature <= minTemperature:
-            maxTemperature = minTemperature + 1
-        return minTemperature, maxTemperature
-
     @staticmethod
     def _createTemperatureSpinBox(value: float) -> _qtw.QDoubleSpinBox:
         spinBox = _qtw.QDoubleSpinBox()
@@ -967,8 +935,10 @@ class MassFlowVisualizer(_qtw.QDialog):
     # They are shown as dates of a reference year without 29 February (2001, 2002, ...), so that
     # hours beyond 8760 (second year, e.g. October to March) fall in January of the next year.
     # UTC: no daylight-saving shifts (simulation time has none)
+    _REFERENCE_START_DATE = _qtc.QDate(2001, 1, 1)
+    _MIDNIGHT = _qtc.QTime(0, 0)
     _REFERENCE_START = _qtc.QDateTime(
-        _qtc.QDate(2001, 1, 1), _qtc.QTime(0, 0), _qtc.Qt.UTC
+        _REFERENCE_START_DATE, _MIDNIGHT, _qtc.Qt.UTC
     )
 
     @classmethod
@@ -983,15 +953,19 @@ class MassFlowVisualizer(_qtw.QDialog):
         dateTimeEdit = _qtw.QDateTimeEdit()
         dateTimeEdit.setTimeSpec(_qtc.Qt.UTC)
         dateTimeEdit.setDisplayFormat("dd.MM. HH:mm")
-        dateTimeEdit.setCalendarPopup(
-            False
-        )  # the Qt calendar shows weekdays and a year
+        # Qt's calendar shows weekdays and a year, which the simulation
+        # doesn't have.
+        dateTimeEdit.setCalendarPopup(False)
         dateTimeEdit.setMinimumWidth(100)
-        dateTimeEdit.setDateTimeRange(
-            self._hoursToDateTime(self.getTime(0)),
-            self._hoursToDateTime(self.getTime(self.maxTimeStep)),
-        )
-        dateTimeEdit.setDateTime(self._hoursToDateTime(hours))
+
+        firstTime = self.getTime(0)
+        lastTime = self.getTime(self.maxTimeStep)
+        firstDateTime = self._hoursToDateTime(firstTime)
+        lastDateTime = self._hoursToDateTime(lastTime)
+        dateTimeEdit.setDateTimeRange(firstDateTime, lastDateTime)
+
+        dateTime = self._hoursToDateTime(hours)
+        dateTimeEdit.setDateTime(dateTime)
         dateTimeEdit.setToolTip(
             "Day, month and time of the simulation. Select the day, month or hour "
             "with the cursor and use the arrows, or pick the day with the button next to it."
@@ -1007,9 +981,9 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         def openPicker():
             picker = _DayMonthPicker(dateTimeEdit, self._onTimeIntervalChanged)
-            picker.move(
-                dateTimeEdit.mapToGlobal(_qtc.QPoint(0, dateTimeEdit.height()))
-            )
+            belowEdit = _qtc.QPoint(0, dateTimeEdit.height())
+            belowEditOnScreen = dateTimeEdit.mapToGlobal(belowEdit)
+            picker.move(belowEditOnScreen)
             picker.show()
             self._picker = picker  # keep a reference while it is open
 
@@ -1020,38 +994,33 @@ class MassFlowVisualizer(_qtw.QDialog):
         timeColumn = self.massFlowData[self.massFlowData.columns[0]].to_numpy(
             dtype=float
         )
-        row = int(_np.searchsorted(timeColumn, time, side="left"))
-        return min(max(row, 0), self.maxTimeStep)
+        return _fv.getFirstRowFrom(timeColumn, time)
 
     def _onTimeIntervalChanged(self) -> None:
-        fromTime = self._dateTimeToHours(self._fromDateTimeEdit.dateTime())
-        toTime = self._dateTimeToHours(self._toDateTimeEdit.dateTime())
+        fromDateTime = self._fromDateTimeEdit.dateTime()
+        toDateTime = self._toDateTimeEdit.dateTime()
+        fromTime = self._dateTimeToHours(fromDateTime)
+        toTime = self._dateTimeToHours(toDateTime)
         if toTime < fromTime:
             fromTime, toTime = toTime, fromTime
+
         self._startRow = self._getRowOfTime(fromTime)
-        self._endRow = max(self._getRowOfTime(toTime), self._startRow)
+        endRow = self._getRowOfTime(toTime)
+        self._endRow = max(endRow, self._startRow)
 
         self.slider.blockSignals(True)
         self.slider.setRange(self._startRow, self._endRow)
         self.slider.blockSignals(False)
+
         if not self._startRow <= self.timeStep <= self._endRow:
             self.timeStep = self._startRow
         self.slider.setValue(self.timeStep)
-        self.currentStepLabel.setText(
-            "Time: " + str(self.convertTime(self.getTime(self.timeStep)))
-        )
-        self.advance()
 
-    @staticmethod
-    def _formatTime(hours) -> str:
-        """Hours of the simulation as day.month hour:minute (+ year if beyond the first one)."""
-        hours = float(hours)
-        year, hourOfYear = divmod(hours, 8760.0)
-        moment = _dt.datetime(2001, 1, 1) + _dt.timedelta(hours=hourOfYear)
-        text = moment.strftime("%d.%m. %H:%M")
-        if year >= 1:
-            text += f" (year {int(year) + 1})"
-        return text
+        time = self.getTime(self.timeStep)
+        formattedTime = self.convertTime(time)
+        self.currentStepLabel.setText("Time: " + str(formattedTime))
+
+        self.advance()
 
     def getTime(self, row):
         """
@@ -1066,7 +1035,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         """
         Convert the time (hours of the simulation) into "dd.mm. HH:MM", like the interval fields
         """
-        return self._formatTime(time)
+        return _fv.formatSimulationTime(time)
 
     def pressedSlider(self):
         self.pauseVis()
@@ -1123,6 +1092,15 @@ def _isAtMainComponent(connection: _cb.ConnectionBase) -> bool:
     """At least one end of the pipe is a component other than a tee piece, pump, valve or connector."""
     blocks = (connection.fromPort.parent, connection.toPort.parent)
     return any(not isinstance(b, _DISTRIBUTION_BLOCKS) for b in blocks)
+
+
+def _readElectricalFile(pelFile) -> _pd.DataFrame:
+    data = _pd.read_csv(pelFile, sep="\t").rename(columns=lambda x: x.strip())
+    # Empty columns, e.g. from a tab at the end of the lines, which pandas
+    # names "Unnamed: <index>".
+    data = data.loc[:, ~data.columns.str.startswith("Unnamed")]
+    _truncateColumnNames(data)
+    return data
 
 
 def _truncateColumnNames(df: _pd.DataFrame) -> None:

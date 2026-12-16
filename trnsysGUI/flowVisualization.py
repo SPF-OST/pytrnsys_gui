@@ -1,11 +1,14 @@
-"""Values the flow visualizer shows, computed from plain numbers: the temperature colour scales,
-the ticks of the colour bar and the months of the day picker."""
+"""Values the flow visualizer shows, computed from plain numbers and the printed results: the
+temperature colour scales, the ticks of the colour bar, the months of the day picker, the line
+widths of the electrical connections and the rows and times of the printers."""
 
 import collections.abc as _cabc
+import datetime as _dt
 import typing as _tp
 
 import PyQt5.QtGui as _qtg
 import numpy as _np
+import pandas as _pd
 
 Rgb = tuple[int, int, int]
 ColorScaleStops = _cabc.Sequence[tuple[float, Rgb]]
@@ -38,6 +41,10 @@ COLOR_SCALES: dict[str, ColorScaleStops] = {
     ],
 }
 DEFAULT_COLOR_SCALE_STOPS = COLOR_SCALES["Default"]
+
+# line width of the electrical connections: from no power to the largest power of the file
+_MIN_ELECTRICAL_WIDTH = 1.5
+_MAX_ELECTRICAL_WIDTH = 8.0
 
 
 def getTemperatureColor(
@@ -115,3 +122,63 @@ def _getNiceTickStep(span: float) -> float:
         if rawStep <= factor * magnitude:
             return factor * magnitude
     return 10 * magnitude
+
+
+def getTemperatureRange(temperatureData: _pd.DataFrame) -> tuple[float, float]:
+    """Lowest and highest temperature in the temperature file (time column excluded)."""
+    temperatures = temperatureData.iloc[:, 1:].apply(
+        _pd.to_numeric, errors="coerce"
+    )
+    values = temperatures.to_numpy(dtype=float).ravel()
+    values = values[~_np.isnan(values)]
+    if values.size == 0:
+        return 0.0, 100.0
+
+    minTemperature = float(_np.floor(values.min()))
+    maxTemperature = float(_np.ceil(values.max()))
+    if maxTemperature <= minTemperature:
+        maxTemperature = minTemperature + 1
+    return minTemperature, maxTemperature
+
+
+def getLargestPower(electricalData: _pd.DataFrame) -> float:
+    """The largest magnitude of the powers (time column excluded), 0 without powers."""
+    powers = electricalData.iloc[:, 1:].abs().to_numpy(dtype=float)
+    if not powers.size:
+        return 0.0
+    return float(_np.nanmax(powers))
+
+
+def getElectricalLineWidth(power: float, largestPower: float) -> float:
+    if largestPower <= 0:
+        return _MIN_ELECTRICAL_WIDTH
+    fraction = min(abs(power) / largestPower, 1.0)
+    return _MIN_ELECTRICAL_WIDTH + fraction * (
+        _MAX_ELECTRICAL_WIDTH - _MIN_ELECTRICAL_WIDTH
+    )
+
+
+def findRowPrintedAt(
+    timeColumn: _np.ndarray, time: float
+) -> _tp.Optional[int]:
+    row = int(_np.searchsorted(timeColumn, time - 1e-9, side="left"))
+    hasRow = row < len(timeColumn) and abs(timeColumn[row] - time) < 1e-6
+    return row if hasRow else None
+
+
+def getFirstRowFrom(timeColumn: _np.ndarray, time: float) -> int:
+    """The first row at or after `time`, the last row if there is none."""
+    row = int(_np.searchsorted(timeColumn, time, side="left"))
+    lastRow = len(timeColumn) - 1
+    return min(max(row, 0), lastRow)
+
+
+def formatSimulationTime(hours: float) -> str:
+    """Hours of the simulation as day.month hour:minute (+ year if beyond the first one)."""
+    hours = float(hours)
+    year, hourOfYear = divmod(hours, 8760.0)
+    moment = _dt.datetime(2001, 1, 1) + _dt.timedelta(hours=hourOfYear)
+    text = moment.strftime("%d.%m. %H:%M")
+    if year >= 1:
+        text += f" (year {int(year) + 1})"
+    return text

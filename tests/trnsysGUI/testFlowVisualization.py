@@ -1,3 +1,5 @@
+import numpy as _np
+import pandas as _pd
 import pytest
 
 import trnsysGUI.flowVisualization as _fv
@@ -63,3 +65,97 @@ class TestGetTicks:
         ticks = _fv.getTicks(13, 61)
 
         assert ticks == pytest.approx([15, 20, 25, 30, 35, 40, 45, 50, 55, 60])
+
+
+class TestGetTemperatureRange:
+    def testRoundsOutwardAndIgnoresTheTimeColumnAndNonNumbers(self) -> None:
+        temperatureData = _pd.DataFrame(
+            {
+                "TIME": [-500.0, 1000.0],
+                "TA": [20.4, "nan"],
+                "TB": [35.5, 60.2],
+            }
+        )
+
+        temperatureRange = _fv.getTemperatureRange(temperatureData)
+
+        assert temperatureRange == (20.0, 61.0)
+
+    def testWidensAnEmptyRangeToOneDegree(self) -> None:
+        temperatureData = _pd.DataFrame({"TIME": [0.0, 1.0], "TA": [40, 40]})
+
+        temperatureRange = _fv.getTemperatureRange(temperatureData)
+
+        assert temperatureRange == (40.0, 41.0)
+
+    def testWithoutTemperatures(self) -> None:
+        temperatureData = _pd.DataFrame({"TIME": [0.0, 1.0]})
+
+        temperatureRange = _fv.getTemperatureRange(temperatureData)
+
+        assert temperatureRange == (0.0, 100.0)
+
+
+class TestElectricalLineWidth:
+    def testLargestPowerOfTheFileIgnoresTimeAndSign(self) -> None:
+        electricalData = _pd.DataFrame(
+            {"TIME": [9000.0], "PelA": [-3.5], "PelB": [2.0]}
+        )
+
+        largestPower = _fv.getLargestPower(electricalData)
+
+        assert largestPower == 3.5
+
+    def testWidthGrowsWithTheMagnitudeOfThePower(self) -> None:
+        widths = [
+            _fv.getElectricalLineWidth(power, 4.0)
+            for power in (0.0, -2.0, 4.0, 10.0)
+        ]
+
+        assert widths == pytest.approx([1.5, 4.75, 8.0, 8.0])
+
+    def testThinnestLineWithoutAnyPower(self) -> None:
+        width = _fv.getElectricalLineWidth(0.0, 0.0)
+
+        assert width == 1.5
+
+
+class TestRowsOfTimes:
+    _TIMES = _np.array([0.0, 0.25, 0.5, 0.75])
+
+    def testFindsTheRowPrintedAtATime(self) -> None:
+        row = _fv.findRowPrintedAt(self._TIMES, 0.5)
+
+        assert row == 2
+
+    def testNoRowBetweenPrintedTimes(self) -> None:
+        row = _fv.findRowPrintedAt(self._TIMES, 0.6)
+
+        assert row is None
+
+    def testNoRowAfterTheLastTime(self) -> None:
+        row = _fv.findRowPrintedAt(self._TIMES, 1.0)
+
+        assert row is None
+
+    def testFirstRowFromATimeBetweenRows(self) -> None:
+        row = _fv.getFirstRowFrom(self._TIMES, 0.3)
+
+        assert row == 2
+
+    def testFirstRowFromATimeAfterTheLastIsTheLastRow(self) -> None:
+        row = _fv.getFirstRowFrom(self._TIMES, 5.0)
+
+        assert row == 3
+
+
+class TestFormatSimulationTime:
+    def testInTheFirstYear(self) -> None:
+        text = _fv.formatSimulationTime(8759.5)
+
+        assert text == "31.12. 23:30"
+
+    def testInTheSecondYear(self) -> None:
+        text = _fv.formatSimulationTime(8760.25)
+
+        assert text == "01.01. 00:15 (year 2)"
