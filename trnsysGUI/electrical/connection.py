@@ -343,7 +343,9 @@ def _getUniqueDefaultName(
     connections: _cabc.Sequence[ElectricalConnection],
 ) -> str:
     joinedDisplayNames = f"{fromTerminal.blockItem.displayName}_{toTerminal.blockItem.displayName}"
-    baseName = _re.sub(r"[^A-Za-z0-9_]", "", joinedDisplayNames)
+    # \W alone would keep non-ASCII letters, e.g. "Wärme" stays "Wärme"
+    # instead of "Wrme", but TRNSYS names are ASCII (_VALID_NAME).
+    baseName = _re.sub(r"\W", "", joinedDisplayNames, flags=_re.ASCII)
 
     existingNames = {c.name for c in connections}
     name = baseName
