@@ -61,15 +61,8 @@ class Scene(_qtw.QGraphicsScene):
             return
 
         if event.key() == _qtc.Qt.Key_Delete:
-            for item in self.selectedItems():
-                if isinstance(item, _econn.ElectricalConnection):
-                    item.delete()
-
-            selectedGraphicalItems = [
-                o for o in self._editor.graphicalObj if o.isSelected()
-            ]
-            for graphicalItem in selectedGraphicalItems:
-                graphicalItem.deleteBlock()
+            self._deleteSelectedElectricalConnections()
+            self._deleteSelectedGraphicalItems()
 
             trnsysObjects = self._editor.trnsysObj
             selectedObjects = [o for o in trnsysObjects if self._isSelected(o)]
@@ -87,6 +80,18 @@ class Scene(_qtw.QGraphicsScene):
                 selectedObject.createDeleteUndoCommandAndAddToStack()
             if isinstance(selectedObject, _bi.BlockItem):
                 selectedObject.deleteBlockCom()
+
+    def _deleteSelectedElectricalConnections(self) -> None:
+        for item in self.selectedItems():
+            if isinstance(item, _econn.ElectricalConnection):
+                item.delete()
+
+    def _deleteSelectedGraphicalItems(self) -> None:
+        selectedGraphicalItems = [
+            o for o in self._editor.graphicalObj if o.isSelected()
+        ]
+        for graphicalItem in selectedGraphicalItems:
+            graphicalItem.deleteBlock()
 
     @staticmethod
     def _isSelected(o):
