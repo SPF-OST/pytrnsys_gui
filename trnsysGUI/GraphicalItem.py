@@ -19,9 +19,8 @@ class GraphicalItem(QGraphicsPixmapItem):
         super().__init__(None)
         self.w, self.h = size
         self._editor = editor
-        self.inputs = (
-            []
-        )  # symbols have no ports (read while pipes are decoded)
+        # Symbols have no ports, but the decoding of the pipes reads them
+        self.inputs = []
         self.outputs = []
         self.resizeMode = False
         self.id = self._editor.idGen.getID()
@@ -29,7 +28,6 @@ class GraphicalItem(QGraphicsPixmapItem):
         self.flippedH = False
         self.flippedV = False
         self.rotationN = 0
-        # Initial icon (a gear unless a symbol from the library is given)
         self._imageAccessor = imageAccessor or _img.GEAR_SVG
         self._setPixmapForSize()
 
@@ -44,14 +42,19 @@ class GraphicalItem(QGraphicsPixmapItem):
         self.setPixmap(pixmap)
 
     def itemChange(self, change, value):
-        # snap to the grid like the block items
-        if change == self.ItemPositionChange and self._editor.snapGrid:
-            snapSize = self._editor.snapSize
-            return QtCore.QPointF(
-                value.x() - value.x() % snapSize,
-                value.y() - value.y() % snapSize,
-            )
+        isMovedOnGrid = (
+            change == self.ItemPositionChange and self._editor.snapGrid
+        )
+        if isMovedOnGrid:
+            return self._getPositionSnappedToGrid(value)
         return super().itemChange(change, value)
+
+    def _getPositionSnappedToGrid(self, position):
+        snapSize = self._editor.snapSize
+        return QtCore.QPointF(
+            position.x() - position.x() % snapSize,
+            position.y() - position.y() % snapSize,
+        )
 
     def contextMenuEvent(self, event):
         menu = QMenu()

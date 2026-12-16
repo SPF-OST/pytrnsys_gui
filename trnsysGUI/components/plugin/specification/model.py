@@ -66,7 +66,7 @@ class ElectricalTerminal(_pc.BaseModel):
 
     @_pc.field_validator("name")
     @classmethod
-    def nameMustStartWithCapitalLetter(cls, name: str) -> str:
+    def _nameMustBeCapitalizedAndAlphanumeric(cls, name: str) -> str:
         if not (name[:1].isupper() and name.isalnum()):
             raise ValueError(
                 f"{cls.__name__} names must start with a capital letter and contain only letters and digits."
@@ -87,7 +87,9 @@ class Specification(_pc.BaseModel):
     size: tuple[int, int]
 
     @_pc.model_validator(mode="after")
-    def _oneConnectionOrTeePieceMustBeGiven(self) -> _tp.Self:
+    def _oneConnectionTeePieceOrElectricalTerminalMustBeGiven(
+        self,
+    ) -> _tp.Self:
         if (
             not self.connections
             and not self.teePieces

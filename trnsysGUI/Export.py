@@ -6,6 +6,7 @@ import typing as _tp
 import jinja2 as _jinja
 
 import trnsysGUI.TVentil as _tventil
+import trnsysGUI.common as _com
 import trnsysGUI.connection.connectionBase as _cb
 import trnsysGUI.connection.doublePipeConnection as _dpc
 import trnsysGUI.connection.hydraulicExport.doublePipe.getDoublePipeEnergyBalanceEquations as _gdpebe
@@ -22,10 +23,9 @@ import trnsysGUI.massFlowSolver.globalNetwork as _gn
 import trnsysGUI.massFlowSolver.names as _mnames
 import trnsysGUI.massFlowSolver.networkModel as _mfn
 import trnsysGUI.massFlowSolver.solver as _mfsol
+import trnsysGUI.pumpsAndTaps.pump as _pump
 import trnsysGUI.temperatures as _temps
 import trnsysGUI.temperatures.hydraulic as _thyd
-import trnsysGUI.pumpsAndTaps.pump as _pump
-import trnsysGUI.common as _com
 
 _UNUSED_INDEX = 0
 
@@ -192,8 +192,7 @@ ddTcwOffset = 36 ! Days of minimum surface temperature
 
         return f
 
-    def exportPumpConsumption(self) -> str:  # What the controller should give
-
+    def exportPumpConsumption(self) -> str:
         pumps = [
             ip for ip in self._hasInternalPipings if isinstance(ip, _pump.Pump)
         ]
@@ -221,15 +220,20 @@ dpmax_bar = 15  ! maximum pressure-drop of loop at nominal mass flow, bar
 """
         for pump in pumps:
             connection = pump.inputPort.getConnection()
-            loop = _com.getSingle(
-                l
-                for l in self._hydraulicLoops
-                if l.containsConnection(connection)
-            )
+            hydraulicLoop = self._getHydraulicLoopContaining(connection)
 
-            result += pump.exportPumpPowerConsumption(loop)
+            result += pump.exportPumpPowerConsumption(hydraulicLoop)
 
         return result
+
+    def _getHydraulicLoopContaining(
+        self, connection: _spc.SinglePipeConnection
+    ) -> _hlm.HydraulicLoop:
+        return _com.getSingle(
+            hl
+            for hl in self._hydraulicLoops
+            if hl.containsConnection(connection)
+        )
 
     def exportDivSetting(self, unit):
         """

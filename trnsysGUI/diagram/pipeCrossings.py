@@ -21,6 +21,7 @@ if _tp.TYPE_CHECKING:
 _BRIDGE_RADIUS = 6.0
 _MIN_DISTANCE_FROM_LINE_END = _BRIDGE_RADIUS + 2.0
 _RECOMPUTE_DELAY_IN_MS = 150
+_QT_ANGLE_UNITS_PER_DEGREE = 16
 
 
 class Line(_tp.NamedTuple):
@@ -32,7 +33,7 @@ class Line(_tp.NamedTuple):
     minDistanceFromEnd: float = _MIN_DISTANCE_FROM_LINE_END
 
 
-class _Crossing(_tp.NamedTuple):
+class Crossing(_tp.NamedTuple):
     point: _qtc.QPointF
     hopPen: _qtg.QPen  # pipe that jumps (bridge)
     otherPen: _qtg.QPen  # pipe that passes underneath, or ends there
@@ -45,7 +46,7 @@ class PipeCrossingsOverlay(_qtw.QGraphicsItem):
     def __init__(self, editor: _ed.Editor) -> None:  # type: ignore[name-defined]
         super().__init__()
         self._editor = editor
-        self._crossings: list[_Crossing] = []
+        self._crossings: list[Crossing] = []
         self._signature: tuple = ()
         self._isEnabled = True
         self.setZValue(0.5)  # above the pipes, below the components
@@ -66,21 +67,13 @@ class PipeCrossingsOverlay(_qtw.QGraphicsItem):
 
     def recompute(self) -> None:
         crossings = _findCrossings(self._editor) if self._isEnabled else []
-        signature = tuple(
-            (
-                round(c.point.x(), 1),
-                round(c.point.y(), 1),
-                c.hopPen.color().name(),
-                c.hopPen.widthF(),
-                c.otherPen.color().name(),
-                c.otherPen.widthF(),
-                c.isHopHorizontal,
-                c.otherSide,
-            )
-            for c in crossings
-        )
+
+        # Repainting although nothing changed would trigger another
+        # recomputation, and so on without end.
+        signature = _getSignature(crossings)
         if signature == self._signature:
-            return  # nothing changed: no repaint (avoids an endless update loop)
+            return
+
         self.prepareGeometryChange()
         self._crossings = crossings
         self._signature = signature
@@ -91,16 +84,13 @@ class PipeCrossingsOverlay(_qtw.QGraphicsItem):
         margin = _BRIDGE_RADIUS + 6
         for crossing in self._crossings:
             p = crossing.point
-            rect = rect.united(
-                _qtc.QRectF(
-                    p.x() - margin, p.y() - margin, 2 * margin, 2 * margin
-                )
+            crossingRect = _qtc.QRectF(
+                p.x() - margin, p.y() - margin, 2 * margin, 2 * margin
             )
+            rect = rect.united(crossingRect)
         return rect
 
-    def paint(  # pylint: disable=unused-argument
-        self, painter: _qtg.QPainter, option, widget=None
-    ) -> None:
+    def paint(self, painter: _qtg.QPainter, _option, _widget=None) -> None:
         background = _getBackgroundColor(self.scene())
         painter.setRenderHint(_qtg.QPainter.Antialiasing)
         for crossing in self._crossings:
@@ -110,13 +100,29 @@ class PipeCrossingsOverlay(_qtw.QGraphicsItem):
             _paintBridge(painter, crossing)
 
 
+def _getSignature(crossings: list[Crossing]) -> tuple:
+    return tuple(
+        (
+            round(c.point.x(), 1),
+            round(c.point.y(), 1),
+            c.hopPen.color().name(),
+            c.hopPen.widthF(),
+            c.otherPen.color().name(),
+            c.otherPen.widthF(),
+            c.isHopHorizontal,
+            c.otherSide,
+        )
+        for c in crossings
+    )
+
+
 def _paintGap(
     painter: _qtg.QPainter,
-    crossing: _Crossing,
+    crossing: Crossing,
     gapThickness: float,
     background: _qtg.QColor,
 ) -> None:
-    """1. gap in the jumping pipe"""
+    """The gap in the jumping pipe."""
     p, r = crossing.point, _BRIDGE_RADIUS
     if crossing.isHopHorizontal:
         gap = _qtc.QRectF(
@@ -130,41 +136,42 @@ def _paintGap(
 
 
 def _paintOtherPipe(
-    painter: _qtg.QPainter, crossing: _Crossing, gapThickness: float
+    painter: _qtg.QPainter, crossing: Crossing, gapThickness: float
 ) -> None:
-    """2. the other pipe underneath: through the gap, or only up to its end"""
+    """The other pipe underneath: through the gap, or only up to its end."""
     p = crossing.point
     otherWidth = max(crossing.otherPen.widthF(), 1.0)
-    reach = (
-        gapThickness / 2 + otherWidth / 2
-    )  # how far the other pipe is redrawn into the gap
+    reachIntoGap = gapThickness / 2 + otherWidth / 2
     otherPen = _qtg.QPen(crossing.otherPen)
     otherPen.setStyle(_qtc.Qt.SolidLine)
     painter.setPen(otherPen)
-    low = -reach if crossing.otherSide in (None, -1) else 0.0
-    high = reach if crossing.otherSide in (None, 1) else 0.0
-    if crossing.isHopHorizontal:  # the other pipe is vertical
-        painter.drawLine(
-            _qtc.QPointF(p.x(), p.y() + low), _qtc.QPointF(p.x(), p.y() + high)
-        )
+
+    low = -reachIntoGap if crossing.otherSide in (None, -1) else 0.0
+    high = reachIntoGap if crossing.otherSide in (None, 1) else 0.0
+    isOtherPipeVertical = crossing.isHopHorizontal
+    if isOtherPipeVertical:
+        start = _qtc.QPointF(p.x(), p.y() + low)
+        end = _qtc.QPointF(p.x(), p.y() + high)
     else:
-        painter.drawLine(
-            _qtc.QPointF(p.x() + low, p.y()), _qtc.QPointF(p.x() + high, p.y())
-        )
+        start = _qtc.QPointF(p.x() + low, p.y())
+        end = _qtc.QPointF(p.x() + high, p.y())
+    painter.drawLine(start, end)
 
 
-def _paintBridge(painter: _qtg.QPainter, crossing: _Crossing) -> None:
-    """3. the bridge: upper half circle for horizontal pipes, right half circle for vertical ones"""
+def _paintBridge(painter: _qtg.QPainter, crossing: Crossing) -> None:
+    """The bridge: upper half circle for horizontal pipes, right half circle for vertical ones."""
     p, r = crossing.point, _BRIDGE_RADIUS
     hopPen = _qtg.QPen(crossing.hopPen)
     hopPen.setStyle(_qtc.Qt.SolidLine)
     hopPen.setCapStyle(_qtc.Qt.FlatCap)
     painter.setPen(hopPen)
     arcRect = _qtc.QRectF(p.x() - r, p.y() - r, 2 * r, 2 * r)
-    if crossing.isHopHorizontal:
-        painter.drawArc(arcRect, 0, 180 * 16)
-    else:
-        painter.drawArc(arcRect, -90 * 16, 180 * 16)
+    startAngleInDegrees = 0 if crossing.isHopHorizontal else -90
+    painter.drawArc(
+        arcRect,
+        startAngleInDegrees * _QT_ANGLE_UNITS_PER_DEGREE,
+        180 * _QT_ANGLE_UNITS_PER_DEGREE,
+    )
 
 
 def _getBackgroundColor(
@@ -185,8 +192,12 @@ def _getPipeLines(editor: _ed.Editor) -> list[Line]:  # type: ignore[name-define
     for connection in editor.connectionList:
         piecesPerDrawnLine = _getPiecesPerDrawnLine(connection)
         for pieces in piecesPerDrawnLine.values():
-            lines.extend(mergeStraightContinuations(pieces))
-    lines.extend(_getTeePieceLines(editor))
+            mergedPieces = mergeStraightContinuations(pieces)
+            lines.extend(mergedPieces)
+
+    teePieceLines = _getTeePieceLines(editor)
+    lines.extend(teePieceLines)
+
     return lines
 
 
@@ -198,24 +209,30 @@ def _getPiecesPerDrawnLine(
     for segment in connection.segments:
         if not segment.isVisible():
             continue
-        lineItems = [
-            child
-            for child in segment.childItems()
-            if isinstance(child, _qtw.QGraphicsLineItem) and child.isVisible()
-        ]
+
+        lineItems = _getVisibleLineItems(segment)
         for index, lineItem in enumerate(lineItems):
             line = lineItem.line()
             if line.isNull():
                 continue
-            piecesPerDrawnLine.setdefault(index, []).append(
-                Line(
-                    connection,  # owner: crossings of a pipe with itself are ignored
-                    lineItem.mapToScene(line.p1()),
-                    lineItem.mapToScene(line.p2()),
-                    lineItem.pen(),
-                )
-            )
+
+            start = lineItem.mapToScene(line.p1())
+            end = lineItem.mapToScene(line.p2())
+            piece = Line(connection, start, end, lineItem.pen())
+            pieces = piecesPerDrawnLine.setdefault(index, [])
+            pieces.append(piece)
+
     return piecesPerDrawnLine
+
+
+def _getVisibleLineItems(
+    segment: _qtw.QGraphicsItem,
+) -> list[_qtw.QGraphicsLineItem]:
+    return [
+        child
+        for child in segment.childItems()
+        if isinstance(child, _qtw.QGraphicsLineItem) and child.isVisible()
+    ]
 
 
 _TEE_PEN_WIDTH = 4.0
@@ -236,11 +253,12 @@ def _getTeePieceLines(editor: _ed.Editor) -> list[Line]:  # type: ignore[name-de
         legEnds = getTeeLegEnds(points)
         if not legEnds:
             continue
+
         pen = _qtg.QPen(_qtc.Qt.black, _TEE_PEN_WIDTH)
         for start, end in legEnds:
-            lines.append(
-                Line(item, start, end, pen, _TEE_MIN_DISTANCE_FROM_END)
-            )
+            line = Line(item, start, end, pen, _TEE_MIN_DISTANCE_FROM_END)
+            lines.append(line)
+
     return lines
 
 
@@ -265,47 +283,52 @@ def getTeeLegEnds(
 
 
 def _isSamePoint(a: _qtc.QPointF, b: _qtc.QPointF) -> bool:
-    return abs(a.x() - b.x()) < 0.5 and abs(a.y() - b.y()) < 0.5
+    return _isCloserThan(a, b, 0.5)
+
+
+def _isCloserThan(a: _qtc.QPointF, b: _qtc.QPointF, distance: float) -> bool:
+    """Closer than `distance` along both axes."""
+    return abs(a.x() - b.x()) < distance and abs(a.y() - b.y()) < distance
 
 
 def mergeStraightContinuations(pieces: list[Line]) -> list[Line]:
     merged: list[Line] = []
     for piece in pieces:
-        if merged:
+        if merged and _isStraightContinuation(merged[-1], piece):
             last = merged[-1]
-            continuesHorizontally = (
-                _isHorizontal(last)
-                and _isHorizontal(piece)
-                and abs(last.start.y() - piece.start.y()) < 0.5
-            )
-            continuesVertically = (
-                _isVertical(last)
-                and _isVertical(piece)
-                and abs(last.start.x() - piece.start.x()) < 0.5
-            )
-            if (continuesHorizontally or continuesVertically) and _isSamePoint(
-                last.end, piece.start
-            ):
-                merged[-1] = Line(last.owner, last.start, piece.end, last.pen)
-                continue
+            merged[-1] = Line(last.owner, last.start, piece.end, last.pen)
+            continue
         merged.append(piece)
     return merged
+
+
+def _isStraightContinuation(last: Line, piece: Line) -> bool:
+    continuesHorizontally = (
+        _isHorizontal(last)
+        and _isHorizontal(piece)
+        and abs(last.start.y() - piece.start.y()) < 0.5
+    )
+    continuesVertically = (
+        _isVertical(last)
+        and _isVertical(piece)
+        and abs(last.start.x() - piece.start.x()) < 0.5
+    )
+    isContinuingInSameDirection = continuesHorizontally or continuesVertically
+    return isContinuingInSameDirection and _isSamePoint(last.end, piece.start)
 
 
 _STRAIGHT_TOLERANCE = 0.01
 
 
 def _isHorizontal(line: Line) -> bool:
-    deltaX, deltaY = abs(line.start.x() - line.end.x()), abs(
-        line.start.y() - line.end.y()
-    )
+    deltaX = abs(line.start.x() - line.end.x())
+    deltaY = abs(line.start.y() - line.end.y())
     return deltaY < _STRAIGHT_TOLERANCE < deltaX
 
 
 def _isVertical(line: Line) -> bool:
-    deltaX, deltaY = abs(line.start.x() - line.end.x()), abs(
-        line.start.y() - line.end.y()
-    )
+    deltaX = abs(line.start.x() - line.end.x())
+    deltaY = abs(line.start.y() - line.end.y())
     return deltaX < _STRAIGHT_TOLERANCE < deltaY
 
 
@@ -319,9 +342,8 @@ def _isStrictlyInside(
     return low + margin < value < high - margin
 
 
-_END_ON_LINE_TOLERANCE = (
-    2.0  # a pipe end this close to another pipe counts as lying on it
-)
+# A pipe end this close to another pipe counts as lying on it.
+_END_ON_LINE_TOLERANCE = 2.0
 
 
 def _getEndSide(value: float, a: float, b: float) -> _tp.Optional[int]:
@@ -334,7 +356,7 @@ def _getEndSide(value: float, a: float, b: float) -> _tp.Optional[int]:
     return None
 
 
-def _findCrossings(editor: _ed.Editor) -> list[_Crossing]:  # type: ignore[name-defined]
+def _findCrossings(editor: _ed.Editor) -> list[Crossing]:  # type: ignore[name-defined]
     """Two cases, between different pipes:
     - real crossing: both pipes go straight through the point -> the horizontal pipe jumps;
     - false junction: one pipe ends exactly on another pipe that goes straight through (looks like
@@ -346,15 +368,18 @@ def _findCrossings(editor: _ed.Editor) -> list[_Crossing]:  # type: ignore[name-
     crossings = []
     for horizontal in horizontals:
         for vertical in verticals:
+            # Also skips the crossings of the two lines of a double pipe.
             if vertical.owner is horizontal.owner:
-                continue  # crossings of a pipe with itself (and the two lines of a double pipe)
-            crossing = _getCrossing(horizontal, vertical)
+                continue
+
+            crossing = getCrossing(horizontal, vertical)
             if crossing is not None:
                 crossings.append(crossing)
-    return _withoutDuplicates(crossings)
+
+    return withoutDuplicates(crossings)
 
 
-def _getCrossing(horizontal: Line, vertical: Line) -> _tp.Optional[_Crossing]:
+def getCrossing(horizontal: Line, vertical: Line) -> _tp.Optional[Crossing]:
     """The crossing of a horizontal and a vertical line of different pipes, if any (see _findCrossings)."""
     x, y = vertical.start.x(), horizontal.start.y()
     hx0, hx1 = horizontal.start.x(), horizontal.end.x()
@@ -367,33 +392,35 @@ def _getCrossing(horizontal: Line, vertical: Line) -> _tp.Optional[_Crossing]:
     )
     point = _qtc.QPointF(x, y)
     if horizontalGoesThrough and verticalGoesThrough:
-        return _Crossing(point, horizontal.pen, vertical.pen, True, None)
+        return Crossing(point, horizontal.pen, vertical.pen, True, None)
+
     if horizontalGoesThrough:
-        side = _getEndSide(
-            y, vy0, vy1
-        )  # the vertical pipe ends on the horizontal one
-        if side is not None:
-            return _Crossing(point, horizontal.pen, vertical.pen, True, side)
+        verticalEndSide = _getEndSide(y, vy0, vy1)
+        if verticalEndSide is not None:
+            return Crossing(
+                point, horizontal.pen, vertical.pen, True, verticalEndSide
+            )
     elif verticalGoesThrough:
-        side = _getEndSide(
-            x, hx0, hx1
-        )  # the horizontal pipe ends on the vertical one
-        if side is not None:
-            return _Crossing(point, vertical.pen, horizontal.pen, False, side)
+        horizontalEndSide = _getEndSide(x, hx0, hx1)
+        if horizontalEndSide is not None:
+            return Crossing(
+                point, vertical.pen, horizontal.pen, False, horizontalEndSide
+            )
+
     return None
 
 
-def _withoutDuplicates(crossings: list[_Crossing]) -> list[_Crossing]:
+_DUPLICATE_DISTANCE = 3
+
+
+def withoutDuplicates(crossings: list[Crossing]) -> list[Crossing]:
     """The same spot can be found twice (e.g. via a pipe and via the tee piece it ends at)."""
-    unique: list[_Crossing] = []
+    unique: list[Crossing] = []
     for crossing in crossings:
-        if not any(
-            _isSamePoint(crossing.point, other.point)
-            or (
-                abs(crossing.point.x() - other.point.x()) < 3
-                and abs(crossing.point.y() - other.point.y()) < 3
-            )
+        isDuplicate = any(
+            _isCloserThan(crossing.point, other.point, _DUPLICATE_DISTANCE)
             for other in unique
-        ):
+        )
+        if not isDuplicate:
             unique.append(crossing)
     return unique

@@ -1,7 +1,6 @@
 # pylint: skip-file
 # type: ignore
 
-import datetime as _dt
 import itertools as _it
 import typing as _tp
 
@@ -20,6 +19,7 @@ import trnsysGUI.connection.doublePipeConnection as _dpc
 import trnsysGUI.connection.names as _cnames
 import trnsysGUI.connection.singlePipeConnection as _spc
 import trnsysGUI.electrical.connection as _econn
+import trnsysGUI.flowVisualization as _fv
 import trnsysGUI.massFlowSolver.names as _mnames
 import trnsysGUI.massFlowSolver.networkModel as _mfn
 import trnsysGUI.warningsAndErrors as _werrors
@@ -39,67 +39,6 @@ _DISTRIBUTION_BLOCKS = (
     _conn.Connector,
     _dpcb.DoublePipeConnectorBase,
 )
-
-# line width of the electrical connections: from no power to the largest power of the file
-_MIN_ELECTRICAL_WIDTH = 1.5
-_MAX_ELECTRICAL_WIDTH = 8.0
-
-# Temperature colour scales, from min (0) to max (1)
-_COLOR_SCALES = {
-    # blue -> cyan -> green -> yellow -> red
-    "Default": [
-        (0.0, (0, 0, 200)),
-        (0.25, (0, 160, 255)),
-        (0.5, (32, 192, 64)),
-        (0.75, (255, 208, 0)),
-        (1.0, (208, 0, 0)),
-    ],
-    # viridis: dark purple -> blue -> green -> yellow, readable with colour blindness and in grey
-    "Colour-blind safe": [
-        (0.0, (68, 1, 84)),
-        (0.25, (59, 82, 139)),
-        (0.5, (33, 145, 140)),
-        (0.75, (94, 201, 98)),
-        (1.0, (253, 231, 37)),
-    ],
-    # heat map: dark blue -> blue -> purple -> red -> dark red (no white middle: stays visible on white)
-    "Heat map": [
-        (0.0, (5, 30, 90)),
-        (0.25, (40, 100, 190)),
-        (0.5, (140, 80, 160)),
-        (0.75, (215, 45, 45)),
-        (1.0, (100, 0, 15)),
-    ],
-}
-_COLOR_SCALE_STOPS = _COLOR_SCALES["Default"]
-
-
-def getTemperatureColor(
-    temperature: float,
-    minTemperature: float,
-    maxTemperature: float,
-    stops=None,
-) -> _qtg.QColor:
-    """Colour of a temperature on the scale; values outside [min, max] get the end colours."""
-    stops = stops or _COLOR_SCALE_STOPS
-    if maxTemperature <= minTemperature:
-        fraction = 0.5
-    else:
-        fraction = (temperature - minTemperature) / (
-            maxTemperature - minTemperature
-        )
-    fraction = min(1.0, max(0.0, fraction))
-    for (lowerStop, lowerColor), (upperStop, upperColor) in zip(
-        stops, stops[1:]
-    ):
-        if fraction <= upperStop:
-            weight = (fraction - lowerStop) / (upperStop - lowerStop)
-            red, green, blue = (
-                round(lower + (upper - lower) * weight)
-                for lower, upper in zip(lowerColor, upperColor)
-            )
-            return _qtg.QColor(red, green, blue)
-    return _qtg.QColor(*stops[-1][1])
 
 
 class _DayMonthPicker(_qtw.QFrame):
@@ -122,6 +61,8 @@ class _DayMonthPicker(_qtw.QFrame):
         "Dec",
     ]
 
+    _DAYS_PER_ROW = 7
+
     def __init__(self, dateTimeEdit: _qtw.QDateTimeEdit, onPicked):
         super().__init__(None, _qtc.Qt.Popup)
         self.setFrameShape(_qtw.QFrame.StyledPanel)
@@ -129,25 +70,15 @@ class _DayMonthPicker(_qtw.QFrame):
         self._onPicked = onPicked
         self._first = dateTimeEdit.minimumDateTime().date()
         self._last = dateTimeEdit.maximumDateTime().date()
-        firstYear = self._first.year()
 
-        self._months = []  # (year, month) in the range of the file
-        year, month = self._first.year(), self._first.month()
-        while (year, month) <= (self._last.year(), self._last.month()):
-            self._months.append((year, month))
-            year, month = (year + 1, 1) if month == 12 else (year, month + 1)
-
-        self._monthComboBox = _qtw.QComboBox()
-        severalYears = self._last.year() > firstYear
-        for year, month in self._months:
-            label = self._MONTH_NAMES[month - 1]
-            if severalYears:
-                label += f" (year {year - firstYear + 1})"
-            self._monthComboBox.addItem(label)
-        current = dateTimeEdit.date()
-        self._monthComboBox.setCurrentIndex(
-            self._months.index((current.year(), current.month()))
+        self._yearsAndMonths = _fv.getYearsAndMonths(
+            self._first.year(),
+            self._first.month(),
+            self._last.year(),
+            self._last.month(),
         )
+
+        self._monthComboBox = self._createMonthComboBox()
         self._monthComboBox.currentIndexChanged.connect(self._fillDays)
 
         self._daysLayout = _qtw.QGridLayout()
@@ -157,25 +88,57 @@ class _DayMonthPicker(_qtw.QFrame):
         layout.addLayout(self._daysLayout)
         self._fillDays()
 
+    def _createMonthComboBox(self) -> _qtw.QComboBox:
+        monthComboBox = _qtw.QComboBox()
+
+        firstYear = self._first.year()
+        hasSeveralYears = self._last.year() > firstYear
+        for year, month in self._yearsAndMonths:
+            label = self._MONTH_NAMES[month - 1]
+            if hasSeveralYears:
+                label += f" (year {year - firstYear + 1})"
+            monthComboBox.addItem(label)
+
+        current = self._edit.date()
+        currentMonthIndex = self._yearsAndMonths.index(
+            (current.year(), current.month())
+        )
+        monthComboBox.setCurrentIndex(currentMonthIndex)
+
+        return monthComboBox
+
     def _fillDays(self) -> None:
+        self._removeDayButtons()
+
+        monthIndex = self._monthComboBox.currentIndex()
+        year, month = self._yearsAndMonths[monthIndex]
+        current = self._edit.date()
+        nDaysInMonth = _qtc.QDate(year, month, 1).daysInMonth()
+        for day in range(1, nDaysInMonth + 1):
+            date = _qtc.QDate(year, month, day)
+            button = self._createDayButton(date, current)
+            # A week's worth of days per row, but without weekdays.
+            row, column = divmod(day - 1, self._DAYS_PER_ROW)
+            self._daysLayout.addWidget(button, row, column)
+
+    def _removeDayButtons(self) -> None:
         while self._daysLayout.count():
-            oldButton = self._daysLayout.takeAt(0).widget()
+            oldItem = self._daysLayout.takeAt(0)
+            oldButton = oldItem.widget()
             oldButton.hide()
             oldButton.deleteLater()
-        year, month = self._months[self._monthComboBox.currentIndex()]
-        current = self._edit.date()
-        for day in range(1, _qtc.QDate(year, month, 1).daysInMonth() + 1):
-            date = _qtc.QDate(year, month, day)
-            button = _qtw.QToolButton()
-            button.setText(str(day))
-            button.setFixedSize(30, 24)
-            button.setEnabled(self._first <= date <= self._last)
-            if date == current:
-                button.setStyleSheet("font-weight: bold")
-            button.clicked.connect(lambda _=False, d=date: self._pick(d))
-            self._daysLayout.addWidget(
-                button, (day - 1) // 7, (day - 1) % 7
-            )  # 7 per row, no weekdays
+
+    def _createDayButton(
+        self, date: _qtc.QDate, current: _qtc.QDate
+    ) -> _qtw.QToolButton:
+        button = _qtw.QToolButton()
+        button.setText(str(date.day()))
+        button.setFixedSize(30, 24)
+        button.setEnabled(self._first <= date <= self._last)
+        if date == current:
+            button.setStyleSheet("font-weight: bold")
+        button.clicked.connect(lambda _=False, d=date: self._pick(d))
+        return button
 
     def _pick(self, date: _qtc.QDate) -> None:
         dateTime = _qtc.QDateTime(date, self._edit.time(), _qtc.Qt.UTC)
@@ -191,7 +154,7 @@ class _ColorBar(_qtw.QWidget):
         super().__init__(parent)
         self._minTemperature = 0.0
         self._maxTemperature = 100.0
-        self._stops = _COLOR_SCALE_STOPS
+        self._stops = _fv.DEFAULT_COLOR_SCALE_STOPS
         self.setMinimumHeight(42)
         self.setMinimumWidth(300)
 
@@ -204,50 +167,52 @@ class _ColorBar(_qtw.QWidget):
         self._stops = stops
         self.update()
 
-    def paintEvent(self, event):  # pylint: disable=unused-argument
+    def paintEvent(self, _event):
         painter = _qtg.QPainter(self)
         painter.setRenderHint(_qtg.QPainter.Antialiasing)
         left, right, barHeight = 10, self.width() - 40, 16
-        gradient = _qtg.QLinearGradient(left, 0, right, 0)
-        for stop, color in self._stops:
-            gradient.setColorAt(stop, _qtg.QColor(*color))
-        barRect = _qtc.QRectF(left, 2, right - left, barHeight)
-        painter.fillRect(barRect, _qtg.QBrush(gradient))
-        painter.setPen(_qtg.QColor(80, 80, 80))
-        painter.drawRect(barRect)
+
+        self._paintBar(painter, left, right, barHeight)
 
         span = self._maxTemperature - self._minTemperature
         if span <= 0:
             return
-        tickStep = _getNiceTickStep(span)
-        firstTick = _np.ceil(self._minTemperature / tickStep) * tickStep
-        tick = firstTick
-        while tick <= self._maxTemperature + 1e-9:
+
+        self._paintTicks(painter, left, right, barHeight)
+
+        unitRect = _qtc.QRectF(right + 6, 2, 34, barHeight)
+        painter.drawText(unitRect, _qtc.Qt.AlignVCenter, "°C")
+
+    def _paintBar(
+        self, painter: _qtg.QPainter, left: float, right: float, barHeight: int
+    ) -> None:
+        gradient = _qtg.QLinearGradient(left, 0, right, 0)
+        for stop, color in self._stops:
+            stopColor = _qtg.QColor(*color)
+            gradient.setColorAt(stop, stopColor)
+
+        barRect = _qtc.QRectF(left, 2, right - left, barHeight)
+        gradientBrush = _qtg.QBrush(gradient)
+        painter.fillRect(barRect, gradientBrush)
+
+        frameColor = _qtg.QColor(80, 80, 80)
+        painter.setPen(frameColor)
+        painter.drawRect(barRect)
+
+    def _paintTicks(
+        self, painter: _qtg.QPainter, left: float, right: float, barHeight: int
+    ) -> None:
+        span = self._maxTemperature - self._minTemperature
+        ticks = _fv.getTicks(self._minTemperature, self._maxTemperature)
+        for tick in ticks:
             x = left + (tick - self._minTemperature) / span * (right - left)
-            painter.drawLine(
-                _qtc.QPointF(x, 2 + barHeight), _qtc.QPointF(x, 6 + barHeight)
-            )
-            label = f"{tick:g}"
-            painter.drawText(
-                _qtc.QRectF(x - 20, 8 + barHeight, 40, 14),
-                _qtc.Qt.AlignHCenter,
-                label,
-            )
-            tick += tickStep
-        painter.drawText(
-            _qtc.QRectF(right + 6, 2, 34, barHeight),
-            _qtc.Qt.AlignVCenter,
-            "°C",
-        )
 
+            tickStart = _qtc.QPointF(x, 2 + barHeight)
+            tickEnd = _qtc.QPointF(x, 6 + barHeight)
+            painter.drawLine(tickStart, tickEnd)
 
-def _getNiceTickStep(span: float) -> float:
-    rawStep = span / 10
-    magnitude = 10 ** _np.floor(_np.log10(rawStep))
-    for factor in (1, 2, 5, 10):
-        if rawStep <= factor * magnitude:
-            return factor * magnitude
-    return 10 * magnitude
+            labelRect = _qtc.QRectF(x - 20, 8 + barHeight, 40, 14)
+            painter.drawText(labelRect, _qtc.Qt.AlignHCenter, f"{tick:g}")
 
 
 class MassFlowVisualizer(_qtw.QDialog):
@@ -267,12 +232,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.tempLoadedFile = False
         self._loadElectricalFile(pelFile)
         if mfrFile is None:
-            # only electrical results: their time column drives the visualizer
-            self.massFlowData = self._electricalData[
-                [self._electricalData.columns[0]]
-            ].copy()
-            self.tempMassFlowData = self.massFlowData.copy()
-            self.loadedFile = self.tempLoadedFile = True
+            self._takeTimeStepsFromElectricalFile()
         else:
             self.loadFile()
             self.loadTempFile()
@@ -293,31 +253,25 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         self.getThresholdValues()
 
-        # Temperature scale: limits read from the file every time it is loaded
         self._fileMinTemperature, self._fileMaxTemperature = (
-            self._getFileTemperatureRange()
+            _fv.getTemperatureRange(self.tempMassFlowData)
         )
         self._minTemperature = self._fileMinTemperature
         self._maxTemperature = self._fileMaxTemperature
 
-        # Time interval to show (rows of the files), whole file by default
         self._startRow = 0
         self._endRow = self.maxTimeStep
 
-        # Playback speed (time steps shown per second)
         self._framesPerSecond = 1.0
 
         stepsPerHour = self._getStepsPerHour()
+        timeStepIncreaseToolTip = f"Time steps per image: {stepsPerHour} = 1 hour, {24 * stepsPerHour} = 1 day"
         self._timeStepIncreaseLabel = _qtw.QLabel("Step")
-        self._timeStepIncreaseLabel.setToolTip(
-            f"Time steps per image: {stepsPerHour} = 1 hour, {24 * stepsPerHour} = 1 day"
-        )
+        self._timeStepIncreaseLabel.setToolTip(timeStepIncreaseToolTip)
         self._timeStepIncrease = 1
         self._timeStepIncreaseLineEdit = _qtw.QLineEdit()
         self._timeStepIncreaseLineEdit.setFixedWidth(55)
-        self._timeStepIncreaseLineEdit.setToolTip(
-            self._timeStepIncreaseLabel.toolTip()
-        )
+        self._timeStepIncreaseLineEdit.setToolTip(timeStepIncreaseToolTip)
         self._timeStepIncreaseLineEdit.setText(str(self._timeStepIncrease))
         self._stepsPerHourLabel = _qtw.QLabel(
             f"({stepsPerHour} = 1 h, {24 * stepsPerHour} = 1 day)"
@@ -349,115 +303,34 @@ class MassFlowVisualizer(_qtw.QDialog):
         )
         self.le = _qtw.QLineEdit("NONE")
 
-        self.showMassCheckBox = _qtw.QCheckBox("Show values")
-        self.showMassCheckBox.setToolTip(
-            "Mass flow and temperature on the pipes, electric power on the electrical connections"
+        self.showMassCheckBox = self._createShowValuesCheckBox()
+        self.onlyMainComponentsCheckBox = (
+            self._createOnlyMainComponentsCheckBox()
         )
-        self.onlyMainComponentsCheckBox = _qtw.QCheckBox(
-            "only at main components"
-        )
-        self.onlyMainComponentsCheckBox.setToolTip(
-            "Values only on the pipes at the ports of the main components (collector, heat exchanger, storage,\n"
-            "boilers, heat pumps, taps, ...), not on pipes between tee pieces, pumps and valves"
-        )
-        self.onlyMainComponentsCheckBox.setEnabled(False)
         self.togglePauseButton = _qtw.QPushButton("Pause/Continue")
         self.cancelButton = _qtw.QPushButton("Cancel")
 
-        # --- temperature scale: min / max fields, reset button, colour bar
         self._minTemperatureSpinBox = self._createTemperatureSpinBox(
             self._minTemperature
         )
         self._maxTemperatureSpinBox = self._createTemperatureSpinBox(
             self._maxTemperature
         )
-        self._minTemperatureSpinBox.valueChanged.connect(
-            self._onTemperatureRangeChanged
-        )
-        self._maxTemperatureSpinBox.valueChanged.connect(
-            self._onTemperatureRangeChanged
-        )
-        useFileRangeButton = _qtw.QPushButton("Use range of file")
-        useFileRangeButton.clicked.connect(self._onUseFileRange)
         self._colorBar = _ColorBar()
         self._colorBar.setRange(self._minTemperature, self._maxTemperature)
+        self._colorScaleStops = _fv.COLOR_SCALES["Default"]
+        self._colorScaleComboBox = self._createColorScaleComboBox()
+        colorLayout = self._createColorLayout()
 
-        self._colorScaleStops = _COLOR_SCALES["Default"]
-        self._colorScaleComboBox = _qtw.QComboBox()
-        self._colorScaleComboBox.addItems(list(_COLOR_SCALES))
-        self._colorScaleComboBox.setToolTip(
-            "Default: blue - green - red\n"
-            "Colour-blind safe: purple - green - yellow (viridis)\n"
-            "Heat map: dark blue - purple - dark red"
-        )
-        self._colorScaleComboBox.currentTextChanged.connect(
-            self._onColorScaleChanged
-        )
-
-        colorLayout = _qtw.QHBoxLayout()
-        colorLayout.addWidget(self._colorScaleComboBox)
-        colorLayout.addWidget(_qtw.QLabel("Min [°C]"))
-        colorLayout.addWidget(self._minTemperatureSpinBox)
-        colorLayout.addWidget(_qtw.QLabel("Max [°C]"))
-        colorLayout.addWidget(self._maxTemperatureSpinBox)
-        colorLayout.addWidget(useFileRangeButton)
-        colorLayout.addWidget(
-            _qtw.QLabel(
-                "grey = no flow, pipe width = mass flow"
-                + (
-                    ", green line width = electric power (dashed = none)"
-                    if self._electricalData is not None
-                    else ""
-                )
-            )
-        )
-        colorLayout.addStretch()
-
-        # --- time interval of the file to show
-        firstTime, lastTime = self.getTime(0), self.getTime(self.maxTimeStep)
-        fileRangeLabel = _qtw.QLabel(
-            f"File: {self._formatTime(firstTime)} to {self._formatTime(lastTime)}"
-        )
-        # date fields (day, month, hour, minute); they also work across the new year,
-        # e.g. for a simulation from October to March
+        firstTime = self.getTime(0)
+        lastTime = self.getTime(self.maxTimeStep)
         self._fromDateTimeEdit = self._createDateTimeEdit(firstTime)
         self._toDateTimeEdit = self._createDateTimeEdit(lastTime)
-        self._fromDateTimeEdit.editingFinished.connect(
-            self._onTimeIntervalChanged
-        )
-        self._toDateTimeEdit.editingFinished.connect(
-            self._onTimeIntervalChanged
-        )
+        intervalLayout = self._createIntervalLayout(firstTime, lastTime)
 
-        intervalLayout = _qtw.QHBoxLayout()
-        intervalLayout.addWidget(fileRangeLabel)
-        intervalLayout.addSpacing(20)
-        intervalLayout.addWidget(_qtw.QLabel("Show from"))
-        intervalLayout.addWidget(self._fromDateTimeEdit)
-        intervalLayout.addWidget(
-            self._createPickerButton(self._fromDateTimeEdit)
-        )
-        intervalLayout.addWidget(_qtw.QLabel("to"))
-        intervalLayout.addWidget(self._toDateTimeEdit)
-        intervalLayout.addWidget(
-            self._createPickerButton(self._toDateTimeEdit)
-        )
-        intervalLayout.addStretch()
+        self._speedSpinBox = self._createSpeedSpinBox()
 
-        # --- playback speed
-        self._speedSpinBox = _qtw.QDoubleSpinBox()
-        self._speedSpinBox.setDecimals(1)
-        self._speedSpinBox.setRange(0.1, _MAX_SPEED)
-        self._speedSpinBox.setSingleStep(1.0)
-        self._speedSpinBox.setValue(self._framesPerSecond)
-        self._speedSpinBox.setToolTip(
-            "Time steps shown per second (any value: above 50 the diagram is redrawn 50 times per second\n"
-            "and the steps in between are skipped). Each step moves by the value of 'Step'."
-        )
-        self._speedSpinBox.valueChanged.connect(self._onSpeedChanged)
-
-        self._speedSpinBox.setFixedWidth(85)
-
+        speedLabel = _qtw.QLabel("Speed [images/s]")
         buttonLayout = _qtw.QHBoxLayout()
         buttonLayout.addStretch()
         buttonLayout.addWidget(self.showMassCheckBox)
@@ -467,7 +340,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         buttonLayout.addWidget(self._timeStepIncreaseLineEdit)
         buttonLayout.addWidget(self._stepsPerHourLabel)
         buttonLayout.addSpacing(24)
-        buttonLayout.addWidget(_qtw.QLabel("Speed [images/s]"))
+        buttonLayout.addWidget(speedLabel)
         buttonLayout.addWidget(self._speedSpinBox)
         buttonLayout.addSpacing(24)
         buttonLayout.addWidget(self.togglePauseButton)
@@ -504,6 +377,108 @@ class MassFlowVisualizer(_qtw.QDialog):
         dh = self.height()
         self.move(parent.editor.diagramView.geometry().topLeft())
         self.show()
+
+    def _takeTimeStepsFromElectricalFile(self) -> None:
+        """Without hydraulic results, the electrical file's time column drives the visualizer."""
+        self.massFlowData = self._electricalData[
+            [self._electricalData.columns[0]]
+        ].copy()
+        self.tempMassFlowData = self.massFlowData.copy()
+        self.loadedFile = self.tempLoadedFile = True
+
+    @staticmethod
+    def _createShowValuesCheckBox() -> _qtw.QCheckBox:
+        checkBox = _qtw.QCheckBox("Show values")
+        checkBox.setToolTip(
+            "Mass flow and temperature on the pipes, electric power on the electrical connections"
+        )
+        return checkBox
+
+    @staticmethod
+    def _createOnlyMainComponentsCheckBox() -> _qtw.QCheckBox:
+        checkBox = _qtw.QCheckBox("only at main components")
+        checkBox.setToolTip(
+            "Values only on the pipes at the ports of the main components (collector, heat exchanger, storage,\n"
+            "boilers, heat pumps, taps, ...), not on pipes between tee pieces, pumps and valves"
+        )
+        checkBox.setEnabled(False)
+        return checkBox
+
+    def _createColorScaleComboBox(self) -> _qtw.QComboBox:
+        comboBox = _qtw.QComboBox()
+        colorScaleNames = list(_fv.COLOR_SCALES)
+        comboBox.addItems(colorScaleNames)
+        comboBox.setToolTip(
+            "Default: blue - green - red\n"
+            "Colour-blind safe: purple - green - yellow (viridis)\n"
+            "Heat map: dark blue - purple - dark red"
+        )
+        comboBox.currentTextChanged.connect(self._onColorScaleChanged)
+        return comboBox
+
+    def _createColorLayout(self) -> _qtw.QHBoxLayout:
+        minLabel = _qtw.QLabel("Min [°C]")
+        maxLabel = _qtw.QLabel("Max [°C]")
+
+        useFileRangeButton = _qtw.QPushButton("Use range of file")
+        useFileRangeButton.clicked.connect(self._onUseFileRange)
+
+        electricalLegend = (
+            ", purple line width = electric power (dashed = none)"
+            if self._electricalData is not None
+            else ""
+        )
+        legendLabel = _qtw.QLabel(
+            "grey = no flow, pipe width = mass flow" + electricalLegend
+        )
+
+        colorLayout = _qtw.QHBoxLayout()
+        colorLayout.addWidget(self._colorScaleComboBox)
+        colorLayout.addWidget(minLabel)
+        colorLayout.addWidget(self._minTemperatureSpinBox)
+        colorLayout.addWidget(maxLabel)
+        colorLayout.addWidget(self._maxTemperatureSpinBox)
+        colorLayout.addWidget(useFileRangeButton)
+        colorLayout.addWidget(legendLabel)
+        colorLayout.addStretch()
+        return colorLayout
+
+    def _createIntervalLayout(
+        self, firstTime: float, lastTime: float
+    ) -> _qtw.QHBoxLayout:
+        fileRangeLabel = _qtw.QLabel(
+            f"File: {_fv.formatSimulationTime(firstTime)} to {_fv.formatSimulationTime(lastTime)}"
+        )
+        fromLabel = _qtw.QLabel("Show from")
+        fromPickerButton = self._createPickerButton(self._fromDateTimeEdit)
+        toLabel = _qtw.QLabel("to")
+        toPickerButton = self._createPickerButton(self._toDateTimeEdit)
+
+        intervalLayout = _qtw.QHBoxLayout()
+        intervalLayout.addWidget(fileRangeLabel)
+        intervalLayout.addSpacing(20)
+        intervalLayout.addWidget(fromLabel)
+        intervalLayout.addWidget(self._fromDateTimeEdit)
+        intervalLayout.addWidget(fromPickerButton)
+        intervalLayout.addWidget(toLabel)
+        intervalLayout.addWidget(self._toDateTimeEdit)
+        intervalLayout.addWidget(toPickerButton)
+        intervalLayout.addStretch()
+        return intervalLayout
+
+    def _createSpeedSpinBox(self) -> _qtw.QDoubleSpinBox:
+        spinBox = _qtw.QDoubleSpinBox()
+        spinBox.setDecimals(1)
+        spinBox.setRange(0.1, _MAX_SPEED)
+        spinBox.setSingleStep(1.0)
+        spinBox.setValue(self._framesPerSecond)
+        spinBox.setToolTip(
+            "Time steps shown per second (any value: above 50 the diagram is redrawn 50 times per second\n"
+            "and the steps in between are skipped). Each step moves by the value of 'Step'."
+        )
+        spinBox.valueChanged.connect(self._onSpeedChanged)
+        spinBox.setFixedWidth(85)
+        return spinBox
 
     def _onTimeStepIncreaseLineEditEditingFinished(self) -> None:
         try:
@@ -543,14 +518,19 @@ class MassFlowVisualizer(_qtw.QDialog):
         self._updateValueLabels()
 
     def _updateValueLabels(self) -> None:
-        onlyMainComponents = self.onlyMainComponentsCheckBox.isChecked()
+        shallShowOnlyAtMainComponents = (
+            self.onlyMainComponentsCheckBox.isChecked()
+        )
+        hasHydraulicResults = self.dataFilePath is not None
         for t in self.parent.editor.trnsysObj:
             if isinstance(t, _cb.ConnectionBase):
                 isShown = (
                     self.showMass
-                    and self.dataFilePath
-                    is not None  # no pipe values with only the electrical file
-                    and (not onlyMainComponents or _isAtMainComponent(t))
+                    and hasHydraulicResults
+                    and (
+                        not shallShowOnlyAtMainComponents
+                        or _isAtMainComponent(t)
+                    )
                 )
                 t.setMassFlowLabelVisible(isShown)
 
@@ -559,8 +539,9 @@ class MassFlowVisualizer(_qtw.QDialog):
                 connection.powerLabel.setVisible(self.showMass)
 
         self.logger.debug(
-            "temperature scale: %s ... %s"
-            % (str(self._minTemperature), str(self._maxTemperature))
+            "temperature scale: %s ... %s",
+            self._minTemperature,
+            self._maxTemperature,
         )
 
     def loadFile(self):
@@ -626,7 +607,7 @@ class MassFlowVisualizer(_qtw.QDialog):
                 if massFlow == 0 or _pd.isna(temperature):
                     t.setColor(thickValue, mfr="ZeroMfr")
                 else:
-                    color = getTemperatureColor(
+                    color = _fv.getTemperatureColor(
                         temperature,
                         self._minTemperature,
                         self._maxTemperature,
@@ -706,51 +687,37 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         self._advanceElectrical()
 
-    # --- electrical connections -----------------------------------------------------------
     def _loadElectricalFile(self, pelFile) -> None:
         self._electricalData = None
         self._maxElectricalPower = 0.0
         if pelFile is None:
             return
-        data = _pd.read_csv(pelFile, sep="	").rename(
-            columns=lambda x: x.strip()
-        )
-        data = data.loc[:, ~data.columns.str.startswith("Unnamed")]
-        _truncateColumnNames(data)
-        self._electricalData = data
-        powers = data.iloc[:, 1:].abs().to_numpy(dtype=float)
-        if powers.size:
-            self._maxElectricalPower = float(_np.nanmax(powers))
 
-    def _getElectricalWidth(self, power: float) -> float:
-        if self._maxElectricalPower <= 0:
-            return _MIN_ELECTRICAL_WIDTH
-        fraction = min(abs(power) / self._maxElectricalPower, 1.0)
-        return _MIN_ELECTRICAL_WIDTH + fraction * (
-            _MAX_ELECTRICAL_WIDTH - _MIN_ELECTRICAL_WIDTH
-        )
+        data = _readElectricalFile(pelFile)
+        self._electricalData = data
+        self._maxElectricalPower = _fv.getLargestPower(data)
 
     def _advanceElectrical(self) -> None:
         if self._electricalData is None:
             return
 
-        # same printing interval as the hydraulic printers, but match the time to be safe
+        # Same printing interval as the hydraulic printers, but the time
+        # is matched to be safe.
         timeColumn = self._electricalData[
             self._electricalData.columns[0]
         ].to_numpy(dtype=float)
         time = float(self.getTime(self.timeStep))
-        row = int(_np.searchsorted(timeColumn, time - 1e-9, side="left"))
-        rowExists = (
-            row < len(timeColumn) and abs(timeColumn[row] - time) < 1e-6
-        )
+        row = _fv.findRowPrintedAt(timeColumn, time)
 
         for connection in self.parent.editor.electricalConnections:
             columnName = _truncateName(connection.variableName)
-            if not rowExists or columnName not in self._electricalData.columns:
+            if row is None or columnName not in self._electricalData.columns:
                 connection.clearPower()
                 continue
+
             power = float(self._electricalData[columnName].iloc[row])
-            connection.setPower(power, self._getElectricalWidth(power))
+            width = _fv.getElectricalLineWidth(power, self._maxElectricalPower)
+            connection.setPower(power, width)
 
     def _clearElectrical(self) -> None:
         for connection in self.parent.editor.electricalConnections:
@@ -825,10 +792,6 @@ class MassFlowVisualizer(_qtw.QDialog):
             return
         self._dueSteps -= nSteps
         self.increaseValue(nSteps)
-
-    def _getStepsPerImage(self) -> int:
-        intervalInS = self._getTimerIntervalInMs() / 1000
-        return max(1, round(self._framesPerSecond * intervalInS))
 
     def increaseValue(self, nSteps: int = 1):
         """
@@ -938,28 +901,13 @@ class MassFlowVisualizer(_qtw.QDialog):
         else:
             return 2
 
-    def _getFileTemperatureRange(self) -> _tp.Tuple[float, float]:
-        """Lowest and highest temperature in the temperature file (time column excluded)."""
-        temperatures = self.tempMassFlowData.iloc[:, 1:].apply(
-            _pd.to_numeric, errors="coerce"
-        )
-        values = temperatures.to_numpy(dtype=float).ravel()
-        values = values[~_np.isnan(values)]
-        if values.size == 0:
-            return 0.0, 100.0
-        minTemperature = float(_np.floor(values.min()))
-        maxTemperature = float(_np.ceil(values.max()))
-        if maxTemperature <= minTemperature:
-            maxTemperature = minTemperature + 1
-        return minTemperature, maxTemperature
-
-    @staticmethod
-    def _createTemperatureSpinBox(value: float) -> _qtw.QDoubleSpinBox:
+    def _createTemperatureSpinBox(self, value: float) -> _qtw.QDoubleSpinBox:
         spinBox = _qtw.QDoubleSpinBox()
         spinBox.setDecimals(1)
         spinBox.setRange(-100.0, 1000.0)
         spinBox.setSingleStep(5.0)
         spinBox.setValue(value)
+        spinBox.valueChanged.connect(self._onTemperatureRangeChanged)
         return spinBox
 
     def _onTemperatureRangeChanged(self) -> None:
@@ -969,7 +917,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.advance()
 
     def _onColorScaleChanged(self, name: str) -> None:
-        self._colorScaleStops = _COLOR_SCALES[name]
+        self._colorScaleStops = _fv.COLOR_SCALES[name]
         self._colorBar.setStops(self._colorScaleStops)
         self.advance()
 
@@ -997,8 +945,10 @@ class MassFlowVisualizer(_qtw.QDialog):
     # They are shown as dates of a reference year without 29 February (2001, 2002, ...), so that
     # hours beyond 8760 (second year, e.g. October to March) fall in January of the next year.
     # UTC: no daylight-saving shifts (simulation time has none)
+    _REFERENCE_START_DATE = _qtc.QDate(2001, 1, 1)
+    _MIDNIGHT = _qtc.QTime(0, 0)
     _REFERENCE_START = _qtc.QDateTime(
-        _qtc.QDate(2001, 1, 1), _qtc.QTime(0, 0), _qtc.Qt.UTC
+        _REFERENCE_START_DATE, _MIDNIGHT, _qtc.Qt.UTC
     )
 
     @classmethod
@@ -1010,22 +960,29 @@ class MassFlowVisualizer(_qtw.QDialog):
         return cls._REFERENCE_START.secsTo(dateTime) / 3600.0
 
     def _createDateTimeEdit(self, hours: float) -> _qtw.QDateTimeEdit:
+        """Day, month, hour and minute; they also work across the new year, e.g. for a simulation
+        from October to March."""
         dateTimeEdit = _qtw.QDateTimeEdit()
         dateTimeEdit.setTimeSpec(_qtc.Qt.UTC)
         dateTimeEdit.setDisplayFormat("dd.MM. HH:mm")
-        dateTimeEdit.setCalendarPopup(
-            False
-        )  # the Qt calendar shows weekdays and a year
+        # Qt's calendar shows weekdays and a year, which the simulation
+        # doesn't have.
+        dateTimeEdit.setCalendarPopup(False)
         dateTimeEdit.setMinimumWidth(100)
-        dateTimeEdit.setDateTimeRange(
-            self._hoursToDateTime(self.getTime(0)),
-            self._hoursToDateTime(self.getTime(self.maxTimeStep)),
-        )
-        dateTimeEdit.setDateTime(self._hoursToDateTime(hours))
+
+        firstTime = self.getTime(0)
+        lastTime = self.getTime(self.maxTimeStep)
+        firstDateTime = self._hoursToDateTime(firstTime)
+        lastDateTime = self._hoursToDateTime(lastTime)
+        dateTimeEdit.setDateTimeRange(firstDateTime, lastDateTime)
+
+        dateTime = self._hoursToDateTime(hours)
+        dateTimeEdit.setDateTime(dateTime)
         dateTimeEdit.setToolTip(
             "Day, month and time of the simulation. Select the day, month or hour "
             "with the cursor and use the arrows, or pick the day with the button next to it."
         )
+        dateTimeEdit.editingFinished.connect(self._onTimeIntervalChanged)
         return dateTimeEdit
 
     def _createPickerButton(
@@ -1037,9 +994,9 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         def openPicker():
             picker = _DayMonthPicker(dateTimeEdit, self._onTimeIntervalChanged)
-            picker.move(
-                dateTimeEdit.mapToGlobal(_qtc.QPoint(0, dateTimeEdit.height()))
-            )
+            belowEdit = _qtc.QPoint(0, dateTimeEdit.height())
+            belowEditOnScreen = dateTimeEdit.mapToGlobal(belowEdit)
+            picker.move(belowEditOnScreen)
             picker.show()
             self._picker = picker  # keep a reference while it is open
 
@@ -1050,38 +1007,33 @@ class MassFlowVisualizer(_qtw.QDialog):
         timeColumn = self.massFlowData[self.massFlowData.columns[0]].to_numpy(
             dtype=float
         )
-        row = int(_np.searchsorted(timeColumn, time, side="left"))
-        return min(max(row, 0), self.maxTimeStep)
+        return _fv.getFirstRowFrom(timeColumn, time)
 
     def _onTimeIntervalChanged(self) -> None:
-        fromTime = self._dateTimeToHours(self._fromDateTimeEdit.dateTime())
-        toTime = self._dateTimeToHours(self._toDateTimeEdit.dateTime())
+        fromDateTime = self._fromDateTimeEdit.dateTime()
+        toDateTime = self._toDateTimeEdit.dateTime()
+        fromTime = self._dateTimeToHours(fromDateTime)
+        toTime = self._dateTimeToHours(toDateTime)
         if toTime < fromTime:
             fromTime, toTime = toTime, fromTime
+
         self._startRow = self._getRowOfTime(fromTime)
-        self._endRow = max(self._getRowOfTime(toTime), self._startRow)
+        endRow = self._getRowOfTime(toTime)
+        self._endRow = max(endRow, self._startRow)
 
         self.slider.blockSignals(True)
         self.slider.setRange(self._startRow, self._endRow)
         self.slider.blockSignals(False)
+
         if not self._startRow <= self.timeStep <= self._endRow:
             self.timeStep = self._startRow
         self.slider.setValue(self.timeStep)
-        self.currentStepLabel.setText(
-            "Time: " + str(self.convertTime(self.getTime(self.timeStep)))
-        )
-        self.advance()
 
-    @staticmethod
-    def _formatTime(hours) -> str:
-        """Hours of the simulation as day.month hour:minute (+ year if beyond the first one)."""
-        hours = float(hours)
-        year, hourOfYear = divmod(hours, 8760.0)
-        moment = _dt.datetime(2001, 1, 1) + _dt.timedelta(hours=hourOfYear)
-        text = moment.strftime("%d.%m. %H:%M")
-        if year >= 1:
-            text += f" (year {int(year) + 1})"
-        return text
+        time = self.getTime(self.timeStep)
+        formattedTime = self.convertTime(time)
+        self.currentStepLabel.setText("Time: " + str(formattedTime))
+
+        self.advance()
 
     def getTime(self, row):
         """
@@ -1096,7 +1048,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         """
         Convert the time (hours of the simulation) into "dd.mm. HH:MM", like the interval fields
         """
-        return self._formatTime(time)
+        return _fv.formatSimulationTime(time)
 
     def pressedSlider(self):
         self.pauseVis()
@@ -1153,6 +1105,15 @@ def _isAtMainComponent(connection: _cb.ConnectionBase) -> bool:
     """At least one end of the pipe is a component other than a tee piece, pump, valve or connector."""
     blocks = (connection.fromPort.parent, connection.toPort.parent)
     return any(not isinstance(b, _DISTRIBUTION_BLOCKS) for b in blocks)
+
+
+def _readElectricalFile(pelFile) -> _pd.DataFrame:
+    data = _pd.read_csv(pelFile, sep="\t").rename(columns=lambda x: x.strip())
+    # Empty columns, e.g. from a tab at the end of the lines, which pandas
+    # names "Unnamed: <index>".
+    data = data.loc[:, ~data.columns.str.startswith("Unnamed")]
+    _truncateColumnNames(data)
+    return data
 
 
 def _truncateColumnNames(df: _pd.DataFrame) -> None:

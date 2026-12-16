@@ -39,7 +39,7 @@ class Type1924_TesPlugFlow:
     def setDefault(self):
         self.Ua = [1, 1, 1, 1, 1]
 
-    def getOneHxInputs(self, nTes, idHx, connectorHx):
+    def getOneHxInputs(self, idHx, connectorHx):
 
         lines = ""
 
@@ -55,7 +55,7 @@ class Type1924_TesPlugFlow:
         return lines
 
     @staticmethod
-    def _getOnePortInputs(nTes, idPort, connectorPort):
+    def _getOnePortInputs(idPort, connectorPort):
         lines = ""
 
         line = "EQUATIONS #\n"
@@ -72,7 +72,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getOnePortParConn(self, idPort, nTes, connectorPort):
+    def getOnePortParConn(self, idPort, connectorPort):
 
         lines = "*********Connecting values of DIRECT PORT=%d***********\n" % (
             idPort + 1
@@ -88,7 +88,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getOnePortPar(self, idPort, nTes):
+    def getOnePortPar(self, idPort):
 
         lines = "*********Constant of DIRECT PORT=%d***********\n" % (
             idPort + 1
@@ -104,7 +104,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getSensorPositionValues(self, nTes):
+    def getSensorPositionValues(self):
 
         lines = (
             self.sLine
@@ -125,7 +125,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getOneHxParConnValues(self, nTes, idHx, connectHx):
+    def getOneHxParConnValues(self, idHx, connectHx):
 
         lines = "*********Connecting values of HX=%d***********\n" % idHx
 
@@ -144,7 +144,7 @@ class Type1924_TesPlugFlow:
         return lines
 
     @staticmethod
-    def getOneHxParValues(nTes, idHx, fluidName):
+    def getOneHxParValues(idHx, fluidName):
 
         lines = "*********Constant values of HX=%d***********\n" % idHx
 
@@ -196,7 +196,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getHxParValues(self, nTes, nHx):
+    def getHxParValues(self, nHx):
 
         lines = ""
         for i in range(self.nMaxHx):
@@ -252,7 +252,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getUaPar(self, nTes):
+    def getUaPar(self):
 
         lines = ""
 
@@ -269,7 +269,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getUaParValues(self, nTes, Ua):
+    def getUaParValues(self, Ua):
 
         lines = ""
         line = "CONSTANTS #\n"
@@ -299,7 +299,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getFirst12Par(self, nTes):
+    def getFirst12Par(self):
 
         lines = ""
         line = "Vol     ! 1: m3, volume of store\n"
@@ -329,15 +329,11 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getFirst12ParVar(self, nTes):
+    def getFirst12ParVar(self):
 
         lines = "CONSTANTS #\n"
         line = "Vol=1          ! 1: m3, volume of store\n"
         lines = lines + line
-        # line = "RhoWat=RhoWat  ! 2: kg/m3, density of storage media\n"
-        # lines = lines + line
-        # line = "CpWat=CpWat    ! 3: kJ/kgK, specific heat of storage media\n"
-        # lines = lines + line
         line = "lamZ=0.6       ! 4: W/mK, effective vertical thermal conductivity of TES\n"
         lines = lines + line
         line = "Heigh=1.       ! 5: m, storage height\n"
@@ -357,12 +353,12 @@ class Type1924_TesPlugFlow:
         line = "Tmax=100.       ! 6: oC, initial temperature\n"
         lines = lines + line
 
-        line = self.getUaParValues(nTes, self.Ua)
+        line = self.getUaParValues(self.Ua)
         lines = lines + line
 
         return lines
 
-    def getHeighDirectPortsPar(self, nPorts, nTes):
+    def getHeighDirectPortsPar(self, nPorts):
 
         lines = ""
         parId = 21
@@ -390,7 +386,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getHeighSensorPar(self, nTes):
+    def getHeighSensorPar(self):
 
         lines = ""
         parId = 61
@@ -406,7 +402,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getHeatSourcesValues(self, nTes, nHeatSources, connectorAux):
+    def getHeatSourcesValues(self, nHeatSources, connectorAux):
 
         lines = ""
         line = self.sLine + "************ AUXILIAR HEATING**********\n"
@@ -425,7 +421,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getPositionOfHeatSources(self, nTes, nHeatSources):
+    def getPositionOfHeatSources(self, nHeatSources):
 
         lines = ""
         line = "** 20 height position for any heat source, e.g. electrical backup or heat pump condenser. Any position can be due to a different heat source\n"
@@ -443,7 +439,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getHeighAvgSensorParValues(self, nTes):
+    def getHeighAvgSensorParValues(self):
 
         lines = (
             self.sLine
@@ -465,7 +461,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getHeighAvgSensorPar(self, nTes):
+    def getHeighAvgSensorPar(self):
 
         lines = ""
         parId = 71
@@ -479,7 +475,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getInsulationPlateParValues(self, nTes):
+    def getInsulationPlateParValues(self):
 
         lines = "************* MOVING PLATE *******************\n"
 
@@ -496,7 +492,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getInsulationPlatePar(self, nTes):
+    def getInsulationPlatePar(self):
 
         lines = ""
         line = "MoInsPlate ! 81: 0-2, Insulation Plate Mode: 0 = no insulation plate inside TES, 1 = insulation plate at fixed relative height, 2 = insulation plate at fixed temperature / density controlled \n"
@@ -514,7 +510,6 @@ class Type1924_TesPlugFlow:
 
         nInputs = 69
         nHx = inputs["nHx"]
-        nTes = inputs["nTes"]
         nPorts = inputs["nPorts"]
         nHeatSources = inputs["nHeatSources"]
 
@@ -585,7 +580,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getInputsFromOtherDdck(self, inputs):
+    def getInputsFromOtherDdck(self):
 
         lines = self.sLine + "**inputs from other ddck\n" + self.sLine
 
@@ -611,9 +606,6 @@ class Type1924_TesPlugFlow:
     def getOutputsToOtherDdck(self, inputs):
 
         nUnit = inputs["nUnit"]
-        nTes = inputs["nTes"]
-        nHx = inputs["nHx"]
-        nPorts = inputs["nPorts"]
 
         lines = self.sLine + "**outputs to other ddck\n" + self.sLine
 
@@ -643,7 +635,6 @@ class Type1924_TesPlugFlow:
     def getOutputs(self, inputs):
 
         nUnit = inputs["nUnit"]
-        nTes = inputs["nTes"]
         nHx = inputs["nHx"]
         nPorts = inputs["nPorts"]
 
@@ -657,20 +648,11 @@ class Type1924_TesPlugFlow:
             line = "Qdp%d=[%d,%d] ! \n" % (idPort + 1, nUnit, 30 + idPort + 1)
             lines = lines + line
 
-        nEq = 21
         line = "EQUATIONS #\n"
         lines = lines + line
 
         line = "TAvg = [%d,180] ! Average storage temperature \n" % (nUnit)
         lines = lines + line
-        # line = "***Temperatures at 10 equally distributed height \n"
-        # lines = lines + line
-        # counter = 21
-        # for i in range(10):
-        #    height = 0.05 + 0.1 * i
-        #    line = "T%d =[%d,%d] !temperature at %.2f \n" % (i + 1, nUnit, counter, height)
-        #    lines = lines + line
-        #    counter = counter + 1
 
         line = "***Temperatures at 10 sensors user defined height\n"
         lines = lines + line
@@ -732,7 +714,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getMonthyPrinter(self, nTes, nUnit, inputs):
+    def getMonthyPrinter(self, nUnit, inputs):
 
         nPrinterUnit = nUnit + 1
         lines = ""
@@ -783,7 +765,7 @@ class Type1924_TesPlugFlow:
 
         return lines
 
-    def getOnlinePlotter(self, nTes):
+    def getOnlinePlotter(self):
 
         lines = ""
         lines = lines + self.sLine
@@ -849,7 +831,6 @@ class Type1924_TesPlugFlow:
 
         nUnit = inputs["nUnit"]
         nType = inputs["nType"]
-        nTes = inputs["nTes"]
         nPorts = inputs["nPorts"]
         nHx = inputs["nHx"]
         nHeatSources = inputs["nHeatSources"]
@@ -863,22 +844,22 @@ class Type1924_TesPlugFlow:
             nType,
         )
         lines = lines + "PARAMETERS 219 \n"
-        lines = lines + self.getFirst12Par(nTes)
-        lines = lines + self.getUaPar(nTes)
+        lines = lines + self.getFirst12Par()
+        lines = lines + self.getUaPar()
         lines = lines + "tMax\n"
         lines = lines + "0\t0\t0 ! 17-20 unsused parameters\n"
-        lines = lines + self.getHeighDirectPortsPar(nPorts, nTes)
-        lines = lines + self.getHeighSensorPar(nTes)
-        lines = lines + self.getHeighAvgSensorPar(nTes)
-        lines = lines + self.getInsulationPlatePar(nTes)
+        lines = lines + self.getHeighDirectPortsPar(nPorts)
+        lines = lines + self.getHeighSensorPar()
+        lines = lines + self.getHeighAvgSensorPar()
+        lines = lines + self.getInsulationPlatePar()
         lines = lines + "nHxUsed     ! 85: number Of used Hx\n"
 
-        lines = lines + self.getHxParValues(nTes, nHx)
-        lines = lines + self.getPositionOfHeatSources(nTes, nHeatSources)
+        lines = lines + self.getHxParValues(nHx)
+        lines = lines + self.getPositionOfHeatSources(nHeatSources)
         lines = lines + self.getInputs(inputs)
         lines = lines + self.getOutputs(inputs)
-        lines = lines + self.getMonthyPrinter(nTes, nUnit, inputs)
-        lines = lines + self.getOnlinePlotter(nTes)
+        lines = lines + self.getMonthyPrinter(nUnit, inputs)
+        lines = lines + self.getOnlinePlotter()
         return lines
 
     def getHead(self):
@@ -922,10 +903,6 @@ class Type1924_TesPlugFlow:
                 "@energy(in, el, %sAux)     = qHeatSource\n" % (tankName)
             )
 
-        # lines = lines + ("qSysOut_%sLoss = QLoss_Tes%d\n" % (tankName, self.inputs["nTes"]))
-        # lines = lines + ("qSysOut_%sAcum = QAcum_Tes%d\n" % (tankName, self.inputs["nTes"]))
-        # lines = lines + ("elSysIn_Q_%sAux = qHeatSource_Tes%d\n" % (tankName, self.inputs["nTes"]))
-
         elif typeFile == "dck":
             self.extension = "dck"
             lines = self.getHead()
@@ -939,24 +916,20 @@ class Type1924_TesPlugFlow:
             + "*** Inputs from hydraulic solver ****\n"
             + self.sLine
         )
-
-        nTes = self.inputs["nTes"]
         nHxs = self.inputs["nHx"]
         nPorts = self.inputs["nPorts"]
         nAux = self.inputs["nHeatSources"]
         nUnit = self.inputs["nUnit"]
 
         for idPort in range(nPorts):
-            line = self._getOnePortInputs(
-                nTes, idPort + 1, self.connectorsPort
-            )
+            line = self._getOnePortInputs(idPort + 1, self.connectorsPort)
             lines = lines + line
 
         for idHx in range(nHxs):
-            line = self.getOneHxInputs(nTes, idHx + 1, self.connectorsHx)
+            line = self.getOneHxInputs(idHx + 1, self.connectorsHx)
             lines = lines + line
 
-        line = self.getHeatSourcesValues(nTes, nAux, self.connectorsAux)
+        line = self.getHeatSourcesValues(nAux, self.connectorsAux)
         lines = lines + line
 
         lines = (
@@ -995,7 +968,7 @@ class Type1924_TesPlugFlow:
             counter = counter + 10
 
         lines = lines + "\n"
-        lines = lines + self.getInputsFromOtherDdck(self.inputs)
+        lines = lines + self.getInputsFromOtherDdck()
 
         lines = lines + "\n"
         lines = lines + self.getOutputsToOtherDdck(self.inputs)
@@ -1015,17 +988,15 @@ class Type1924_TesPlugFlow:
         lines = lines + line
 
         for idPort in range(nPorts):
-            line = self.getOnePortParConn(idPort, nTes, self.connectorsPort)
+            line = self.getOnePortParConn(idPort, self.connectorsPort)
             lines = lines + line
 
         for idHx in range(nHxs):
-            line = self.getOneHxParConnValues(
-                nTes, idHx + 1, self.connectorsHx
-            )
+            line = self.getOneHxParConnValues(idHx + 1, self.connectorsHx)
             lines = lines + line
 
         for idPort in range(nPorts):
-            line = self.getOnePortPar(idPort, nTes)
+            line = self.getOnePortPar(idPort)
             lines = lines + line
 
         lines = lines + "********** HEAT EXCHANGER CONSTANTS*******\n"
@@ -1034,14 +1005,14 @@ class Type1924_TesPlugFlow:
 
         for idHx in range(nHxs):
             fluidName = self.connectorsHx[idHx]["fluidName"]
-            line = self.getOneHxParValues(nTes, idHx + 1, fluidName)
+            line = self.getOneHxParValues(idHx + 1, fluidName)
             lines = lines + line
 
-        lines = lines + self.getSensorPositionValues(nTes)
-        lines = lines + self.getHeighAvgSensorParValues(nTes)
+        lines = lines + self.getSensorPositionValues()
+        lines = lines + self.getHeighAvgSensorParValues()
 
-        lines = lines + self.getFirst12ParVar(nTes)
-        lines = lines + self.getInsulationPlateParValues(nTes)
+        lines = lines + self.getFirst12ParVar()
+        lines = lines + self.getInsulationPlateParValues()
         lines = lines + self.getParameters(self.inputs)
 
         outputFilePath = _pl.Path(path) / f"{tankName}.{self.extension}"

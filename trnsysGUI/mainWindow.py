@@ -16,6 +16,7 @@ from PyQt5.QtWidgets import QAction
 
 import trnsysGUI.configFileUpdater as _cfu
 import trnsysGUI.diagram.export as _dexp
+import trnsysGUI.flowVisualization as _fv
 import trnsysGUI.loggingCallback as _lgcb
 import trnsysGUI.massFlowSolver.solver as _mfsol
 import trnsysGUI.menus.projectMenu.exportPlaceholders as _eph
@@ -57,69 +58,59 @@ class MainWindow(_qtw.QMainWindow):
         self.showBoxOnClose = True
 
         # Toolbar actions
-        saveDiaAction = _qtw.QAction(
-            _img.TOOLBAR_SAVE_SVG.icon(), "Save", self
+        saveDiaAction = self._createToolbarAction(
+            _img.TOOLBAR_SAVE_SVG, "Save", self.saveDia
         )
-        saveDiaAction.triggered.connect(self.saveDia)
 
-        loadDiaAction = _qtw.QAction(
-            _img.TOOLBAR_OPEN_SVG.icon(), "Open", self
+        loadDiaAction = self._createToolbarAction(
+            _img.TOOLBAR_OPEN_SVG, "Open", self.loadDia
         )
-        loadDiaAction.triggered.connect(self.loadDia)
 
-        updateConfigAction = _qtw.QAction(
-            _img.TOOLBAR_UPDATE_CONFIG_SVG.icon(), "Update run.config", self
+        updateConfigAction = self._createToolbarAction(
+            _img.TOOLBAR_UPDATE_CONFIG_SVG, "Update run.config", self.updateRun
         )
-        updateConfigAction.triggered.connect(self.updateRun)
 
-        runSimulationAction = _qtw.QAction(
-            _img.TOOLBAR_RUN_SIMULATION_SVG.icon(), "Run simulation", self
+        runSimulationAction = self._createToolbarAction(
+            _img.TOOLBAR_RUN_SIMULATION_SVG,
+            "Run simulation",
+            self.runSimulation,
         )
-        runSimulationAction.triggered.connect(self.runSimulation)
 
-        processSimulationAction = _qtw.QAction(
-            _img.TOOLBAR_PROCESS_SVG.icon(), "Process data", self
+        processSimulationAction = self._createToolbarAction(
+            _img.TOOLBAR_PROCESS_SVG, "Process data", self.processSimulation
         )
-        processSimulationAction.triggered.connect(self.processSimulation)
 
-        deleteDiaAction = _qtw.QAction(
-            _img.TOOLBAR_DELETE_SVG.icon(), "Delete diagram", self
+        deleteDiaAction = self._createToolbarAction(
+            _img.TOOLBAR_DELETE_SVG, "Delete diagram", self.deleteDia
         )
-        deleteDiaAction.triggered.connect(self.deleteDia)
 
-        zoomInAction = _qtw.QAction(
-            _img.TOOLBAR_ZOOM_IN_SVG.icon(), "Zoom in", self
+        zoomInAction = self._createToolbarAction(
+            _img.TOOLBAR_ZOOM_IN_SVG, "Zoom in", self.setZoomIn
         )
-        zoomInAction.triggered.connect(self.setZoomIn)
 
-        zoomOutAction = _qtw.QAction(
-            _img.TOOLBAR_ZOOM_OUT_SVG.icon(), "Zoom out", self
+        zoomOutAction = self._createToolbarAction(
+            _img.TOOLBAR_ZOOM_OUT_SVG, "Zoom out", self.setZoomOut
         )
-        zoomOutAction.triggered.connect(self.setZoomOut)
 
-        toggleConnLabels = _qtw.QAction(
-            _img.TOOLBAR_LABELS_SVG.icon(), "Toggle names", self
+        toggleConnLabels = self._createToolbarAction(
+            _img.TOOLBAR_LABELS_SVG, "Toggle names", self.toggleConnLabels
         )
-        toggleConnLabels.triggered.connect(self.toggleConnLabels)
 
-        exportHydraulicsAction = _qtw.QAction(
-            _img.TOOLBAR_EXPORT_HYDRAULIC_SVG.icon(),
+        exportHydraulicsAction = self._createToolbarAction(
+            _img.TOOLBAR_EXPORT_HYDRAULIC_SVG,
             "Export hydraulic.ddck",
-            self,
+            self.exportHydraulicsDdck,
         )
-        exportHydraulicsAction.triggered.connect(self.exportHydraulicsDdck)
 
-        exportHydCtrlAction = _qtw.QAction(
-            _img.TOOLBAR_EXPORT_CONTROL_SVG.icon(),
+        exportHydCtrlAction = self._createToolbarAction(
+            _img.TOOLBAR_EXPORT_CONTROL_SVG,
             "Export user_control_default.ddck",
-            self,
+            self.exportHydraulicControl,
         )
-        exportHydCtrlAction.triggered.connect(self.exportHydraulicControl)
 
-        exportDckAction = _qtw.QAction(
-            _img.TOOLBAR_EXPORT_DCK_SVG.icon(), "Export dck", self
+        exportDckAction = self._createToolbarAction(
+            _img.TOOLBAR_EXPORT_DCK_SVG, "Export dck", self.exportDck
         )
-        exportDckAction.triggered.connect(self.exportDck)
 
         toggleSnapAction = _qtw.QAction("Toggle snap grid", self)
         toggleSnapAction.triggered.connect(self.toggleSnap)
@@ -129,10 +120,9 @@ class MainWindow(_qtw.QMainWindow):
         toggleAlignModeAction.triggered.connect(self.toggleAlignMode)
         toggleAlignModeAction.setShortcut("q")
 
+        freezeIcon = _img.TOOLBAR_FREEZE_SVG.icon()
         self._freezeDiagramAction = _qtw.QAction(
-            _img.TOOLBAR_FREEZE_SVG.icon(),
-            "Freeze diagram (only names can be moved)",
-            self,
+            freezeIcon, "Freeze diagram (only names can be moved)", self
         )
         self._freezeDiagramAction.setCheckable(True)
         self._freezeDiagramAction.toggled.connect(
@@ -144,81 +134,75 @@ class MainWindow(_qtw.QMainWindow):
         )
         self._pipeBridgesAction.setCheckable(True)
         self._pipeBridgesAction.setChecked(True)
-        self._pipeBridgesAction.toggled.connect(
-            lambda isShown: self.editor.pipeCrossingsOverlay.setBridgesEnabled(
-                isShown
-            )
-        )
+        self._pipeBridgesAction.toggled.connect(self._setPipeBridgesEnabled)
 
-        runMassflowSolverAction = _qtw.QAction(
-            _img.TOOLBAR_MASS_FLOW_SOLVER_SVG.icon(),
+        runMassflowSolverAction = self._createToolbarAction(
+            _img.TOOLBAR_MASS_FLOW_SOLVER_SVG,
             "Run the mass flow solver and show its results",
-            self,
+            self.runAndVisMf,
         )
-        runMassflowSolverAction.triggered.connect(self.runAndVisMf)
 
-        openVisualizerAction = _qtw.QAction(
-            _img.TOOLBAR_VISUALIZER_SVG.icon(),
+        openVisualizerAction = self._createToolbarAction(
+            _img.TOOLBAR_VISUALIZER_SVG,
             "Flow visualizer: mass flows, temperatures and electric power of a run",
-            self,
+            self.visualizeMf,
         )
-        openVisualizerAction.triggered.connect(self.visualizeMf)
 
-        fitDiagramAction = _qtw.QAction(
-            _img.TOOLBAR_FIT_SVG.icon(), "Fit the diagram to the window", self
+        fitDiagramAction = self._createToolbarAction(
+            _img.TOOLBAR_FIT_SVG,
+            "Fit the diagram to the window",
+            self.fitDiagram,
         )
-        fitDiagramAction.triggered.connect(self.fitDiagram)
 
-        fluidsAction = _qtw.QAction(
-            _img.TOOLBAR_FLUIDS_SVG.icon(), "Fluids of the diagram", self
+        fluidsAction = self._createToolbarAction(
+            _img.TOOLBAR_FLUIDS_SVG, "Fluids of the diagram", self.editFluids
         )
-        fluidsAction.triggered.connect(self.editFluids)
 
-        exportElectricalAction = _qtw.QAction(
-            _img.TOOLBAR_EXPORT_ELECTRICAL_SVG.icon(),
+        exportElectricalAction = self._createToolbarAction(
+            _img.TOOLBAR_EXPORT_ELECTRICAL_SVG,
             "Export electrical.ddck",
-            self,
+            self.exportElectricalDdck,
         )
-        exportElectricalAction.triggered.connect(self.exportElectricalDdck)
 
-        exportPlaceholdersAction = _qtw.QAction(
-            _img.TOOLBAR_EXPORT_PLACEHOLDERS_SVG.icon(),
+        exportPlaceholdersAction = self._createToolbarAction(
+            _img.TOOLBAR_EXPORT_PLACEHOLDERS_SVG,
             "Export ddck placeholder values JSON file",
-            self,
-        )
-        exportPlaceholdersAction.triggered.connect(
-            self.exportDdckPlaceHolderValuesJson
+            self.exportDdckPlaceHolderValuesJson,
         )
 
-        # Tool bar: groups file | view | hydraulics | exports | simulation | delete
-        tb = self.addToolBar("Main Toolbar...")
-        tb.setObjectName("Toolbar")
-        toolbarGroups = [
-            [loadDiaAction, saveDiaAction],
-            [
-                zoomInAction,
-                zoomOutAction,
-                fitDiagramAction,
-                toggleConnLabels,
-                self._freezeDiagramAction,
-            ],
-            [fluidsAction, runMassflowSolverAction, openVisualizerAction],
-            [
-                exportHydraulicsAction,
-                exportElectricalAction,
-                exportHydCtrlAction,
-                exportPlaceholdersAction,
-                updateConfigAction,
-                exportDckAction,
-            ],
-            [runSimulationAction, processSimulationAction],
-            [deleteDiaAction],
+        fileActions = [loadDiaAction, saveDiaAction]
+        viewActions = [
+            zoomInAction,
+            zoomOutAction,
+            fitDiagramAction,
+            toggleConnLabels,
+            self._freezeDiagramAction,
         ]
-        for i, group in enumerate(toolbarGroups):
-            if i:
-                tb.addSeparator()
-            for action in group:
-                tb.addAction(action)
+        hydraulicsActions = [
+            fluidsAction,
+            runMassflowSolverAction,
+            openVisualizerAction,
+        ]
+        exportActions = [
+            exportHydraulicsAction,
+            exportElectricalAction,
+            exportHydCtrlAction,
+            exportPlaceholdersAction,
+            updateConfigAction,
+            exportDckAction,
+        ]
+        simulationActions = [runSimulationAction, processSimulationAction]
+        deleteActions = [deleteDiaAction]
+        self._addToolbar(
+            [
+                fileActions,
+                viewActions,
+                hydraulicsActions,
+                exportActions,
+                simulationActions,
+                deleteActions,
+            ]
+        )
 
         # Menu bar actions
         self.fileMenu = _qtw.QMenu("File")
@@ -329,6 +313,9 @@ class MainWindow(_qtw.QMainWindow):
         )
         processSimulationActionMenu.triggered.connect(self.processSimulation)
 
+        fluidsActionMenu = _qtw.QAction("Fluids...", self)
+        fluidsActionMenu.triggered.connect(self.editFluids)
+
         self.projectMenu = _qtw.QMenu("Project")
 
         massFlowSolverMenu, self._massFlowSolverActions = (
@@ -341,8 +328,6 @@ class MainWindow(_qtw.QMainWindow):
         self.projectMenu.addAction(openVisualizerActionMenu)
         self.projectMenu.addAction(exportHydraulicsActionMenu)
         self.projectMenu.addAction(exportElectricalActionMenu)
-        fluidsActionMenu = _qtw.QAction("Fluids...", self)
-        fluidsActionMenu.triggered.connect(self.editFluids)
         self.projectMenu.addAction(fluidsActionMenu)
         self.projectMenu.addAction(exportHydCtrlActionMenu)
         self.projectMenu.addAction(exportPumpConsumptionActionMenu)
@@ -386,6 +371,26 @@ class MainWindow(_qtw.QMainWindow):
         self.editMenu.addAction(redoAction)
 
         self._resetEditor(project)
+
+    def _createToolbarAction(
+        self, image: _img.ImageAccessor, text: str, slot
+    ) -> _qtw.QAction:
+        icon = image.icon()
+        action = _qtw.QAction(icon, text, self)
+        action.triggered.connect(slot)
+        return action
+
+    def _setPipeBridgesEnabled(self, isShown: bool) -> None:
+        self.editor.pipeCrossingsOverlay.setBridgesEnabled(isShown)
+
+    def _addToolbar(self, actionGroups: list[list[_qtw.QAction]]) -> None:
+        toolbar = self.addToolBar("Main Toolbar...")
+        toolbar.setObjectName("Toolbar")
+        for i, actions in enumerate(actionGroups):
+            if i:
+                toolbar.addSeparator()
+            for action in actions:
+                toolbar.addAction(action)
 
     def isRunning(self):
         return self.editor.isRunning()
@@ -597,11 +602,10 @@ class MainWindow(_qtw.QMainWindow):
 
     def fitDiagram(self):
         view = self.editor.diagramView
-        rect = self.editor.diagramScene.itemsBoundingRect()
-        if not rect.isEmpty():
-            view.fitInView(
-                rect.adjusted(-20, -20, 20, 20), _qtc.Qt.KeepAspectRatio
-            )
+        itemsRect = self.editor.diagramScene.itemsBoundingRect()
+        if not itemsRect.isEmpty():
+            itemsRectWithMargin = itemsRect.adjusted(-20, -20, 20, 20)
+            view.fitInView(itemsRectWithMargin, _qtc.Qt.KeepAspectRatio)
 
     def setZoom0(self):
         self.logger.info("Setting zoom 0")
@@ -633,12 +637,13 @@ class MainWindow(_qtw.QMainWindow):
         qmb.setDefaultButton(_qtw.QMessageBox.Ok)
         qmb.exec()
 
-        selectedFile = _qtw.QFileDialog.getOpenFileName(
+        selectedFilePath, _ = _qtw.QFileDialog.getOpenFileName(
             self, "Open diagram", filter="Results (*Mfr.prt *Pel.prt)"
-        )[0].replace("/", "\\")
+        )
+        selectedFile = selectedFilePath.replace("/", "\\")
         if not selectedFile:
             return
-        mfrFile, tempFile, pelFile = _getVisualizerFiles(selectedFile)
+        mfrFile, tempFile, pelFile = _fv.getPrinterFiles(selectedFile)
         self.calledByVisualizeMf = True
         hasHydraulicFiles = os.path.isfile(mfrFile) and os.path.isfile(
             tempFile
@@ -704,12 +709,15 @@ class MainWindow(_qtw.QMainWindow):
         if wasRunning:
             self.editor.start()
 
-        # a newly opened diagram starts unfrozen
+        self._unfreezeNewDiagram()
+        self._applyPipeBridgesSettingToNewDiagram()
+
+    def _unfreezeNewDiagram(self) -> None:
         freezeAction = getattr(self, "_freezeDiagramAction", None)
         if freezeAction and freezeAction.isChecked():
             freezeAction.setChecked(False)
 
-        # keep the bridges setting for the newly opened diagram
+    def _applyPipeBridgesSettingToNewDiagram(self) -> None:
         bridgesAction = getattr(self, "_pipeBridgesAction", None)
         if bridgesAction and not bridgesAction.isChecked():
             self.editor.pipeCrossingsOverlay.setBridgesEnabled(False)
@@ -1029,14 +1037,3 @@ class MainWindow(_qtw.QMainWindow):
                 )
                 recentProjectAction.setData(recentProject)
                 self.recentProjectsMenu.addAction(recentProjectAction)
-
-
-def _getVisualizerFiles(selectedFile: str) -> tuple[str, str, str]:
-    """Mass flow, temperature and electrical printers of the run of the selected `*Mfr.prt` or `*Pel.prt`."""
-    for suffix in ("Mfr.prt", "Pel.prt"):
-        if selectedFile.lower().endswith(suffix.lower()):
-            base = selectedFile[: -len(suffix)]
-            return base + "Mfr.prt", base + "T.prt", base + "Pel.prt"
-    raise ValueError(
-        f"Not a mass flow or electrical printer file: {selectedFile}"
-    )
