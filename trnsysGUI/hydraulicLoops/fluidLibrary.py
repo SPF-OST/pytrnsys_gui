@@ -13,7 +13,7 @@ import typing as _tp
 
 
 @_dc.dataclass(frozen=True)
-class LibraryFluid:  # pylint: disable=too-many-instance-attributes
+class LibraryFluid:
     name: str
     specificHeatCapacityInJPerKgK: float
     densityInKgPerM3: float
