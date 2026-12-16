@@ -60,7 +60,6 @@ class StorageTank(
         self.heatExchangers: _tp.List[HeatExchanger] = []
 
         idGenerator: _id.IdGenerator = self.editor.idGen
-        self.nTes = idGenerator.getStoragenTes()
         self.storageType = idGenerator.getStorageType()
 
         self.changeSize()
@@ -491,7 +490,6 @@ class StorageTank(
         inputs = {
             "nUnit": 50,
             "nType": self.storageType,
-            "nTes": self.nTes,
             "nPorts": nPorts,
             "nHx": nHx,
             "nHeatSources": 1,

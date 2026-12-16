@@ -11,12 +11,10 @@ class IdGenerator:  # pylint: disable=too-many-instance-attributes
         self.ids = []
         self.trnsysIds = []
         self.connIds = []
-        self.storageTes = []
         self.storageType = []
         self.idCounter = _it.count(1)
         self.trnsysIdCounter = _it.count(1)
         self.connIdCounter = _it.count(1)
-        self.storagenTesCounter = _it.count(1)
         self.storageTypeCounter = _it.count(1924)
 
     def getID(self):
@@ -32,11 +30,6 @@ class IdGenerator:  # pylint: disable=too-many-instance-attributes
     def getConnID(self):
         nextId = next(self.connIdCounter)
         self.connIds.append(nextId)
-        return nextId
-
-    def getStoragenTes(self):
-        nextId = next(self.storagenTesCounter)
-        self.storageTes.append(nextId)
         return nextId
 
     def getStorageType(self):
@@ -57,10 +50,8 @@ class IdGenerator:  # pylint: disable=too-many-instance-attributes
         self.ids = []
         self.trnsysIds = []
         self.connIds = []
-        self.storageTes = []
         self.storageType = []
         self.idCounter = _it.count(1)
         self.trnsysIdCounter = _it.count(1)
         self.connIdCounter = _it.count(1)
-        self.storagenTesCounter = _it.count(1)
         self.storageTypeCounter = _it.count(1924)

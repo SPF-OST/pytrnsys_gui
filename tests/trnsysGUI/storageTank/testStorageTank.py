@@ -253,7 +253,6 @@ class TestStorageTank:
             spec_set=[
                 "getID",
                 "getTrnsysID",
-                "getStoragenTes",
                 "getStorageType",
                 "getConnID",
             ],
@@ -264,7 +263,6 @@ class TestStorageTank:
 
         editorMock.idGen.getID = lambda: 7701
         editorMock.idGen.getTrnsysID = lambda: 7702
-        editorMock.idGen.getStoragenTes = lambda: 7703
         editorMock.idGen.getStorageType = lambda: 7704
         editorMock.idGen.getConnID = lambda: 7705
 
