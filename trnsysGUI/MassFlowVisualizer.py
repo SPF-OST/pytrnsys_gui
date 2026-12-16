@@ -232,12 +232,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         self.tempLoadedFile = False
         self._loadElectricalFile(pelFile)
         if mfrFile is None:
-            # only electrical results: their time column drives the visualizer
-            self.massFlowData = self._electricalData[
-                [self._electricalData.columns[0]]
-            ].copy()
-            self.tempMassFlowData = self.massFlowData.copy()
-            self.loadedFile = self.tempLoadedFile = True
+            self._takeTimeStepsFromElectricalFile()
         else:
             self.loadFile()
             self.loadTempFile()
@@ -258,31 +253,25 @@ class MassFlowVisualizer(_qtw.QDialog):
 
         self.getThresholdValues()
 
-        # Temperature scale: limits read from the file every time it is loaded
         self._fileMinTemperature, self._fileMaxTemperature = (
             _fv.getTemperatureRange(self.tempMassFlowData)
         )
         self._minTemperature = self._fileMinTemperature
         self._maxTemperature = self._fileMaxTemperature
 
-        # Time interval to show (rows of the files), whole file by default
         self._startRow = 0
         self._endRow = self.maxTimeStep
 
-        # Playback speed (time steps shown per second)
         self._framesPerSecond = 1.0
 
         stepsPerHour = self._getStepsPerHour()
+        timeStepIncreaseToolTip = f"Time steps per image: {stepsPerHour} = 1 hour, {24 * stepsPerHour} = 1 day"
         self._timeStepIncreaseLabel = _qtw.QLabel("Step")
-        self._timeStepIncreaseLabel.setToolTip(
-            f"Time steps per image: {stepsPerHour} = 1 hour, {24 * stepsPerHour} = 1 day"
-        )
+        self._timeStepIncreaseLabel.setToolTip(timeStepIncreaseToolTip)
         self._timeStepIncrease = 1
         self._timeStepIncreaseLineEdit = _qtw.QLineEdit()
         self._timeStepIncreaseLineEdit.setFixedWidth(55)
-        self._timeStepIncreaseLineEdit.setToolTip(
-            self._timeStepIncreaseLabel.toolTip()
-        )
+        self._timeStepIncreaseLineEdit.setToolTip(timeStepIncreaseToolTip)
         self._timeStepIncreaseLineEdit.setText(str(self._timeStepIncrease))
         self._stepsPerHourLabel = _qtw.QLabel(
             f"({stepsPerHour} = 1 h, {24 * stepsPerHour} = 1 day)"
@@ -314,115 +303,34 @@ class MassFlowVisualizer(_qtw.QDialog):
         )
         self.le = _qtw.QLineEdit("NONE")
 
-        self.showMassCheckBox = _qtw.QCheckBox("Show values")
-        self.showMassCheckBox.setToolTip(
-            "Mass flow and temperature on the pipes, electric power on the electrical connections"
+        self.showMassCheckBox = self._createShowValuesCheckBox()
+        self.onlyMainComponentsCheckBox = (
+            self._createOnlyMainComponentsCheckBox()
         )
-        self.onlyMainComponentsCheckBox = _qtw.QCheckBox(
-            "only at main components"
-        )
-        self.onlyMainComponentsCheckBox.setToolTip(
-            "Values only on the pipes at the ports of the main components (collector, heat exchanger, storage,\n"
-            "boilers, heat pumps, taps, ...), not on pipes between tee pieces, pumps and valves"
-        )
-        self.onlyMainComponentsCheckBox.setEnabled(False)
         self.togglePauseButton = _qtw.QPushButton("Pause/Continue")
         self.cancelButton = _qtw.QPushButton("Cancel")
 
-        # --- temperature scale: min / max fields, reset button, colour bar
         self._minTemperatureSpinBox = self._createTemperatureSpinBox(
             self._minTemperature
         )
         self._maxTemperatureSpinBox = self._createTemperatureSpinBox(
             self._maxTemperature
         )
-        self._minTemperatureSpinBox.valueChanged.connect(
-            self._onTemperatureRangeChanged
-        )
-        self._maxTemperatureSpinBox.valueChanged.connect(
-            self._onTemperatureRangeChanged
-        )
-        useFileRangeButton = _qtw.QPushButton("Use range of file")
-        useFileRangeButton.clicked.connect(self._onUseFileRange)
         self._colorBar = _ColorBar()
         self._colorBar.setRange(self._minTemperature, self._maxTemperature)
-
         self._colorScaleStops = _fv.COLOR_SCALES["Default"]
-        self._colorScaleComboBox = _qtw.QComboBox()
-        self._colorScaleComboBox.addItems(list(_fv.COLOR_SCALES))
-        self._colorScaleComboBox.setToolTip(
-            "Default: blue - green - red\n"
-            "Colour-blind safe: purple - green - yellow (viridis)\n"
-            "Heat map: dark blue - purple - dark red"
-        )
-        self._colorScaleComboBox.currentTextChanged.connect(
-            self._onColorScaleChanged
-        )
+        self._colorScaleComboBox = self._createColorScaleComboBox()
+        colorLayout = self._createColorLayout()
 
-        colorLayout = _qtw.QHBoxLayout()
-        colorLayout.addWidget(self._colorScaleComboBox)
-        colorLayout.addWidget(_qtw.QLabel("Min [°C]"))
-        colorLayout.addWidget(self._minTemperatureSpinBox)
-        colorLayout.addWidget(_qtw.QLabel("Max [°C]"))
-        colorLayout.addWidget(self._maxTemperatureSpinBox)
-        colorLayout.addWidget(useFileRangeButton)
-        colorLayout.addWidget(
-            _qtw.QLabel(
-                "grey = no flow, pipe width = mass flow"
-                + (
-                    ", green line width = electric power (dashed = none)"
-                    if self._electricalData is not None
-                    else ""
-                )
-            )
-        )
-        colorLayout.addStretch()
-
-        # --- time interval of the file to show
-        firstTime, lastTime = self.getTime(0), self.getTime(self.maxTimeStep)
-        fileRangeLabel = _qtw.QLabel(
-            f"File: {_fv.formatSimulationTime(firstTime)} to {_fv.formatSimulationTime(lastTime)}"
-        )
-        # date fields (day, month, hour, minute); they also work across the new year,
-        # e.g. for a simulation from October to March
+        firstTime = self.getTime(0)
+        lastTime = self.getTime(self.maxTimeStep)
         self._fromDateTimeEdit = self._createDateTimeEdit(firstTime)
         self._toDateTimeEdit = self._createDateTimeEdit(lastTime)
-        self._fromDateTimeEdit.editingFinished.connect(
-            self._onTimeIntervalChanged
-        )
-        self._toDateTimeEdit.editingFinished.connect(
-            self._onTimeIntervalChanged
-        )
+        intervalLayout = self._createIntervalLayout(firstTime, lastTime)
 
-        intervalLayout = _qtw.QHBoxLayout()
-        intervalLayout.addWidget(fileRangeLabel)
-        intervalLayout.addSpacing(20)
-        intervalLayout.addWidget(_qtw.QLabel("Show from"))
-        intervalLayout.addWidget(self._fromDateTimeEdit)
-        intervalLayout.addWidget(
-            self._createPickerButton(self._fromDateTimeEdit)
-        )
-        intervalLayout.addWidget(_qtw.QLabel("to"))
-        intervalLayout.addWidget(self._toDateTimeEdit)
-        intervalLayout.addWidget(
-            self._createPickerButton(self._toDateTimeEdit)
-        )
-        intervalLayout.addStretch()
+        self._speedSpinBox = self._createSpeedSpinBox()
 
-        # --- playback speed
-        self._speedSpinBox = _qtw.QDoubleSpinBox()
-        self._speedSpinBox.setDecimals(1)
-        self._speedSpinBox.setRange(0.1, _MAX_SPEED)
-        self._speedSpinBox.setSingleStep(1.0)
-        self._speedSpinBox.setValue(self._framesPerSecond)
-        self._speedSpinBox.setToolTip(
-            "Time steps shown per second (any value: above 50 the diagram is redrawn 50 times per second\n"
-            "and the steps in between are skipped). Each step moves by the value of 'Step'."
-        )
-        self._speedSpinBox.valueChanged.connect(self._onSpeedChanged)
-
-        self._speedSpinBox.setFixedWidth(85)
-
+        speedLabel = _qtw.QLabel("Speed [images/s]")
         buttonLayout = _qtw.QHBoxLayout()
         buttonLayout.addStretch()
         buttonLayout.addWidget(self.showMassCheckBox)
@@ -432,7 +340,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         buttonLayout.addWidget(self._timeStepIncreaseLineEdit)
         buttonLayout.addWidget(self._stepsPerHourLabel)
         buttonLayout.addSpacing(24)
-        buttonLayout.addWidget(_qtw.QLabel("Speed [images/s]"))
+        buttonLayout.addWidget(speedLabel)
         buttonLayout.addWidget(self._speedSpinBox)
         buttonLayout.addSpacing(24)
         buttonLayout.addWidget(self.togglePauseButton)
@@ -469,6 +377,108 @@ class MassFlowVisualizer(_qtw.QDialog):
         dh = self.height()
         self.move(parent.editor.diagramView.geometry().topLeft())
         self.show()
+
+    def _takeTimeStepsFromElectricalFile(self) -> None:
+        """Without hydraulic results, the electrical file's time column drives the visualizer."""
+        self.massFlowData = self._electricalData[
+            [self._electricalData.columns[0]]
+        ].copy()
+        self.tempMassFlowData = self.massFlowData.copy()
+        self.loadedFile = self.tempLoadedFile = True
+
+    @staticmethod
+    def _createShowValuesCheckBox() -> _qtw.QCheckBox:
+        checkBox = _qtw.QCheckBox("Show values")
+        checkBox.setToolTip(
+            "Mass flow and temperature on the pipes, electric power on the electrical connections"
+        )
+        return checkBox
+
+    @staticmethod
+    def _createOnlyMainComponentsCheckBox() -> _qtw.QCheckBox:
+        checkBox = _qtw.QCheckBox("only at main components")
+        checkBox.setToolTip(
+            "Values only on the pipes at the ports of the main components (collector, heat exchanger, storage,\n"
+            "boilers, heat pumps, taps, ...), not on pipes between tee pieces, pumps and valves"
+        )
+        checkBox.setEnabled(False)
+        return checkBox
+
+    def _createColorScaleComboBox(self) -> _qtw.QComboBox:
+        comboBox = _qtw.QComboBox()
+        colorScaleNames = list(_fv.COLOR_SCALES)
+        comboBox.addItems(colorScaleNames)
+        comboBox.setToolTip(
+            "Default: blue - green - red\n"
+            "Colour-blind safe: purple - green - yellow (viridis)\n"
+            "Heat map: dark blue - purple - dark red"
+        )
+        comboBox.currentTextChanged.connect(self._onColorScaleChanged)
+        return comboBox
+
+    def _createColorLayout(self) -> _qtw.QHBoxLayout:
+        minLabel = _qtw.QLabel("Min [°C]")
+        maxLabel = _qtw.QLabel("Max [°C]")
+
+        useFileRangeButton = _qtw.QPushButton("Use range of file")
+        useFileRangeButton.clicked.connect(self._onUseFileRange)
+
+        electricalLegend = (
+            ", green line width = electric power (dashed = none)"
+            if self._electricalData is not None
+            else ""
+        )
+        legendLabel = _qtw.QLabel(
+            "grey = no flow, pipe width = mass flow" + electricalLegend
+        )
+
+        colorLayout = _qtw.QHBoxLayout()
+        colorLayout.addWidget(self._colorScaleComboBox)
+        colorLayout.addWidget(minLabel)
+        colorLayout.addWidget(self._minTemperatureSpinBox)
+        colorLayout.addWidget(maxLabel)
+        colorLayout.addWidget(self._maxTemperatureSpinBox)
+        colorLayout.addWidget(useFileRangeButton)
+        colorLayout.addWidget(legendLabel)
+        colorLayout.addStretch()
+        return colorLayout
+
+    def _createIntervalLayout(
+        self, firstTime: float, lastTime: float
+    ) -> _qtw.QHBoxLayout:
+        fileRangeLabel = _qtw.QLabel(
+            f"File: {_fv.formatSimulationTime(firstTime)} to {_fv.formatSimulationTime(lastTime)}"
+        )
+        fromLabel = _qtw.QLabel("Show from")
+        fromPickerButton = self._createPickerButton(self._fromDateTimeEdit)
+        toLabel = _qtw.QLabel("to")
+        toPickerButton = self._createPickerButton(self._toDateTimeEdit)
+
+        intervalLayout = _qtw.QHBoxLayout()
+        intervalLayout.addWidget(fileRangeLabel)
+        intervalLayout.addSpacing(20)
+        intervalLayout.addWidget(fromLabel)
+        intervalLayout.addWidget(self._fromDateTimeEdit)
+        intervalLayout.addWidget(fromPickerButton)
+        intervalLayout.addWidget(toLabel)
+        intervalLayout.addWidget(self._toDateTimeEdit)
+        intervalLayout.addWidget(toPickerButton)
+        intervalLayout.addStretch()
+        return intervalLayout
+
+    def _createSpeedSpinBox(self) -> _qtw.QDoubleSpinBox:
+        spinBox = _qtw.QDoubleSpinBox()
+        spinBox.setDecimals(1)
+        spinBox.setRange(0.1, _MAX_SPEED)
+        spinBox.setSingleStep(1.0)
+        spinBox.setValue(self._framesPerSecond)
+        spinBox.setToolTip(
+            "Time steps shown per second (any value: above 50 the diagram is redrawn 50 times per second\n"
+            "and the steps in between are skipped). Each step moves by the value of 'Step'."
+        )
+        spinBox.valueChanged.connect(self._onSpeedChanged)
+        spinBox.setFixedWidth(85)
+        return spinBox
 
     def _onTimeStepIncreaseLineEditEditingFinished(self) -> None:
         try:
@@ -891,13 +901,13 @@ class MassFlowVisualizer(_qtw.QDialog):
         else:
             return 2
 
-    @staticmethod
-    def _createTemperatureSpinBox(value: float) -> _qtw.QDoubleSpinBox:
+    def _createTemperatureSpinBox(self, value: float) -> _qtw.QDoubleSpinBox:
         spinBox = _qtw.QDoubleSpinBox()
         spinBox.setDecimals(1)
         spinBox.setRange(-100.0, 1000.0)
         spinBox.setSingleStep(5.0)
         spinBox.setValue(value)
+        spinBox.valueChanged.connect(self._onTemperatureRangeChanged)
         return spinBox
 
     def _onTemperatureRangeChanged(self) -> None:
@@ -950,6 +960,8 @@ class MassFlowVisualizer(_qtw.QDialog):
         return cls._REFERENCE_START.secsTo(dateTime) / 3600.0
 
     def _createDateTimeEdit(self, hours: float) -> _qtw.QDateTimeEdit:
+        """Day, month, hour and minute; they also work across the new year, e.g. for a simulation
+        from October to March."""
         dateTimeEdit = _qtw.QDateTimeEdit()
         dateTimeEdit.setTimeSpec(_qtc.Qt.UTC)
         dateTimeEdit.setDisplayFormat("dd.MM. HH:mm")
@@ -970,6 +982,7 @@ class MassFlowVisualizer(_qtw.QDialog):
             "Day, month and time of the simulation. Select the day, month or hour "
             "with the cursor and use the arrows, or pick the day with the button next to it."
         )
+        dateTimeEdit.editingFinished.connect(self._onTimeIntervalChanged)
         return dateTimeEdit
 
     def _createPickerButton(
