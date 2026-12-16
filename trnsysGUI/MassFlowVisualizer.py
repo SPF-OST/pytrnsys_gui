@@ -424,7 +424,7 @@ class MassFlowVisualizer(_qtw.QDialog):
         useFileRangeButton.clicked.connect(self._onUseFileRange)
 
         electricalLegend = (
-            ", green line width = electric power (dashed = none)"
+            ", purple line width = electric power (dashed = none)"
             if self._electricalData is not None
             else ""
         )
