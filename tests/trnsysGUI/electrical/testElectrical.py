@@ -193,20 +193,3 @@ def testElectricalDdckListsConnectionsAndPrintsTheirPowers() -> None:
     assert "** PelInv_ebNode  inv.Dem -> ebNode.PvBat" in content
     assert "ASSIGN project_Pel.prt unitPrintElectrical" in content
     assert "INPUTS 1\nPelInv_ebNode\n***\nPelInv_ebNode\n" in content
-
-
-@_pt.mark.parametrize(
-    "selectedFile",
-    [r"C:\run\results\sim\sim_Mfr.prt", r"C:\run\results\sim\sim_Pel.prt"],
-)
-def testVisualizerFindsAllPrintersOfTheRun(selectedFile: str) -> None:
-    import trnsysGUI.mainWindow as _mw  # pylint: disable=import-outside-toplevel
-
-    base = r"C:\run\results\sim\sim_"
-    # pylint: disable=protected-access
-    getFiles = _mw._getVisualizerFiles  # type: ignore[attr-defined]
-    assert getFiles(selectedFile) == (
-        base + "Mfr.prt",
-        base + "T.prt",
-        base + "Pel.prt",
-    )

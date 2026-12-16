@@ -16,6 +16,7 @@ from PyQt5.QtWidgets import QAction
 
 import trnsysGUI.configFileUpdater as _cfu
 import trnsysGUI.diagram.export as _dexp
+import trnsysGUI.flowVisualization as _fv
 import trnsysGUI.loggingCallback as _lgcb
 import trnsysGUI.massFlowSolver.solver as _mfsol
 import trnsysGUI.menus.projectMenu.exportPlaceholders as _eph
@@ -642,7 +643,7 @@ class MainWindow(_qtw.QMainWindow):
         selectedFile = selectedFilePath.replace("/", "\\")
         if not selectedFile:
             return
-        mfrFile, tempFile, pelFile = _getVisualizerFiles(selectedFile)
+        mfrFile, tempFile, pelFile = _fv.getPrinterFiles(selectedFile)
         self.calledByVisualizeMf = True
         hasHydraulicFiles = os.path.isfile(mfrFile) and os.path.isfile(
             tempFile
@@ -1036,14 +1037,3 @@ class MainWindow(_qtw.QMainWindow):
                 )
                 recentProjectAction.setData(recentProject)
                 self.recentProjectsMenu.addAction(recentProjectAction)
-
-
-def _getVisualizerFiles(selectedFile: str) -> tuple[str, str, str]:
-    """Mass flow, temperature and electrical printers of the run of the selected `*Mfr.prt` or `*Pel.prt`."""
-    for suffix in ("Mfr.prt", "Pel.prt"):
-        if selectedFile.lower().endswith(suffix.lower()):
-            base = selectedFile[: -len(suffix)]
-            return base + "Mfr.prt", base + "T.prt", base + "Pel.prt"
-    raise ValueError(
-        f"Not a mass flow or electrical printer file: {selectedFile}"
-    )

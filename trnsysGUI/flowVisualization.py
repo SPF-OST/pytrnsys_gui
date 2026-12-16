@@ -1,6 +1,6 @@
 """Values the flow visualizer shows, computed from plain numbers and the printed results: the
 temperature colour scales, the ticks of the colour bar, the months of the day picker, the line
-widths of the electrical connections and the rows and times of the printers."""
+widths of the electrical connections, the printer files of a run and their rows and times."""
 
 import collections.abc as _cabc
 import datetime as _dt
@@ -182,3 +182,14 @@ def formatSimulationTime(hours: float) -> str:
     if year >= 1:
         text += f" (year {int(year) + 1})"
     return text
+
+
+def getPrinterFiles(selectedFile: str) -> tuple[str, str, str]:
+    """Mass flow, temperature and electrical printers of the run of the selected `*Mfr.prt` or `*Pel.prt`."""
+    for suffix in ("Mfr.prt", "Pel.prt"):
+        if selectedFile.lower().endswith(suffix.lower()):
+            base = selectedFile[: -len(suffix)]
+            return base + "Mfr.prt", base + "T.prt", base + "Pel.prt"
+    raise ValueError(
+        f"Not a mass flow or electrical printer file: {selectedFile}"
+    )

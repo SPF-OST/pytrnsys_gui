@@ -159,3 +159,21 @@ class TestFormatSimulationTime:
         text = _fv.formatSimulationTime(8760.25)
 
         assert text == "01.01. 00:15 (year 2)"
+
+
+@pytest.mark.parametrize(
+    "selectedFile",
+    [r"C:\run\results\sim\sim_Mfr.prt", r"C:\run\results\sim\sim_Pel.prt"],
+)
+def testFindsAllPrintersOfTheRun(selectedFile: str) -> None:
+    base = r"C:\run\results\sim\sim_"
+    assert _fv.getPrinterFiles(selectedFile) == (
+        base + "Mfr.prt",
+        base + "T.prt",
+        base + "Pel.prt",
+    )
+
+
+def testRaisesForFileThatIsNoPrinterOfMassFlowsOrPower() -> None:
+    with pytest.raises(ValueError):
+        _fv.getPrinterFiles(r"C:\run\results\sim\sim_T.prt")
