@@ -24,39 +24,54 @@ if _tp.TYPE_CHECKING:
     import trnsysGUI.diagram.Editor as _ed
 
 
-# colour of a pipe for each mass flow class of the flow visualizer (RGB)
-_MASS_FLOW_COLORS = {
-    "NegMfr": (0, 0, 255),
-    "ZeroMfr": (142, 142, 142),  # gray
-    "min": (0, 0, 204),  # deep blue
-    "max": (153, 0, 0),  # deep red
-    "minTo25": (0, 128, 255),  # blue
-    "25To50": (102, 255, 255),  # light blue
-    "50To75": (255, 153, 153),  # light red
-    "75ToMax": (255, 51, 51),  # red
-}
-_MASS_FLOW_COLOR_OTHER = (255, 0, 0)
-
-
 def calcDist(p1, p2):  # pylint: disable = invalid-name
     vec = p1 - p2
     norm = _math.sqrt(vec.x() ** 2 + vec.y() ** 2)
     return norm
 
 
-def _distancePointToSegment(
+def getDistanceFromPointToSegment(
     point: _qtc.QPointF, start: _qtc.QPointF, end: _qtc.QPointF
 ) -> float:
     dx, dy = end.x() - start.x(), end.y() - start.y()
     lengthSquared = dx * dx + dy * dy
     if lengthSquared == 0:
         return calcDist(point, start)
-    t = (
+
+    projectedFraction = (
         (point.x() - start.x()) * dx + (point.y() - start.y()) * dy
     ) / lengthSquared
-    t = max(0.0, min(1.0, t))
-    closest = _qtc.QPointF(start.x() + t * dx, start.y() + t * dy)
+    fractionWithinSegment = max(0.0, min(1.0, projectedFraction))
+    closest = _qtc.QPointF(
+        start.x() + fractionWithinSegment * dx,
+        start.y() + fractionWithinSegment * dy,
+    )
     return calcDist(point, closest)
+
+
+def _getMassFlowColor(massFlowClass: str) -> _qtg.QColor:
+    """The colour of a pipe for a mass flow class of the flow visualizer."""
+    match massFlowClass:
+        case "NegMfr":
+            rgb = (0, 0, 255)
+        case "ZeroMfr":
+            rgb = (142, 142, 142)  # gray
+        case "min":
+            rgb = (0, 0, 204)  # deep blue
+        case "max":
+            rgb = (153, 0, 0)  # deep red
+        case "minTo25":
+            rgb = (0, 128, 255)  # blue
+        case "25To50":
+            rgb = (102, 255, 255)  # light blue
+        case "50To75":
+            rgb = (255, 153, 153)  # light red
+        case "75ToMax":
+            rgb = (255, 51, 51)  # red
+        case _:
+            rgb = (255, 0, 0)
+
+    return _qtg.QColor(*rgb)
 
 
 class ConnectionBase(_qtw.QGraphicsItem, _ip.HasInternalPiping):
@@ -182,14 +197,14 @@ class ConnectionBase(_qtw.QGraphicsItem, _ip.HasInternalPiping):
         return pos
 
     def setColor(self, value, **kwargs):
-        if (
-            "color" in kwargs
-        ):  # direct colour, e.g. from the temperature scale of the flow visualizer
-            for s in self.segments:  # pylint: disable = invalid-name
-                s.setColorAndWidthAccordingToMassflow(kwargs["color"], value)
+        # "color": a colour given directly, e.g. from the temperature scale of the flow visualizer
+        if "color" in kwargs:
+            for segment in self.segments:
+                segment.setColorAndWidthAccordingToMassflow(
+                    kwargs["color"], value
+                )
         elif "mfr" in kwargs:
-            rgb = _MASS_FLOW_COLORS.get(kwargs["mfr"], _MASS_FLOW_COLOR_OTHER)
-            col = _qtg.QColor(*rgb)
+            col = _getMassFlowColor(kwargs["mfr"])
 
             for s in self.segments:  # pylint: disable = invalid-name
                 self.logger.debug("Value: " + str(value))
@@ -317,7 +332,8 @@ class ConnectionBase(_qtw.QGraphicsItem, _ip.HasInternalPiping):
         self._label.setVisible(isVisible)
 
     def toggleLabelVisible(self) -> None:
-        self.setLabelVisible(not self._label.isVisible())
+        isVisible = self._label.isVisible()
+        self.setLabelVisible(not isVisible)
 
     def setMassFlowLabelVisible(self, isVisible: bool) -> None:
         if isVisible:
@@ -330,17 +346,23 @@ class ConnectionBase(_qtw.QGraphicsItem, _ip.HasInternalPiping):
         """
         if not self.segments:
             return
-        point = label.scenePos()
-        distance = min(
-            _distancePointToSegment(
-                point,
-                segment.mapToScene(segment.line().p1()),
-                segment.mapToScene(segment.line().p2()),
-            )
-            for segment in self.segments
-        )
+
+        labelPosition = label.scenePos()
+        distance = self._getDistanceToPipe(labelPosition)
         if distance > self._MAX_LABEL_DISTANCE_FROM_PIPE:
-            label.setPos(self.mapFromScene(self.getStartPoint()))
+            startPoint = self.getStartPoint()
+            startPointInOwnCoordinates = self.mapFromScene(startPoint)
+            label.setPos(startPointInOwnCoordinates)
+
+    def _getDistanceToPipe(self, scenePoint: _qtc.QPointF) -> float:
+        distances = []
+        for segment in self.segments:
+            line = segment.line()
+            start = segment.mapToScene(line.p1())
+            end = segment.mapToScene(line.p2())
+            distance = getDistanceFromPointToSegment(scenePoint, start, end)
+            distances.append(distance)
+        return min(distances)
 
     def positionLabel(self):
         self._label.setPos(self.getStartPoint())
@@ -352,7 +374,8 @@ class ConnectionBase(_qtw.QGraphicsItem, _ip.HasInternalPiping):
         self._label.setRotation(angle)
 
     def toggleMassFlowLabelVisible(self) -> None:
-        self.setMassFlowLabelVisible(not self.massFlowLabel.isVisible())
+        isVisible = self.massFlowLabel.isVisible()
+        self.setMassFlowLabelVisible(not isVisible)
 
     def getRadius(self):
         raise NotImplementedError()
