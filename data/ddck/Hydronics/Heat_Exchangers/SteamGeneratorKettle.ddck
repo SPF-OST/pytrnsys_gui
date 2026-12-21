@@ -1,0 +1,99 @@
+*******************************
+** BEGIN SteamGeneratorKettle.ddck
+*******************************
+
+************************************************************************************************************************
+** Description:
+** Kettle steam generator (GUI block SteamGenerator, default name SG): a hot liquid flows through the tube bundle
+** (Side1), feed water enters the shell (Side2In, x = 0) and leaves as saturated steam (Side2Out, x = 1).
+************************************************************************************************************************
+
+************************************************************************************************************************
+** Details:
+** Equation model, no TRNSYS Type: steady state, no thermal mass, no pressure losses, no blow-down.
+** Energy rule of the water-steam loop: h = Cp*T + x*Hfg (x = 0 water, x = 1 saturated steam).
+**   Steam side   : QSide2 = MSide2*(CpSide2*(TSat - TSide2In) + (XSide2Out - XSide2In)*Hfg)
+**   Hot side     : gives exactly QSide2, TSide1Out = TSide1In - QSide2/(MSide1*CpSide1)
+**   Capacity     : kettle with effectiveness EpsEv of the hot side against TSat, economizer with effectiveness EpsEco
+**                  on the feed water side. QShort_kW > 0 means the block got more feed water than it can evaporate:
+**                  the control must send only the feed water it can evaporate (QPossible_kW is the limit).
+** TSat and Hfg are constants of the block until the GUI exports loop properties for a water-steam loop
+** (@tsat/@hfg, see doc/steamGeneratorBlock.md). Set them with `deck <Name>TSat` / `deck <Name>Hfg` in run.config
+** so that the boiler and steam consumers of the same loop use the same values.
+************************************************************************************************************************
+
+***********************************
+** inputs from hydraulic solver
+***********************************
+EQUATIONS #
+TSide1In = @temp(Side1In)
+MSide1 = ABS(@mfr(Side1In))
+CpSide1 = @cp(Side1In)
+
+TSide2In = @temp(Side2In)
+MSide2 = ABS(@mfr(Side2In))
+CpSide2 = @cp(Side2In)
+
+***********************************
+** outputs to hydraulic solver
+***********************************
+EQUATIONS #
+@temp(Side1Out) = GT(MSide1,0)*TSide1Out + NOT(GT(MSide1,0))*TSide1In ! [C]
+@temp(Side2Out) = TSat ! [C] saturated steam (x = 1)
+
+***********************************
+** outputs to other ddck
+***********************************
+EQUATIONS #
+MSteam = MSide2 ! [kg/h] steam produced
+
+******************************************************************************************
+** outputs to energy balance in kWh and ABSOLUTE value
+******************************************************************************************
+** Internal heat transfer between two loops: no system boundary is crossed, so no @energy output here.
+
+***********************************
+** Begin CONSTANTS
+***********************************
+CONSTANTS #
+TSat = 158.8 ! [C] saturation temperature (5 barg)
+Hfg = 2086 ! [kJ/kg] evaporation enthalpy at TSat
+XSide2In = 0 ! [-] phase flag of the feed water
+XSide2Out = 1 ! [-] phase flag of the steam
+EpsEv = 0.8 ! [-] kettle, hot side against TSat
+EpsEco = 0.9 ! [-] economizer, feed water side
+
+***********************************
+** Calculations
+***********************************
+EQUATIONS #
+QSide2_kW = MSide2*(CpSide2*(TSat - TSide2In) + (XSide2Out - XSide2In)*Hfg)/3600 ! [kW] heat to the steam side
+dTEv = MAX(TSide1In - TSat, 0) ! [K] kettle driving temperature
+TEvOut = TSide1In - EpsEv*dTEv ! [C] hot liquid after the kettle
+TFeedOut = MIN(TSide2In + EpsEco*MAX(TEvOut - TSide2In, 0), TSat) ! [C] feed water after the economizer
+QPossible_kW = (MSide1*CpSide1*EpsEv*dTEv + MSide2*CpSide2*(TFeedOut - TSide2In))/3600 ! [kW] kettle + economizer
+QShort_kW = MAX(QSide2_kW - QPossible_kW, 0) ! [kW] check, must stay ~0
+TSide1Out = TSide1In - QSide2_kW*3600/MAX(MSide1*CpSide1, 0.001) ! [C] hot liquid out
+QSide1_kW = MSide1*CpSide1*(TSide1In - TSide1Out)/3600 ! [kW] heat from the hot side
+
+***********************************
+** Monthly printer
+***********************************
+CONSTANTS 1
+unitPrtMo = 35
+
+ASSIGN temp\SG_MO.Prt unitPrtMo
+UNIT 39 TYPE 46 ! Printegrator monthly values
+PARAMETERS 5
+unitPrtMo ! 1: Logical unit number, -
+-1 ! 2: Logical unit for monthly summaries, -
+1 ! 3: Relative or absolute start time
+-1 ! 4: Printing & integrating interval, h. -1 for monthly integration
+0 ! 5: Number of inputs to avoid integration, -
+INPUTS 5
+QSide1_kW QSide2_kW QPossible_kW QShort_kW MSteam
+QSide1_kW QSide2_kW QPossible_kW QShort_kW MSteam
+
+*******************************
+** END SteamGeneratorKettle.ddck
+*******************************
