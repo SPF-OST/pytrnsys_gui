@@ -122,6 +122,9 @@ SALT_TANK_COLD_SVG = _ia.createForPackageResource(
 SALT_TANK_HOT_SVG = _ia.createForPackageResource(
     _ia.SvgImageAccessor, "images/SaltTankHot.svg"
 )
+STEAM_GENERATOR_SVG = _ia.createForPackageResource(
+    _ia.SvgImageAccessor, "images/SteamGenerator.svg"
+)
 STEAM_POWER_BLOCK_SVG = _ia.createForPackageResource(
     _ia.SvgImageAccessor, "images/powerBlock.svg"
 )
