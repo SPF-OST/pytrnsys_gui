@@ -28,6 +28,7 @@ from trnsysGUI.ParabolicTroughField import ParabolicTroughField  # type: ignore[
 from trnsysGUI.Radiator import Radiator  # type: ignore[attr-defined]
 from trnsysGUI.SaltTankCold import SaltTankCold  # type: ignore[attr-defined]
 from trnsysGUI.SaltTankHot import SaltTankHot  # type: ignore[attr-defined]
+from trnsysGUI.SteamGenerator import SteamGenerator
 from trnsysGUI.SteamPowerBlock import SteamPowerBlock  # type: ignore[attr-defined]
 from trnsysGUI.TVentil import TVentil  # type: ignore[attr-defined]
 from trnsysGUI.connection.connectors.connector import Connector  # type: ignore[attr-defined]
@@ -106,6 +107,10 @@ def createBlockItem(
             "baseDisplayName": "Gshx",
         },
         "ExternalHx": {"blockItem": ExternalHx, "baseDisplayName": "Hx"},
+        "SteamGenerator": {
+            "blockItem": SteamGenerator,
+            "baseDisplayName": "SG",
+        },
         "IceStorageTwoHx": {
             "blockItem": IceStorageTwoHx,
             "baseDisplayName": "IceS",

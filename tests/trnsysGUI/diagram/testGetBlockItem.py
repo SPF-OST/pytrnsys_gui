@@ -26,6 +26,7 @@ from trnsysGUI.ParabolicTroughField import ParabolicTroughField
 from trnsysGUI.Radiator import Radiator
 from trnsysGUI.SaltTankCold import SaltTankCold
 from trnsysGUI.SaltTankHot import SaltTankHot
+from trnsysGUI.SteamGenerator import SteamGenerator
 from trnsysGUI.SteamPowerBlock import SteamPowerBlock
 from trnsysGUI.TVentil import TVentil
 from trnsysGUI.pumpsAndTaps.tap import Tap
@@ -79,6 +80,7 @@ _BLOCK_ITEM_CASES = [
     ("PV", PV, "PV5"),
     ("GroundSourceHx", GroundSourceHx, "Gshx5"),
     ("ExternalHx", ExternalHx, "Hx5"),
+    ("SteamGenerator", SteamGenerator, "SG5"),
     ("IceStorageTwoHx", IceStorageTwoHx, "IceS5"),
     ("Sink", Sink, "QSnk5"),
     ("Source", Source, "QSrc5"),

@@ -5,15 +5,15 @@
 ************************************************************************************************************************
 ** Description:
 ** Kettle steam generator (GUI block SteamGenerator, default name SG): a hot liquid flows through the tube bundle
-** (Side1), feed water enters the shell (Side2In, x = 0) and leaves as saturated steam (Side2Out, x = 1).
+** (HotIn -> HotOut), feed water enters the shell (SteamIn, x = 0) and leaves as saturated steam (SteamOut, x = 1).
 ************************************************************************************************************************
 
 ************************************************************************************************************************
 ** Details:
 ** Equation model, no TRNSYS Type: steady state, no thermal mass, no pressure losses, no blow-down.
 ** Energy rule of the water-steam loop: h = Cp*T + x*Hfg (x = 0 water, x = 1 saturated steam).
-**   Steam side   : QSide2 = MSide2*(CpSide2*(TSat - TSide2In) + (XSide2Out - XSide2In)*Hfg)
-**   Hot side     : gives exactly QSide2, TSide1Out = TSide1In - QSide2/(MSide1*CpSide1)
+**   Steam side   : QSteam = MSteam*(CpSteam*(TSat - TSteamIn) + (XSteamOut - XSteamIn)*Hfg)
+**   Hot side     : gives exactly QSteam, THotOut = THotIn - QSteam/(MHot*CpHot)
 **   Capacity     : kettle with effectiveness EpsEv of the hot side against TSat, economizer with effectiveness EpsEco
 **                  on the feed water side. QShort_kW > 0 means the block got more feed water than it can evaporate:
 **                  the control must send only the feed water it can evaporate (QPossible_kW is the limit).
@@ -26,26 +26,25 @@
 ** inputs from hydraulic solver
 ***********************************
 EQUATIONS #
-TSide1In = @temp(Side1In)
-MSide1 = ABS(@mfr(Side1In))
-CpSide1 = @cp(Side1In)
+THotIn = @temp(HotIn)
+MHot = ABS(@mfr(HotIn))
+CpHot = @cp(HotIn)
 
-TSide2In = @temp(Side2In)
-MSide2 = ABS(@mfr(Side2In))
-CpSide2 = @cp(Side2In)
+TSteamIn = @temp(SteamIn)
+MSteam = ABS(@mfr(SteamIn)) ! [kg/h] feed water = steam produced
+CpSteam = @cp(SteamIn)
 
 ***********************************
 ** outputs to hydraulic solver
 ***********************************
 EQUATIONS #
-@temp(Side1Out) = GT(MSide1,0)*TSide1Out + NOT(GT(MSide1,0))*TSide1In ! [C]
-@temp(Side2Out) = TSat ! [C] saturated steam (x = 1)
+@temp(HotOut) = GT(MHot,0)*THotOut + NOT(GT(MHot,0))*THotIn ! [C]
+@temp(SteamOut) = TSat ! [C] saturated steam (x = 1)
 
 ***********************************
 ** outputs to other ddck
 ***********************************
-EQUATIONS #
-MSteam = MSide2 ! [kg/h] steam produced
+** MSteam [kg/h]: steam produced (= feed water flow), QSteam_kW [kW]: heat to the steam.
 
 ******************************************************************************************
 ** outputs to energy balance in kWh and ABSOLUTE value
@@ -58,8 +57,8 @@ MSteam = MSide2 ! [kg/h] steam produced
 CONSTANTS #
 TSat = 158.8 ! [C] saturation temperature (5 barg)
 Hfg = 2086 ! [kJ/kg] evaporation enthalpy at TSat
-XSide2In = 0 ! [-] phase flag of the feed water
-XSide2Out = 1 ! [-] phase flag of the steam
+XSteamIn = 0 ! [-] phase flag of the feed water
+XSteamOut = 1 ! [-] phase flag of the steam
 EpsEv = 0.8 ! [-] kettle, hot side against TSat
 EpsEco = 0.9 ! [-] economizer, feed water side
 
@@ -67,14 +66,14 @@ EpsEco = 0.9 ! [-] economizer, feed water side
 ** Calculations
 ***********************************
 EQUATIONS #
-QSide2_kW = MSide2*(CpSide2*(TSat - TSide2In) + (XSide2Out - XSide2In)*Hfg)/3600 ! [kW] heat to the steam side
-dTEv = MAX(TSide1In - TSat, 0) ! [K] kettle driving temperature
-TEvOut = TSide1In - EpsEv*dTEv ! [C] hot liquid after the kettle
-TFeedOut = MIN(TSide2In + EpsEco*MAX(TEvOut - TSide2In, 0), TSat) ! [C] feed water after the economizer
-QPossible_kW = (MSide1*CpSide1*EpsEv*dTEv + MSide2*CpSide2*(TFeedOut - TSide2In))/3600 ! [kW] kettle + economizer
-QShort_kW = MAX(QSide2_kW - QPossible_kW, 0) ! [kW] check, must stay ~0
-TSide1Out = TSide1In - QSide2_kW*3600/MAX(MSide1*CpSide1, 0.001) ! [C] hot liquid out
-QSide1_kW = MSide1*CpSide1*(TSide1In - TSide1Out)/3600 ! [kW] heat from the hot side
+QSteam_kW = MSteam*(CpSteam*(TSat - TSteamIn) + (XSteamOut - XSteamIn)*Hfg)/3600 ! [kW] heat to the steam side
+dTEv = MAX(THotIn - TSat, 0) ! [K] kettle driving temperature
+TEvOut = THotIn - EpsEv*dTEv ! [C] hot liquid after the kettle
+TFeedOut = MIN(TSteamIn + EpsEco*MAX(TEvOut - TSteamIn, 0), TSat) ! [C] feed water after the economizer
+QPossible_kW = (MHot*CpHot*EpsEv*dTEv + MSteam*CpSteam*(TFeedOut - TSteamIn))/3600 ! [kW] kettle + economizer
+QShort_kW = MAX(QSteam_kW - QPossible_kW, 0) ! [kW] check, must stay ~0
+THotOut = THotIn - QSteam_kW*3600/MAX(MHot*CpHot, 0.001) ! [C] hot liquid out
+QHot_kW = MHot*CpHot*(THotIn - THotOut)/3600 ! [kW] heat from the hot side
 
 ***********************************
 ** Monthly printer
@@ -91,8 +90,8 @@ unitPrtMo ! 1: Logical unit number, -
 -1 ! 4: Printing & integrating interval, h. -1 for monthly integration
 0 ! 5: Number of inputs to avoid integration, -
 INPUTS 5
-QSide1_kW QSide2_kW QPossible_kW QShort_kW MSteam
-QSide1_kW QSide2_kW QPossible_kW QShort_kW MSteam
+QHot_kW QSteam_kW QPossible_kW QShort_kW MSteam
+QHot_kW QSteam_kW QPossible_kW QShort_kW MSteam
 
 *******************************
 ** END SteamGeneratorKettle.ddck

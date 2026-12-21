@@ -46,6 +46,7 @@ def _getHardCodedComponents() -> _cabc.Sequence[Component]:
         Component("IceStorage", _img.ICE_STORAGE_SVG.icon()),
         Component("IceStorageTwoHx", _img.ICE_STORAGE_TWO_HX_SVG.icon()),
         Component("ExternalHx", _img.EXTERNAL_HX_SVG.icon()),
+        Component("SteamGenerator", _img.STEAM_GENERATOR_SVG.icon()),
         Component("Radiator", _img.RADIATOR_SVG.icon()),
         Component("Boiler", _img.BOILER_SVG.icon()),
         Component("Sink", _img.SINK_SVG.icon()),
