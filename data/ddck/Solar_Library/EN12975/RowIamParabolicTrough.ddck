@@ -1,0 +1,82 @@
+*******************************
+** BEGIN RowIamParabolicTrough.ddck
+*******************************
+
+*****************************************
+** Contact person : Ignacio Gurruchaga
+** Creation date  : 21.12.2026
+** Last changes   : 21.12.2026, IG: moved out of the Betera project copy of Type1357_NightCoolingEq.ddck
+*****************************************
+
+************************************************************************************************************************
+** Description:
+** Longitudinal ROW incidence angle modifier (IAM) of a one-axis tracked parabolic trough, to be applied to the beam
+** OUTSIDE the collector Type (Type 1357 then gets a flat IAM table, all 1).
+**
+** Why outside: Type 1357 evaluates its biaxial IAM table on the projection angles of the GIVEN aperture orientation.
+** With the tracked aperture as orientation (Type 16 mode 3, deck <Coll>C_tilt weatherslopeActSurfUser_1) the incidence
+** angle falls on ONE axis of the table only, and the library IAM files of troughs have the IAM on the other axis, so
+** it hardly acts (Betera, January test 21.12.2026: test IAM on the acting axis 11.0 MWh, as in the library file
+** 19.5 MWh, flat table 20.1 MWh).
+**
+** Model (test report of the collector, ISO 9806 / EN 12975):
+**     KRow(theta) = MIN(KTab(theta)/EMod(theta), 1) * ERow(theta),     E(theta) = 1 - f*tan(theta)/L
+**   - theta: incidence angle on the tracked aperture (= longitudinal angle of a one-axis tracker), $weatherAI_surfUser_1
+**   - KTab: longitudinal IAM of the test, linear between the 10 deg support points IamK10..IamK90 (1 at 0 deg)
+**   - EMod: end-loss factor of the tested module (length IamLMod); KTab/EMod is the optical IAM without end loss
+**   - ERow: end-loss factor of one real row (length LRow), so long rows lose less at their ends than the test module
+**   - f = IamF: focal length (distance mirror - receiver at the vertex)
+** KTab is referred to the beam on the aperture plane: no cosine in it (the cosine is in the beam from Type 16).
+** The diffuse keeps Kd of the collector database.
+**
+** Use: include with the SAME name as the collector (shares its local namespace, like the collector database):
+**     COMMON$ Solar_Library/EN12975/Type1357_NightCoolingEq as COL1
+**     COMMON$ Solar_Library/EN12975/database/Soliterm_PTC1800 as COL1
+**     COMMON$ Solar_Library/EN12975/RowIamParabolicTrough as COL1
+**     assign <path>\IAM_flat1.txt COL1unitReadIAM        ! flat table for the Type (all 1)
+**     deck COL1LRow 45.58                                 ! mean row length of the field [m]
+** and multiply the beam input of the collector Type by KRow (collector ddck: IB_Coll_kJhm2 = ... * KRow). The library
+** Type1357 ddcks do not do that yet; a project copy of the collector ddck is needed (Betera: ddck/COL1).
+** Defaults: Soliterm PTC 1800 (Solar Keymark SK0805570, test report: f 0.515 m, tested length 5.072 m, IAM file
+** database/Soliterm_PTC1800_IAM.txt); for another trough set IamF, IamLMod and IamK10..IamK90 with "deck <name>...".
+** LRow defaults to the tested length (KRow = KTab, no row correction).
+************************************************************************************************************************
+
+***********************************
+** inputs from other ddck
+***********************************
+EQUATIONS #
+ThetaL = MIN(MAX($weatherAI_surfUser_1,0),89.9)   ! [deg] incidence angle on the tracked aperture
+
+***********************************
+** collector data (defaults: Soliterm PTC 1800)
+***********************************
+CONSTANTS #
+IamF    = 0.515      ! [m] focal length (test report)
+IamLMod = 5.072      ! [m] length of the tested collector (test report)
+LRow    = 5.072      ! [m] mean row length of the field (set per project: deck <name>LRow)
+IamK10  = 0.97       ! [-] longitudinal IAM of the test at 10 deg
+IamK20  = 0.93       ! [-] 20 deg
+IamK30  = 0.87       ! [-] 30 deg
+IamK40  = 0.78       ! [-] 40 deg
+IamK50  = 0.61       ! [-] 50 deg
+IamK60  = 0.37       ! [-] 60 deg
+IamK70  = 0.19       ! [-] 70 deg
+IamK80  = 0.08       ! [-] 80 deg
+IamK90  = 0          ! [-] 90 deg
+
+***********************************
+** row IAM
+***********************************
+EQUATIONS #
+KTabA = (IamK10-1)/10*MIN(MAX(ThetaL,0),10) + (IamK20-IamK10)/10*MIN(MAX(ThetaL-10,0),10) + (IamK30-IamK20)/10*MIN(MAX(ThetaL-20,0),10) + (IamK40-IamK30)/10*MIN(MAX(ThetaL-30,0),10)
+KTabB = (IamK50-IamK40)/10*MIN(MAX(ThetaL-40,0),10) + (IamK60-IamK50)/10*MIN(MAX(ThetaL-50,0),10) + (IamK70-IamK60)/10*MIN(MAX(ThetaL-60,0),10) + (IamK80-IamK70)/10*MIN(MAX(ThetaL-70,0),10) + (IamK90-IamK80)/10*MIN(MAX(ThetaL-80,0),10)
+KTab   = MAX(1 + KTabA + KTabB, 0)                          ! [-] longitudinal IAM of the test
+EMod   = MAX(1 - IamF*TAN(ThetaL)/IamLMod, 0.05)           ! [-] end factor of the tested collector
+ERow   = MAX(1 - IamF*TAN(ThetaL)/LRow, 0)                 ! [-] end factor of one row
+KOpt   = MIN(KTab/EMod, 1)                                 ! [-] optical IAM (test without its end loss)
+KRow   = KOpt*ERow                                         ! [-] row IAM, multiplies the beam of the collector Type
+
+*******************************
+** END RowIamParabolicTrough.ddck
+*******************************
