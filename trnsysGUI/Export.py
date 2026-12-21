@@ -490,7 +490,9 @@ PARAMETERS {nToleranceParameters + 1 + nOutputCountParameters + len(serializedNo
 
         return f
 
-    def exportPipeAndTeeTypesForTemp(self, startingUnit):
+    def exportPipeAndTeeTypesForTemp(
+        self, startingUnit, isMassFlowSolverExport=False
+    ):
         # Prints the part of the export where the pipes, tp and div Units are printed
 
         f = ""
@@ -499,7 +501,12 @@ PARAMETERS {nToleranceParameters + 1 + nOutputCountParameters + len(serializedNo
         # typeNr2 = 931 # Temperature calculation from a pipe
 
         for t in self._hasInternalPipings:
-            res = t.exportPipeAndTeeTypesForTemp(unitNumber)
+            if isinstance(t, _spc.SinglePipeConnection):
+                res = t.exportPipeAndTeeTypesForTemp(
+                    unitNumber, isMassFlowSolverExport
+                )
+            else:
+                res = t.exportPipeAndTeeTypesForTemp(unitNumber)
             f += res[0]
             unitNumber = res[1]
 

@@ -6,6 +6,7 @@ import PyQt5.QtWidgets as _qtw
 
 import trnsysGUI.PortItemBase as _pib
 import trnsysGUI.TVentil as _tventil
+import trnsysGUI.connection.ambientTemperatures as _ambient
 import trnsysGUI.connection.connectionBase as _cb
 import trnsysGUI.connection.deleteSinglePipeConnectionCommand as _dspc
 import trnsysGUI.connection.hydraulicExport.singlePipe.createExportHydraulicSinglePipeConnection as _cehspc
@@ -50,6 +51,9 @@ class SinglePipeConnection(
         self.diameterInCm: _values.Value = _defaults.DEFAULT_DIAMETER_IN_CM
         self.uValueInWPerM2K: _values.Value = (
             _defaults.DEFAULT_U_VALUE_IN_W_PER_M2_K
+        )
+        self.ambientTemperature: _values.Value = _values.Variable(
+            _ambient.DEFAULT.variableName
         )
 
         self._setModels()
@@ -145,6 +149,7 @@ class SinglePipeConnection(
             self.uValueInWPerM2K,
             self.lengthInM,
             self.shallBeSimulated,
+            self.ambientTemperature,
         )
 
         dictName = "Connection-"
@@ -164,6 +169,7 @@ class SinglePipeConnection(
         self.diameterInCm = model.diameterInCm
         self.uValueInWPerM2K = model.uValueInWPerM2K
         self.lengthInM = model.lengthInM
+        self.ambientTemperature = model.ambientTemperature
 
         self.shallBeSimulated = model.shallBeSimulated
 
@@ -180,7 +186,7 @@ class SinglePipeConnection(
         )
 
     def exportPipeAndTeeTypesForTemp(
-        self, startingUnit: int
+        self, startingUnit: int, isMassFlowSolverExport: bool = False
     ) -> _tp.Tuple[str, int]:
         unitNumber = startingUnit
 
@@ -195,10 +201,12 @@ class SinglePipeConnection(
                 exportHydraulicConnection, unitNumber
             )
 
-        return self._exportSimulatedPipe(exportHydraulicConnection, unitNumber)
+        return self._exportSimulatedPipe(
+            exportHydraulicConnection, unitNumber, isMassFlowSolverExport
+        )
 
     def _exportSimulatedPipe(
-        self, exportHydraulicConnection, unitNumber
+        self, exportHydraulicConnection, unitNumber, isMassFlowSolverExport
     ) -> _tp.Tuple[str, int]:
         canonicalMfrName = _mnames.getCanonicalMassFlowVariableName(
             componentDisplayName=exportHydraulicConnection.displayName,
@@ -219,13 +227,14 @@ class SinglePipeConnection(
             exportPipe.inputPort.inputTemperatureVariableName,
             exportPipe.outputPort.inputTemperatureVariableName,
             outputTemperatureName,
+            isMassFlowSolverExport,
         )
 
         nextUnitNumber = unitNumber + 1
 
         return unitText, nextUnitNumber
 
-    def _getSimulatedPipeUnitText(  # pylint: disable=too-many-locals, too-many-positional-arguments
+    def _getSimulatedPipeUnitText(  # pylint: disable=too-many-locals, too-many-arguments, too-many-positional-arguments
         self,
         unitNumber,
         inputMfrName,
@@ -233,6 +242,7 @@ class SinglePipeConnection(
         inputTemperatureVariableName,
         revInputTemperatureVariableName,
         outputTemperatureName,
+        isMassFlowSolverExport,
     ):
         loop = self._editor.hydraulicLoops.getLoopForExistingConnection(self)
         densityVar = _names.getDensityName(loop.name.value)
@@ -252,6 +262,9 @@ class SinglePipeConnection(
         convectedHeatFluxName = self.getConvectedHeatFluxVariableName()
         dissipatedHeatFluxName = self.getDissipatedHeatFluxVariableName()
         internalHeatName = self.getInternalHeatVariableName()
+        ambientTemperatureInputLine = getAmbientTemperatureInputLine(
+            self.ambientTemperature, isMassFlowSolverExport
+        )
 
         unitText = f"""\
 UNIT {unitNumber} TYPE 931
@@ -266,7 +279,7 @@ PARAMETERS 6
 INPUTS 4
 {inputTemperatureVariableName} ! input flow temperature [deg C]
 {inputMfrName} ! input mass flow [kg/h]
-TRoomStore ! ambient temperature [deg C]
+{ambientTemperatureInputLine}
 {revInputTemperatureVariableName} ! reverse flow input temperature [deg C]
 ***Initial values
 20 0.0 20 20
@@ -316,3 +329,26 @@ EQUATIONS 5
     ) -> None:
         label = _mfl.getFormattedMassFlowAndTemperature(massFlow, temperature)
         self.massFlowLabel.setPlainText(label)
+
+
+def getAmbientTemperatureInputLine(
+    ambientTemperature: _values.Value, isMassFlowSolverExport: bool
+) -> str:
+    ambientTemperatureOrName = _values.getConvertedValueOrName(
+        ambientTemperature
+    )
+    comment = "! ambient temperature [deg C]"
+
+    if not isMassFlowSolverExport:
+        return f"{ambientTemperatureOrName} {comment}"
+
+    # The mass flow solver deck has no weather ddck, and the ambient doesn't change mass flows.
+    legacyName = _ambient.LEGACY_VARIABLE_NAME
+    isLegacy = (
+        isinstance(ambientTemperatureOrName, str)
+        and ambientTemperatureOrName.lower() == legacyName.lower()
+    )
+    if isLegacy:
+        return f"{legacyName} {comment}"
+
+    return f"{legacyName} {comment} ({ambientTemperatureOrName} in hydraulic.ddck)"

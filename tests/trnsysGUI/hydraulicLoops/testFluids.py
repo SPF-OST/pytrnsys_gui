@@ -2,6 +2,7 @@ import re as _re
 
 import pytest as _pt
 
+import trnsysGUI.connection.values as _values
 import trnsysGUI.hydraulicLoops._dialogs.edit.dialog as _dialog
 import trnsysGUI.hydraulicLoops._dialogs.edit.model as _gmodel
 import trnsysGUI.hydraulicLoops.fluidLibrary as _lib
@@ -123,6 +124,7 @@ def testPipeDiameterIsEnteredInMillimetresAndStoredInCentimetres() -> None:
         uValueInWPerM2K=1.0,
         lengthInM=1.0,
         shallBeSimulated=True,
+        ambientTemperature=_values.Variable("TRoomStore"),
         connection=None,  # type: ignore[arg-type]
     )
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import trnsysGUI.connection.ambientTemperatures as _ambient
 import trnsysGUI.connection.singlePipeDefaultValues as _defaults
+import trnsysGUI.connection.values as _values
 from . import _setConnectionProperties as _scp
 from . import common as _common
 from . import connectionsDefinitionMode as _cdm
@@ -62,6 +64,7 @@ def _createGuiConnections(hydraulicLoop):
                 c.uValueInWPerM2K,
                 c.lengthInM,
                 c.shallBeSimulated,
+                c.ambientTemperature,
                 c,
             )
             for c in hydraulicLoop.connections
@@ -76,6 +79,7 @@ def _createGuiConnections(hydraulicLoop):
             _defaults.DEFAULT_U_VALUE_IN_W_PER_M2_K,
             _defaults.DEFAULT_LENGTH_IN_M,
             _defaults.DEFAULT_SHALL_CREATE_TRNSYS_UNIT,
+            _values.Variable(_ambient.DEFAULT.variableName),
             c,
         )
         for c in hydraulicLoop.connections
@@ -117,3 +121,4 @@ def _applyConnectionModels(guiHydraulicLoop: _gmodel.HydraulicLoop) -> None:
         connection.diameterInCm = modelConnection.diameterInCm
         connection.uValueInWPerM2K = modelConnection.uValueInWPerM2K
         connection.shallBeSimulated = modelConnection.shallBeSimulated
+        connection.ambientTemperature = modelConnection.ambientTemperature

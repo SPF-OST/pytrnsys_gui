@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import typing as _tp
 
+import trnsysGUI.connection.ambientTemperatures as _ambient
 import trnsysGUI.connection.values as _values
 from . import connectionsDefinitionMode as _cdm
 from . import names as _names
@@ -64,6 +65,9 @@ def _setConnectionPropertiesForLoopWideDefaults(
     )
     connection.uValueInWPerM2K = _values.Variable(
         _names.getDefaultUValueName(loopName)
+    )
+    connection.ambientTemperature = _values.Variable(
+        _ambient.LEGACY_VARIABLE_NAME
     )
     connection.shallBeSimulated = True
 

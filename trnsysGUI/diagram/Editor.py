@@ -623,7 +623,7 @@ TRoomStore = 10
         fullExportText += exporter.exportOutputsFlowSolver(simulationUnit)
         fullExportText += exporter.exportHydraulicLoops() + "\n"
         fullExportText += exporter.exportPipeAndTeeTypesForTemp(
-            simulationUnit + 1
+            simulationUnit + 1, isMassFlowSolverExport=exportTo == "mfs"
         )  # DC-ERROR
         fullExportText += exporter.exportSinglePipeEnergyBalanceVariables()
         fullExportText += exporter.exportDoublePipeEnergyBalanceVariables()

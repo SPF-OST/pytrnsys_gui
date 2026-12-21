@@ -365,6 +365,14 @@ depthGround      ! 8: depth, m
 EQUATIONS 1
 Tground = [28,1]   ! ground temperature at depthGround, degC
 
+** Ambient temperatures of pipes (pytrnsys_gui, hydraulic loop dialog, column Ambient: Room, Outdoor air, Ground,
+** User): outdoor air tAmb and ground Tground (above), room tRoom and a free one tUser.
+** tRoom and tUser are constants: change them with "deck weathertRoom <value>" / "deck weathertUser <value>" in
+** run.config, or replace them with an equation.
+CONSTANTS 2
+tRoom = 15     ! degC, room of the pipes, e.g. plant room
+tUser = 20     ! degC, free ambient temperature of pipes, set by the user
+
 UNIT 29 TYPE 69     ! Sky temperature
 PARAMETERS 2
 0      ! 1 mode for cloudiness factor

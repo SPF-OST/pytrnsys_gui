@@ -9,6 +9,8 @@ import PyQt5.QtCore as _qtc
 import PyQt5.QtGui as _qtg
 import PyQt5.QtWidgets as _qtw
 
+import trnsysGUI.connection.ambientTemperatures as _ambient
+import trnsysGUI.connection.values as _values
 import trnsysGUI.dialogs as _dlgs
 import trnsysGUI.hydraulicLoops.model as _model
 import trnsysGUI.hydraulicLoops.connectionsDefinitionMode as _cdm
@@ -41,6 +43,8 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
 
         self._configureAndInitializeLoopGroupBox()
 
+        self._ambientTemperatureDelegate = _AmbientTemperatureDelegate(self)
+        self._addBulkAmbientTemperatureComboBox()
         self._configureBulkOperations()
 
         self._reloadConnections()
@@ -170,6 +174,22 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
         self._hydraulicLoop.fluid = currentFluid
         self._setCurrentData(self.fluidComboBox, currentFluid)
 
+    def _addBulkAmbientTemperatureComboBox(self) -> None:
+        self.bulkAmbientTemperatureComboBox = _qtw.QComboBox()
+        self.bulkAmbientTemperatureComboBox.addItem("", None)
+        for ambientTemperature in _ambient.ALL:
+            self.bulkAmbientTemperatureComboBox.addItem(
+                _formatAmbientTemperatureChoice(ambientTemperature),
+                ambientTemperature.variableName,
+            )
+        self.bulkAmbientTemperatureComboBox.setToolTip(_AMBIENT_TOOL_TIP)
+
+        nextRow = self.gridLayout.rowCount()
+        self.gridLayout.addWidget(_qtw.QLabel("Ambient"), nextRow, 0)
+        self.gridLayout.addWidget(
+            self.bulkAmbientTemperatureComboBox, nextRow, 1
+        )
+
     def _configureBulkOperations(self) -> None:
         def setTotalLoopLengthInfoToolTipVisible(_) -> None:
             isVisible = self._isBulkTotalPipeLengthTypeSelected()
@@ -205,6 +225,10 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
                     "Expecting 'Yes' or 'No' for 'Simulate pipe?' combobox."
                 )
 
+            ambientTemperatureName = (
+                self.bulkAmbientTemperatureComboBox.currentData()
+            )
+
             for connection in self._hydraulicLoop.connections:
                 pipeLengthInM = self._computeBulkIndividualPipeLength(
                     connection, shallBeSimulated
@@ -221,6 +245,11 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
                 if shallBeSimulated is not None:
                     connection.shallBeSimulated = shallBeSimulated
 
+                if ambientTemperatureName is not None:
+                    connection.ambientTemperature = _values.Variable(
+                        ambientTemperatureName
+                    )
+
             self._reloadConnections()
 
         def clearBulkValues() -> None:
@@ -228,6 +257,7 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
             self.bulkDiameterLineEdit.clear()
             self.bulkUValueLineEdit.clear()
             self.bulkShallBeSimulatedComboBox.setCurrentText("")
+            self.bulkAmbientTemperatureComboBox.setCurrentIndex(0)
 
         self.bulkApplyButton.pressed.connect(onBulkApplyButtonPressed)
         self.bulkApplyButton.pressed.connect(clearBulkValues)
@@ -268,6 +298,10 @@ class HydraulicLoopDialog(_qtw.QDialog, _uigen.Ui_hydraulicLoopDialog):
         )
 
         self.connectionsTableView.setModel(connectionsModel)
+        self.connectionsTableView.setItemDelegateForColumn(
+            _ConnectionsUiModel.AMBIENT_TEMPERATURE_COLUMN,
+            self._ambientTemperatureDelegate,
+        )
 
         self._updatePipesStatisticsLabel()
 
@@ -471,6 +505,74 @@ def _setshallBeSimulated(
     connection.shallBeSimulated = shallBeSimulated
 
 
+_AMBIENT_TOOL_TIP = (
+    "Temperature the pipe loses heat to, defined in the weather ddck. "
+    "Room and User are constants there: set them with "
+    '"deck weathertRoom <value>" and "deck weathertUser <value>" in run.config.'
+)
+
+
+def _formatAmbientTemperatureChoice(
+    ambientTemperature: _ambient.AmbientTemperature,
+) -> str:
+    return f"{ambientTemperature.label} ({ambientTemperature.variableName})"
+
+
+def _formatAmbientTemperature(value: _values.Value) -> str:
+    if not isinstance(value, _values.Variable):
+        return f"{value:g}"
+
+    for ambientTemperature in _ambient.ALL:
+        if ambientTemperature.variableName.lower() == value.name.lower():
+            return _formatAmbientTemperatureChoice(ambientTemperature)
+
+    return value.name
+
+
+def _setConnectionAmbientTemperature(
+    connection: _gmodel.Connection, variableName: _tp.Any
+) -> None:
+    if not isinstance(variableName, str) or not variableName:
+        raise ValueError("Expecting the name of a variable.", variableName)
+
+    connection.ambientTemperature = _values.Variable(variableName)
+
+
+class _AmbientTemperatureDelegate(_qtw.QStyledItemDelegate):
+    def createEditor(  # pylint: disable=invalid-name, unused-argument
+        self,
+        parent: _qtw.QWidget,
+        option: _qtw.QStyleOptionViewItem,
+        index: _qtc.QModelIndex,
+    ) -> _qtw.QWidget:
+        comboBox = _qtw.QComboBox(parent)
+        for ambientTemperature in _ambient.ALL:
+            comboBox.addItem(
+                _formatAmbientTemperatureChoice(ambientTemperature),
+                ambientTemperature.variableName,
+            )
+        comboBox.setToolTip(_AMBIENT_TOOL_TIP)
+        return comboBox
+
+    def setEditorData(  # pylint: disable=invalid-name
+        self, editor: _qtw.QWidget, index: _qtc.QModelIndex
+    ) -> None:
+        assert isinstance(editor, _qtw.QComboBox)
+        currentText = index.data(_qtc.Qt.DisplayRole)
+        currentIndex = editor.findText(currentText)
+        if currentIndex >= 0:
+            editor.setCurrentIndex(currentIndex)
+
+    def setModelData(  # pylint: disable=invalid-name
+        self,
+        editor: _qtw.QWidget,
+        model: _qtc.QAbstractItemModel,
+        index: _qtc.QModelIndex,
+    ) -> None:
+        assert isinstance(editor, _qtw.QComboBox)
+        model.setData(index, editor.currentData(), _qtc.Qt.EditRole)
+
+
 class _ConnectionsUiModel(_qtc.QAbstractItemModel):
     _SHALL_SIMULATE_PROPERTY = _BoolProperty(
         "Simulate?", lambda c: c.shallBeSimulated, _setshallBeSimulated
@@ -492,7 +594,14 @@ class _ConnectionsUiModel(_qtc.QAbstractItemModel):
         _TextProperty(
             "Length [m]", lambda c: c.lengthInM, _setConnectionLength
         ),
+        _TextProperty(
+            "Ambient",
+            lambda c: _formatAmbientTemperature(c.ambientTemperature),
+            _setConnectionAmbientTemperature,
+        ),
     ]
+
+    AMBIENT_TEMPERATURE_COLUMN = len(_PROPERTIES) - 1
 
     def __init__(self, connections: _tp.Sequence[_gmodel.Connection]):
         super().__init__()
