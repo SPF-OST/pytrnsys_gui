@@ -1,0 +1,39 @@
+*******************************
+**BEGIN currencies_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 22.12.2026
+** Last changes   : 22.12.2026, IG: pytrnsys_gui#658 (currencies)
+*****************************************
+
+***************************************************************************
+** Description:
+** Exchange rates to EUR, the currency of every simulation (pytrnsys_gui#658): costs and prices are in EUR, their
+** names say so (_EURh, EUR/MWh). Prices given in another currency are converted when they are read: the price ddcks
+** (EnergySources_Library_SPF/ES_cost_nnc, Electrical_Library_SPF/ElPrices/ElPrices_nnc) have a currency switch,
+**    1 EUR (default), 2 CHF, 3 USD, 4 other,
+** and multiply the prices they read by the rate of that currency:
+**    deck ES_PriceCur 2        prices of ES_cost_nnc in CHF
+**    deck GRID1PriceCur 3      prices of ElPrices_nnc (included "as GRID1") in USD
+** A result in another currency is converted outside the simulation (post-processing) with the same rates.
+**
+** Include it global, once, with the price ddcks:
+**    COMMON$ Currencies_Library_SPF/currencies_nnc global
+** Defaults: yearly mean of the ECB euro reference rates 2025 (CHF 0.9370, USD 1.1300 per EUR; table of the yearly
+** means of the Bank of Finland, source ECB). A project sets its own rate with a deck line (deck FxCHF_EUR 1.06).
+** Other currency: set its rate, e.g. deck FxOther_EUR 1/11.7 (SEK). Without it the rate stays 0 and the price ddck
+** that uses it stops the simulation with a division by zero named <prefix>SetFxOther_EUR.
+** Rates are EQUATIONS, not CONSTANTS, so that a config line can set a value or a variable.
+***************************************************************************
+
+EQUATIONS 4
+FxEUR_EUR = 1           ! EUR per EUR [-]
+FxCHF_EUR = 1/0.9370    ! EUR per CHF [EUR/CHF], ECB yearly mean 2025: 0.9370 CHF per EUR
+FxUSD_EUR = 1/1.1300    ! EUR per USD [EUR/USD], ECB yearly mean 2025: 1.1300 USD per EUR
+FxOther_EUR = 0         ! EUR per unit of another currency: set it in the config when a price ddck uses currency 4
+
+*******************************
+**END currencies_nnc.ddck
+*******************************
