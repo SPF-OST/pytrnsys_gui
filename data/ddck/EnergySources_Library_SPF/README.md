@@ -49,7 +49,12 @@ The ddcks end in `_nnc`: their names follow the new naming convention (`ES_<ACR>
 | `ES_mass_nnc` | `ES_<ACR>_Mfr_kgh` (fuels) | – | `ES_<ACR>_LHV_kJkg` |
 | `ES_PE_nnc` | `ES_<ACR>_PPE`, `ES_<ACR>_PPEtot` [kW] | `ES_PPE`, `ES_PPEtot` | `ES_<ACR>_fPE`, `ES_<ACR>_fPEtot` |
 | `ES_CO2_nnc` | `ES_<ACR>_CO2_kgh` | `ES_CO2_kgh` | `ES_<ACR>_fCO2_gCO2kWh` |
-| `ES_cost_nnc` | `ES_<ACR>_Cost_EURh` | `ES_Cost_EURh` | `ES_<ACR>_Price`, `ES_<ACR>_Price_exp` [EUR/MWh] |
+| `ES_cost_nnc` | `ES_<ACR>_Cost_EURh` | `ES_Cost_EURh` (net), `ES_CostImp_EURh`, `ES_Rev_EURh` | `ES_<ACR>_Price`, `ES_<ACR>_Price_exp` [EUR/MWh] |
+
+Costs: an export is a revenue, so `ES_<ACR>_Cost_EURh` and `ES_Cost_EURh` are net (revenues negative).
+`ES_CostImp_EURh` is the cost of what is bought and `ES_Rev_EURh` the revenue of what is sold, positive:
+`ES_Cost_EURh = ES_CostImp_EURh - ES_Rev_EURh`. A project needs no costs ddck of its own for this; one in the block's
+folder `ES` only for what the library can't know (fixed charges, a power tariff, costs split between owners).
 
 ## Sources
 

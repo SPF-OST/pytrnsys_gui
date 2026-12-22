@@ -472,6 +472,8 @@ def writeCost():
                 "Costs of the energy sources: ES_<ACR>_Cost_EURh = (ES_<ACR>_Pf_imp*ES_<ACR>_Price",
                 "- ES_<ACR>_Pf_exp*ES_<ACR>_Price_exp)/1000 [EUR/h]; an export is a revenue (negative). Different sale prices",
                 "for different productions: separate sources (GRID_PV, GRID_CHP), each with its own price column.",
+                "Totals: ES_Cost_EURh (net) = ES_CostImp_EURh (costs of what is bought) - ES_Rev_EURh (revenues of what is",
+                "sold, positive).",
                 "Prices [EUR/MWh] are always read with a Type 9 from a price file; per price a flag chooses where it comes from:",
                 "   ES_<ACR>_PriceMode = 0   constant ES_<ACR>_PriceConst (default)",
                 "   ES_<ACR>_PriceMode = 1   dynamic: the column ES_<ACR>_Price of the price file",
@@ -538,7 +540,23 @@ def writeCost():
     lines += [
         "ES_Cost_EURh = "
         + " + ".join(f"ES_{s.acr}_Cost_EURh" for s in SOURCES)
-        + "   ! total [EUR/h]"
+        + "   ! total, net [EUR/h]"
+    ]
+    lines += [
+        "ES_CostImp_EURh = ("
+        + " + ".join(
+            f"{pf(s.acr, IMP)}*ES_{s.acr}_Price"
+            for s in SOURCES
+            if IMP in s.dirs
+        )
+        + ")/1000   ! costs of what is bought [EUR/h]",
+        "ES_Rev_EURh = ("
+        + " + ".join(
+            f"{pf(s.acr, EXP)}*ES_{s.acr}_Price_exp"
+            for s in SOURCES
+            if EXP in s.dirs
+        )
+        + ")/1000   ! revenues of what is sold, positive [EUR/h]",
     ]
     lines += [""] + PRINT_NOTE + footer(name)
     (OUT / f"{name}.ddck").write_text("\n".join(lines), encoding="utf-8")

@@ -13,6 +13,8 @@
 ** Costs of the energy sources: ES_<ACR>_Cost_EURh = (ES_<ACR>_Pf_imp*ES_<ACR>_Price
 ** - ES_<ACR>_Pf_exp*ES_<ACR>_Price_exp)/1000 [EUR/h]; an export is a revenue (negative). Different sale prices
 ** for different productions: separate sources (GRID_PV, GRID_CHP), each with its own price column.
+** Totals: ES_Cost_EURh (net) = ES_CostImp_EURh (costs of what is bought) - ES_Rev_EURh (revenues of what is
+** sold, positive).
 ** Prices [EUR/MWh] are always read with a Type 9 from a price file; per price a flag chooses where it comes from:
 **    ES_<ACR>_PriceMode = 0   constant ES_<ACR>_PriceConst (default)
 **    ES_<ACR>_PriceMode = 1   dynamic: the column ES_<ACR>_Price of the price file
@@ -203,7 +205,9 @@ ES_OTHERTH_Cost_EURh = (ES_OTHERTH_Pf_imp*ES_OTHERTH_Price)/1000
 ES_DUMMY1_Cost_EURh = (ES_DUMMY1_Pf_imp*ES_DUMMY1_Price - ES_DUMMY1_Pf_exp*ES_DUMMY1_Price_exp)/1000
 ES_DUMMY2_Cost_EURh = (ES_DUMMY2_Pf_imp*ES_DUMMY2_Price - ES_DUMMY2_Pf_exp*ES_DUMMY2_Price_exp)/1000
 ES_DUMMY3_Cost_EURh = (ES_DUMMY3_Pf_imp*ES_DUMMY3_Price - ES_DUMMY3_Pf_exp*ES_DUMMY3_Price_exp)/1000
-ES_Cost_EURh = ES_SOLAR_Cost_EURh + ES_SOLART_Cost_EURh + ES_SOLARPV_Cost_EURh + ES_GRID_Cost_EURh + ES_GRID_PV_Cost_EURh + ES_GRID_CHP_Cost_EURh + ES_NG_Cost_EURh + ES_OIL_Cost_EURh + ES_LPG_Cost_EURh + ES_COAL_Cost_EURh + ES_LIGNITE_Cost_EURh + ES_WOODCHIP_Cost_EURh + ES_PELLET_Cost_EURh + ES_BIOGAS_Cost_EURh + ES_BIOOIL_Cost_EURh + ES_H2_Cost_EURh + ES_DH_Cost_EURh + ES_WASTEHEAT_Cost_EURh + ES_OTHEREL_Cost_EURh + ES_OTHERTH_Cost_EURh + ES_DUMMY1_Cost_EURh + ES_DUMMY2_Cost_EURh + ES_DUMMY3_Cost_EURh   ! total [EUR/h]
+ES_Cost_EURh = ES_SOLAR_Cost_EURh + ES_SOLART_Cost_EURh + ES_SOLARPV_Cost_EURh + ES_GRID_Cost_EURh + ES_GRID_PV_Cost_EURh + ES_GRID_CHP_Cost_EURh + ES_NG_Cost_EURh + ES_OIL_Cost_EURh + ES_LPG_Cost_EURh + ES_COAL_Cost_EURh + ES_LIGNITE_Cost_EURh + ES_WOODCHIP_Cost_EURh + ES_PELLET_Cost_EURh + ES_BIOGAS_Cost_EURh + ES_BIOOIL_Cost_EURh + ES_H2_Cost_EURh + ES_DH_Cost_EURh + ES_WASTEHEAT_Cost_EURh + ES_OTHEREL_Cost_EURh + ES_OTHERTH_Cost_EURh + ES_DUMMY1_Cost_EURh + ES_DUMMY2_Cost_EURh + ES_DUMMY3_Cost_EURh   ! total, net [EUR/h]
+ES_CostImp_EURh = (ES_SOLAR_Pf_imp*ES_SOLAR_Price + ES_SOLART_Pf_imp*ES_SOLART_Price + ES_SOLARPV_Pf_imp*ES_SOLARPV_Price + ES_GRID_Pf_imp*ES_GRID_Price + ES_NG_Pf_imp*ES_NG_Price + ES_OIL_Pf_imp*ES_OIL_Price + ES_LPG_Pf_imp*ES_LPG_Price + ES_COAL_Pf_imp*ES_COAL_Price + ES_LIGNITE_Pf_imp*ES_LIGNITE_Price + ES_WOODCHIP_Pf_imp*ES_WOODCHIP_Price + ES_PELLET_Pf_imp*ES_PELLET_Price + ES_BIOGAS_Pf_imp*ES_BIOGAS_Price + ES_BIOOIL_Pf_imp*ES_BIOOIL_Price + ES_H2_Pf_imp*ES_H2_Price + ES_DH_Pf_imp*ES_DH_Price + ES_WASTEHEAT_Pf_imp*ES_WASTEHEAT_Price + ES_OTHEREL_Pf_imp*ES_OTHEREL_Price + ES_OTHERTH_Pf_imp*ES_OTHERTH_Price + ES_DUMMY1_Pf_imp*ES_DUMMY1_Price + ES_DUMMY2_Pf_imp*ES_DUMMY2_Price + ES_DUMMY3_Pf_imp*ES_DUMMY3_Price)/1000   ! costs of what is bought [EUR/h]
+ES_Rev_EURh = (ES_GRID_Pf_exp*ES_GRID_Price_exp + ES_GRID_PV_Pf_exp*ES_GRID_PV_Price_exp + ES_GRID_CHP_Pf_exp*ES_GRID_CHP_Price_exp + ES_DH_Pf_exp*ES_DH_Price_exp + ES_DUMMY1_Pf_exp*ES_DUMMY1_Price_exp + ES_DUMMY2_Pf_exp*ES_DUMMY2_Price_exp + ES_DUMMY3_Pf_exp*ES_DUMMY3_Price_exp)/1000   ! revenues of what is sold, positive [EUR/h]
 
 ** No printer here: pytrnsys prints the results of the declared sources and the totals in
 ** temp\ENERGY_SOURCES_MO.Prt (monthly) and the totals in temp\ENERGY_SOURCES_HR.Prt (hourly).
