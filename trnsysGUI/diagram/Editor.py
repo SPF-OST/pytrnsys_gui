@@ -976,6 +976,7 @@ weatherTcwAvg=1
             self.addSingleBlock(oldSymbol["__oldSymbol__"], _qtc.QPointF(x, y))
 
         self._offerMigrationOfLegacyFolders()
+        self._addSingleBlocksForExistingFolders()
         self._warnAboutOrphanedDdckFolders()
 
     def _warnAboutOrphanedDdckFolders(self) -> None:
@@ -1281,9 +1282,7 @@ weatherTcwAvg=1
             return
 
         result = _sblocks.migrateLegacyFolders(projectDirPath)
-        for folderName in result.movedFolders:
-            typeName = _sblocks.getBlockTypeNameForLegacyFolder(folderName)
-            self.addSingleBlock(typeName, self._getPositionForNewSingleBlock())
+        self._addSingleBlocksForExistingFolders()
 
         message = f"Moved: {', '.join(result.movedFolders)}."
         if result.changedConfigFiles:
@@ -1299,15 +1298,32 @@ weatherTcwAvg=1
         )
         self.saveProject(showWarning=False)
 
-    def _getPositionForNewSingleBlock(self) -> _qtc.QPointF:
-        """Above the diagram, next to each other."""
-        itemsRect = self.diagramScene.itemsBoundingRect()
-        nSingleBlocks = sum(
-            1
-            for b in self.trnsysObj
-            if isinstance(b, BlockItem) and _gbi.isSinglePluginType(b.name)
-        )
-        return itemsRect.topLeft() + _qtc.QPointF(160 * nSingleBlocks, -200)
+    def _addSingleBlocksForExistingFolders(self) -> None:
+        """A project whose `ddck/WTH`, `ddck/CTR` or `ddck/ES` holds files, but has no such block, gets it: above the
+        top right corner of the diagram, next to each other."""
+        typeNames = [
+            t
+            for t in _sblocks.getTypeNamesWithFolder(
+                _pl.Path(self.projectFolder)
+            )
+            if not self.findBlockOfType(t)
+        ]
+        if not typeNames:
+            return
+
+        topRight = self.diagramScene.itemsBoundingRect().topRight()
+        blockWidth, spacing = 120, 40
+        for i, typeName in enumerate(reversed(typeNames)):
+            x = topRight.x() - blockWidth - i * (blockWidth + spacing)
+            y = topRight.y() - 200
+            # on the grid, like dropped blocks
+            x, y = (round(c / self.snapSize) * self.snapSize for c in (x, y))
+            self.addSingleBlock(typeName, _qtc.QPointF(x, y))
+            self.logger.info(
+                "Added the block %s for the existing folder ddck/%s",
+                typeName,
+                typeName,
+            )
 
     def editHydraulicLoop(self, singlePipeConnection: SinglePipeConnection):
         assert isinstance(singlePipeConnection.fromPort, SinglePipePortItem)

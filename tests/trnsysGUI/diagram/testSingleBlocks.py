@@ -229,6 +229,30 @@ class TestSingleBlocks:
             == projectDirPath / "ddck" / "CTR" / "user_control_default.ddck"
         )
 
+    def testExistingEnergySourcesFolderGetsItsBlockAtTheTopRight(
+        self, tmp_path, qtbot, monkeypatch
+    ) -> None:
+        projectDirPath = _createOldProject(tmp_path, withLegacyFolders=False)
+        (projectDirPath / "ddck" / "ES").mkdir()
+        (projectDirPath / "ddck" / "ES" / "costs.ddck").write_text("costs\n")
+        messageBoxes = _MessageBoxes(monkeypatch, _qtw.QMessageBox.Yes)
+
+        editor = _createMainWindow(
+            qtbot,
+            monkeypatch,
+            _prj.LoadProject(projectDirPath / "oldProject.json"),
+        ).editor
+
+        assert not messageBoxes.questions and not messageBoxes.warnings
+        assert _getBlockNames(editor) == ["CTR", "ES", "WTH"]
+        # above the diagram (pictures at y = 50), its right edge at the right edge of the gear picture (500 + 120)
+        energySourcesPosition = editor.findBlockOfType("ES").pos()
+        assert energySourcesPosition.y() < 50
+        assert energySourcesPosition.x() >= 500
+        assert (
+            projectDirPath / "ddck" / "ES" / "costs.ddck"
+        ).read_text() == "costs\n"
+
     def testFolderCheckIgnoresCase(self, tmp_path, qtbot, monkeypatch) -> None:
         projectDirPath = _createOldProject(tmp_path, withLegacyFolders=False)
         (projectDirPath / "ddck" / "wth").mkdir()

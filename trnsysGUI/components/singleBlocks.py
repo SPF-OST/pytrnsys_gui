@@ -27,6 +27,16 @@ def getDdckDirPath(projectDirPath: _pl.Path, typeName: str) -> _pl.Path:
     return projectDirPath / "ddck" / typeName
 
 
+def getTypeNamesWithFolder(projectDirPath: _pl.Path) -> _tp.Sequence[str]:
+    """WTH, CTR and ES whose folder exists and holds anything (e.g. a project that had the folders before the blocks)."""
+    return [
+        t
+        for t in (WEATHER, CONTROL, ENERGY_SOURCES)
+        if getDdckDirPath(projectDirPath, t).is_dir()
+        and any(getDdckDirPath(projectDirPath, t).iterdir())
+    ]
+
+
 def createDdckFolder(projectDirPath: _pl.Path, typeName: str) -> None:
     """The folder may exist (a project that kept it after deleting the block, or migrated): files are kept. The files of
     the plugin's `ddck` folder (e.g. ES: `library_ddcks.md`) are added if missing.

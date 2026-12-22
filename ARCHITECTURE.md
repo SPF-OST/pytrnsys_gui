@@ -39,3 +39,5 @@
    has `ddck/weather` or `ddck/user_control`, the GUI offers to move them into `WTH` / `CTR`, rewrite the include
    lines of the run configs under the project folder whose path variable points to the project's `ddck` folder
    (`PROJECT$` without definition included), and save. See #664.
+5. A project whose `ddck/WTH`, `ddck/CTR` or `ddck/ES` holds files but has no such block gets the block on loading,
+   above the top right corner of the diagram (e.g. projects that had an `ES` folder before the block existed).
