@@ -34,7 +34,10 @@ def _graphicalItem(
 
 
 def _createOldProject(
-    parentDirPath: _pl.Path, *, withLegacyFolders: bool
+    parentDirPath: _pl.Path,
+    *,
+    withLegacyFolders: bool,
+    withWeatherAndControlPictures: bool = True,
 ) -> _pl.Path:
     """A project saved before #664: Weather and Control pictures, a picture of its own, `weather` and `user_control`."""
     projectDirPath = parentDirPath / "oldProject"
@@ -72,6 +75,8 @@ def _createOldProject(
             "__nameDct__": True,
         },
     }
+    if not withWeatherAndControlPictures:
+        del blocks["GraphicalItem-1"], blocks["GraphicalItem-2"]
     diagram = {
         "Blocks": blocks,
         "hydraulicLoops": [],
@@ -229,12 +234,17 @@ class TestSingleBlocks:
             == projectDirPath / "ddck" / "CTR" / "user_control_default.ddck"
         )
 
-    def testExistingEnergySourcesFolderGetsItsBlockAtTheTopRight(
+    def testExistingFoldersGetTheirBlocksAboveTheDiagram(
         self, tmp_path, qtbot, monkeypatch
     ) -> None:
-        projectDirPath = _createOldProject(tmp_path, withLegacyFolders=False)
-        (projectDirPath / "ddck" / "ES").mkdir()
-        (projectDirPath / "ddck" / "ES" / "costs.ddck").write_text("costs\n")
+        projectDirPath = _createOldProject(
+            tmp_path,
+            withLegacyFolders=False,
+            withWeatherAndControlPictures=False,
+        )
+        for typeName in ["WTH", "CTR", "ES"]:
+            (projectDirPath / "ddck" / typeName).mkdir()
+            (projectDirPath / "ddck" / typeName / "a.ddck").write_text("a\n")
         messageBoxes = _MessageBoxes(monkeypatch, _qtw.QMessageBox.Yes)
 
         editor = _createMainWindow(
@@ -245,13 +255,15 @@ class TestSingleBlocks:
 
         assert not messageBoxes.questions and not messageBoxes.warnings
         assert _getBlockNames(editor) == ["CTR", "ES", "WTH"]
-        # above the diagram (pictures at y = 50), its right edge at the right edge of the gear picture (500 + 120)
-        energySourcesPosition = editor.findBlockOfType("ES").pos()
-        assert energySourcesPosition.y() < 50
-        assert energySourcesPosition.x() >= 500
-        assert (
-            projectDirPath / "ddck" / "ES" / "costs.ddck"
-        ).read_text() == "costs\n"
+        # above the diagram (the gear picture at x 500..620, y = 50): WTH and CTR at the left, ES at the right
+        positions = {
+            t: editor.findBlockOfType(t).pos() for t in ["WTH", "CTR", "ES"]
+        }
+        assert all(p.y() < 50 for p in positions.values())
+        assert positions["WTH"].x() < positions["CTR"].x()
+        assert positions["CTR"].x() < positions["ES"].x()
+        assert positions["ES"].x() + 120 >= 600
+        assert (projectDirPath / "ddck" / "ES" / "a.ddck").read_text() == "a\n"
 
     def testFolderCheckIgnoresCase(self, tmp_path, qtbot, monkeypatch) -> None:
         projectDirPath = _createOldProject(tmp_path, withLegacyFolders=False)

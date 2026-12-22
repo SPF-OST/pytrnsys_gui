@@ -1299,8 +1299,9 @@ weatherTcwAvg=1
         self.saveProject(showWarning=False)
 
     def _addSingleBlocksForExistingFolders(self) -> None:
-        """A project whose `ddck/WTH`, `ddck/CTR` or `ddck/ES` holds files, but has no such block, gets it: above the
-        top right corner of the diagram, next to each other."""
+        """A project whose `ddck/WTH`, `ddck/CTR` or `ddck/ES` holds files, but has no such block, gets it above the
+        diagram: WTH and CTR at the top left (in this order), ES at the top right.
+        """
         typeNames = [
             t
             for t in _sblocks.getTypeNamesWithFolder(
@@ -1311,11 +1312,20 @@ weatherTcwAvg=1
         if not typeNames:
             return
 
-        topRight = self.diagramScene.itemsBoundingRect().topRight()
+        itemsRect = self.diagramScene.itemsBoundingRect()
         blockWidth, spacing = 120, 40
-        for i, typeName in enumerate(reversed(typeNames)):
-            x = topRight.x() - blockWidth - i * (blockWidth + spacing)
-            y = topRight.y() - 200
+        xByTypeName = {
+            _sblocks.WEATHER: itemsRect.left(),
+            _sblocks.CONTROL: itemsRect.left() + blockWidth + spacing,
+            # right of CTR also in a diagram narrower than the three blocks
+            _sblocks.ENERGY_SOURCES: max(
+                itemsRect.right() - blockWidth,
+                itemsRect.left() + 2 * (blockWidth + spacing),
+            ),
+        }
+        for typeName in typeNames:
+            x = xByTypeName[typeName]
+            y = itemsRect.top() - 200
             # on the grid, like dropped blocks
             x, y = (round(c / self.snapSize) * self.snapSize for c in (x, y))
             self.addSingleBlock(typeName, _qtc.QPointF(x, y))
