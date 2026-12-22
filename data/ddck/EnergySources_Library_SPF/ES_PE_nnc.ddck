@@ -1,0 +1,154 @@
+*******************************
+**BEGIN ES_PE_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 22.12.2026
+** Last changes   : 22.12.2026, IG: pytrnsys_gui#657 (energy sources), generated from one table of all sources
+*****************************************
+
+***************************************************************************
+** Description:
+** Primary energy of the energy sources [kW], an exported source is credited (negative):
+**    ES_<ACR>_PPE    = ES_<ACR>_Pf_imp*ES_<ACR>_fPE    - ES_<ACR>_Pf_exp*ES_<ACR>_fPE_exp      (non-renewable)
+**    ES_<ACR>_PPEtot = ES_<ACR>_Pf_imp*ES_<ACR>_fPEtot - ES_<ACR>_Pf_exp*ES_<ACR>_fPEtot_exp   (total)
+** fPE: GEG 2024 Annex 4 (naming_convention.md 9.3). fPEtot (renewable + non-renewable): DIN V 18599-1:2018
+** Table A.1, the standard GEG is based on; the total is needed for the whole primary energy and the renewable
+** share (ES_PPEtot - ES_PPE)/ES_PPEtot, as the non-renewable factor makes wood (0.2) or solar (0) look free.
+** All values to check against the source texts. The sun is counted once: SOLART and SOLARPV carry fPEtot 1,
+** SOLAR (incident radiation, information) 0.
+**
+** Include it global, after all components and before end.ddck (the names start with ES_ already), and switch on
+** the energy sources of pytrnsys in the run config:
+**    bool addAutomaticEnergySources True
+**    COMMON$ EnergySources_Library_SPF/<this ddck> global
+** pytrnsys sums what the ddcks declare with @energysources(imp|exp, <source>, :) into ES_<ACR>_Pf_imp (entering)
+** and ES_<ACR>_Pf_exp (leaving) [kW], 0 for a source no ddck declares. Sources (naming_convention.md 9.1):
+**    SOLAR SOLART SOLARPV GRID GRID_PV GRID_CHP NG OIL LPG COAL LIGNITE WOODCHIP
+**    PELLET BIOGAS BIOOIL H2 DH WASTEHEAT OTHEREL OTHERTH DUMMY1 DUMMY2 DUMMY3
+** DUMMY1..3: free sources of a project, with factors and prices set in the config (deck ES_DUMMY1_fPE 1.3).
+** Factors are EQUATIONS, not CONSTANTS, so that a config line can set a value or a variable:
+**    deck ES_GRID_fCO2_gCO2kWh 103     or     deck ES_GRID_fCO2_gCO2kWh GridCO2Hr
+** pytrnsys warns about a deck line whose name is not in the deck (typo).
+***************************************************************************
+
+EQUATIONS #
+** primary energy factors, non-renewable [-] (GEG 2024)
+ES_SOLAR_fPE = 0   ! solar radiation on the gross area (information; SOLART and SOLARPV are part of it)
+ES_SOLART_fPE = 0   ! solar heat produced by the collectors; fPEtot DIN V 18599-1:2018 Table A.1
+ES_SOLARPV_fPE = 0   ! PV electricity produced; fPEtot DIN V 18599-1:2018 Table A.1
+ES_GRID_fPE = 1.8   ! grid electricity; Germany (GEG 2024); per country: naming_convention.md 9.4
+ES_NG_fPE = 1.1   ! natural gas
+ES_OIL_fPE = 1.1   ! heating oil
+ES_LPG_fPE = 1.1   ! liquefied petroleum gas
+ES_COAL_fPE = 1.1   ! hard coal
+ES_LIGNITE_fPE = 1.2   ! lignite
+ES_WOODCHIP_fPE = 0.2   ! wood (chips, logs)
+ES_PELLET_fPE = 0.2   ! wood pellets
+ES_BIOGAS_fPE = 1.1   ! biogas; fPE GEG 2024 (DIN: 0.5)
+ES_BIOOIL_fPE = 1.1   ! bio oil; fPE GEG 2024 (DIN: 0.5)
+ES_H2_fPE = 1.45   ! hydrogen; grey hydrogen from natural gas (SMR, no capture), derived: CO2 10 kgCO2/kgH2 (IEA, The Future of Hydrogen, 2019) / 33.3 kWh/kg = 300; PE = natural gas 1.1 / SMR efficiency 0.76 = 1.45. Green hydrogen: set the factors of its electricity / its efficiency
+ES_DH_fPE = 0   ! district heat; no default: factors of the network, set them in the config
+ES_WASTEHEAT_fPE = 0   ! waste heat; project-specific, set it in the config
+ES_OTHEREL_fPE = 0   ! other renewable electricity on site (wind, mini hydro); fPEtot DIN V 18599-1:2018 Table A.1
+ES_OTHERTH_fPE = 0   ! other renewable heat on site (geothermal); fPEtot DIN V 18599-1:2018 Table A.1
+ES_DUMMY1_fPE = 0   ! free source 1: name it in a comment of the config and set its factors and prices
+ES_DUMMY2_fPE = 0   ! free source 2: name it in a comment of the config and set its factors and prices
+ES_DUMMY3_fPE = 0   ! free source 3: name it in a comment of the config and set its factors and prices
+ES_GRID_fPE_exp = ES_GRID_fPE   ! credit of the GRID exported
+ES_GRID_PV_fPE_exp = ES_GRID_fPE   ! credit of the GRID_PV exported
+ES_GRID_CHP_fPE_exp = ES_GRID_fPE   ! credit of the GRID_CHP exported
+ES_DH_fPE_exp = ES_DH_fPE   ! credit of the DH exported
+ES_DUMMY1_fPE_exp = ES_DUMMY1_fPE   ! credit of the DUMMY1 exported
+ES_DUMMY2_fPE_exp = ES_DUMMY2_fPE   ! credit of the DUMMY2 exported
+ES_DUMMY3_fPE_exp = ES_DUMMY3_fPE   ! credit of the DUMMY3 exported
+
+EQUATIONS #
+** primary energy factors, total [-] (DIN V 18599-1:2018)
+ES_SOLAR_fPEtot = 0   ! solar radiation on the gross area (information; SOLART and SOLARPV are part of it)
+ES_SOLART_fPEtot = 1.0   ! solar heat produced by the collectors; fPEtot DIN V 18599-1:2018 Table A.1
+ES_SOLARPV_fPEtot = 1.0   ! PV electricity produced; fPEtot DIN V 18599-1:2018 Table A.1
+ES_GRID_fPEtot = 2.8   ! grid electricity; Germany (GEG 2024); per country: naming_convention.md 9.4
+ES_NG_fPEtot = 1.1   ! natural gas
+ES_OIL_fPEtot = 1.1   ! heating oil
+ES_LPG_fPEtot = 1.1   ! liquefied petroleum gas
+ES_COAL_fPEtot = 1.1   ! hard coal
+ES_LIGNITE_fPEtot = 1.2   ! lignite
+ES_WOODCHIP_fPEtot = 1.2   ! wood (chips, logs)
+ES_PELLET_fPEtot = 1.2   ! wood pellets
+ES_BIOGAS_fPEtot = 1.5   ! biogas; fPE GEG 2024 (DIN: 0.5)
+ES_BIOOIL_fPEtot = 1.5   ! bio oil; fPE GEG 2024 (DIN: 0.5)
+ES_H2_fPEtot = 1.45   ! hydrogen; grey hydrogen from natural gas (SMR, no capture), derived: CO2 10 kgCO2/kgH2 (IEA, The Future of Hydrogen, 2019) / 33.3 kWh/kg = 300; PE = natural gas 1.1 / SMR efficiency 0.76 = 1.45. Green hydrogen: set the factors of its electricity / its efficiency
+ES_DH_fPEtot = 0   ! district heat; no default: factors of the network, set them in the config
+ES_WASTEHEAT_fPEtot = 0   ! waste heat; project-specific, set it in the config
+ES_OTHEREL_fPEtot = 1.0   ! other renewable electricity on site (wind, mini hydro); fPEtot DIN V 18599-1:2018 Table A.1
+ES_OTHERTH_fPEtot = 1.0   ! other renewable heat on site (geothermal); fPEtot DIN V 18599-1:2018 Table A.1
+ES_DUMMY1_fPEtot = 0   ! free source 1: name it in a comment of the config and set its factors and prices
+ES_DUMMY2_fPEtot = 0   ! free source 2: name it in a comment of the config and set its factors and prices
+ES_DUMMY3_fPEtot = 0   ! free source 3: name it in a comment of the config and set its factors and prices
+ES_GRID_fPEtot_exp = ES_GRID_fPEtot   ! credit of the GRID exported
+ES_GRID_PV_fPEtot_exp = ES_GRID_fPEtot   ! credit of the GRID_PV exported
+ES_GRID_CHP_fPEtot_exp = ES_GRID_fPEtot   ! credit of the GRID_CHP exported
+ES_DH_fPEtot_exp = ES_DH_fPEtot   ! credit of the DH exported
+ES_DUMMY1_fPEtot_exp = ES_DUMMY1_fPEtot   ! credit of the DUMMY1 exported
+ES_DUMMY2_fPEtot_exp = ES_DUMMY2_fPEtot   ! credit of the DUMMY2 exported
+ES_DUMMY3_fPEtot_exp = ES_DUMMY3_fPEtot   ! credit of the DUMMY3 exported
+
+EQUATIONS #
+** primary energy, non-renewable and total [kW]
+ES_SOLAR_PPE = (ES_SOLAR_Pf_imp*ES_SOLAR_fPE)
+ES_SOLAR_PPEtot = (ES_SOLAR_Pf_imp*ES_SOLAR_fPEtot)
+ES_SOLART_PPE = (ES_SOLART_Pf_imp*ES_SOLART_fPE)
+ES_SOLART_PPEtot = (ES_SOLART_Pf_imp*ES_SOLART_fPEtot)
+ES_SOLARPV_PPE = (ES_SOLARPV_Pf_imp*ES_SOLARPV_fPE)
+ES_SOLARPV_PPEtot = (ES_SOLARPV_Pf_imp*ES_SOLARPV_fPEtot)
+ES_GRID_PPE = (ES_GRID_Pf_imp*ES_GRID_fPE - ES_GRID_Pf_exp*ES_GRID_fPE_exp)
+ES_GRID_PPEtot = (ES_GRID_Pf_imp*ES_GRID_fPEtot - ES_GRID_Pf_exp*ES_GRID_fPEtot_exp)
+ES_GRID_PV_PPE = (-ES_GRID_PV_Pf_exp*ES_GRID_PV_fPE_exp)
+ES_GRID_PV_PPEtot = (-ES_GRID_PV_Pf_exp*ES_GRID_PV_fPEtot_exp)
+ES_GRID_CHP_PPE = (-ES_GRID_CHP_Pf_exp*ES_GRID_CHP_fPE_exp)
+ES_GRID_CHP_PPEtot = (-ES_GRID_CHP_Pf_exp*ES_GRID_CHP_fPEtot_exp)
+ES_NG_PPE = (ES_NG_Pf_imp*ES_NG_fPE)
+ES_NG_PPEtot = (ES_NG_Pf_imp*ES_NG_fPEtot)
+ES_OIL_PPE = (ES_OIL_Pf_imp*ES_OIL_fPE)
+ES_OIL_PPEtot = (ES_OIL_Pf_imp*ES_OIL_fPEtot)
+ES_LPG_PPE = (ES_LPG_Pf_imp*ES_LPG_fPE)
+ES_LPG_PPEtot = (ES_LPG_Pf_imp*ES_LPG_fPEtot)
+ES_COAL_PPE = (ES_COAL_Pf_imp*ES_COAL_fPE)
+ES_COAL_PPEtot = (ES_COAL_Pf_imp*ES_COAL_fPEtot)
+ES_LIGNITE_PPE = (ES_LIGNITE_Pf_imp*ES_LIGNITE_fPE)
+ES_LIGNITE_PPEtot = (ES_LIGNITE_Pf_imp*ES_LIGNITE_fPEtot)
+ES_WOODCHIP_PPE = (ES_WOODCHIP_Pf_imp*ES_WOODCHIP_fPE)
+ES_WOODCHIP_PPEtot = (ES_WOODCHIP_Pf_imp*ES_WOODCHIP_fPEtot)
+ES_PELLET_PPE = (ES_PELLET_Pf_imp*ES_PELLET_fPE)
+ES_PELLET_PPEtot = (ES_PELLET_Pf_imp*ES_PELLET_fPEtot)
+ES_BIOGAS_PPE = (ES_BIOGAS_Pf_imp*ES_BIOGAS_fPE)
+ES_BIOGAS_PPEtot = (ES_BIOGAS_Pf_imp*ES_BIOGAS_fPEtot)
+ES_BIOOIL_PPE = (ES_BIOOIL_Pf_imp*ES_BIOOIL_fPE)
+ES_BIOOIL_PPEtot = (ES_BIOOIL_Pf_imp*ES_BIOOIL_fPEtot)
+ES_H2_PPE = (ES_H2_Pf_imp*ES_H2_fPE)
+ES_H2_PPEtot = (ES_H2_Pf_imp*ES_H2_fPEtot)
+ES_DH_PPE = (ES_DH_Pf_imp*ES_DH_fPE - ES_DH_Pf_exp*ES_DH_fPE_exp)
+ES_DH_PPEtot = (ES_DH_Pf_imp*ES_DH_fPEtot - ES_DH_Pf_exp*ES_DH_fPEtot_exp)
+ES_WASTEHEAT_PPE = (ES_WASTEHEAT_Pf_imp*ES_WASTEHEAT_fPE)
+ES_WASTEHEAT_PPEtot = (ES_WASTEHEAT_Pf_imp*ES_WASTEHEAT_fPEtot)
+ES_OTHEREL_PPE = (ES_OTHEREL_Pf_imp*ES_OTHEREL_fPE)
+ES_OTHEREL_PPEtot = (ES_OTHEREL_Pf_imp*ES_OTHEREL_fPEtot)
+ES_OTHERTH_PPE = (ES_OTHERTH_Pf_imp*ES_OTHERTH_fPE)
+ES_OTHERTH_PPEtot = (ES_OTHERTH_Pf_imp*ES_OTHERTH_fPEtot)
+ES_DUMMY1_PPE = (ES_DUMMY1_Pf_imp*ES_DUMMY1_fPE - ES_DUMMY1_Pf_exp*ES_DUMMY1_fPE_exp)
+ES_DUMMY1_PPEtot = (ES_DUMMY1_Pf_imp*ES_DUMMY1_fPEtot - ES_DUMMY1_Pf_exp*ES_DUMMY1_fPEtot_exp)
+ES_DUMMY2_PPE = (ES_DUMMY2_Pf_imp*ES_DUMMY2_fPE - ES_DUMMY2_Pf_exp*ES_DUMMY2_fPE_exp)
+ES_DUMMY2_PPEtot = (ES_DUMMY2_Pf_imp*ES_DUMMY2_fPEtot - ES_DUMMY2_Pf_exp*ES_DUMMY2_fPEtot_exp)
+ES_DUMMY3_PPE = (ES_DUMMY3_Pf_imp*ES_DUMMY3_fPE - ES_DUMMY3_Pf_exp*ES_DUMMY3_fPE_exp)
+ES_DUMMY3_PPEtot = (ES_DUMMY3_Pf_imp*ES_DUMMY3_fPEtot - ES_DUMMY3_Pf_exp*ES_DUMMY3_fPEtot_exp)
+ES_PPE = ES_SOLAR_PPE + ES_SOLART_PPE + ES_SOLARPV_PPE + ES_GRID_PPE + ES_GRID_PV_PPE + ES_GRID_CHP_PPE + ES_NG_PPE + ES_OIL_PPE + ES_LPG_PPE + ES_COAL_PPE + ES_LIGNITE_PPE + ES_WOODCHIP_PPE + ES_PELLET_PPE + ES_BIOGAS_PPE + ES_BIOOIL_PPE + ES_H2_PPE + ES_DH_PPE + ES_WASTEHEAT_PPE + ES_OTHEREL_PPE + ES_OTHERTH_PPE + ES_DUMMY1_PPE + ES_DUMMY2_PPE + ES_DUMMY3_PPE   ! total non-renewable [kW]
+ES_PPEtot = ES_SOLAR_PPEtot + ES_SOLART_PPEtot + ES_SOLARPV_PPEtot + ES_GRID_PPEtot + ES_GRID_PV_PPEtot + ES_GRID_CHP_PPEtot + ES_NG_PPEtot + ES_OIL_PPEtot + ES_LPG_PPEtot + ES_COAL_PPEtot + ES_LIGNITE_PPEtot + ES_WOODCHIP_PPEtot + ES_PELLET_PPEtot + ES_BIOGAS_PPEtot + ES_BIOOIL_PPEtot + ES_H2_PPEtot + ES_DH_PPEtot + ES_WASTEHEAT_PPEtot + ES_OTHEREL_PPEtot + ES_OTHERTH_PPEtot + ES_DUMMY1_PPEtot + ES_DUMMY2_PPEtot + ES_DUMMY3_PPEtot   ! total [kW]
+
+** No printer here: pytrnsys prints the results of the declared sources and the totals in
+** temp\ENERGY_SOURCES_MO.Prt (monthly) and the totals in temp\ENERGY_SOURCES_HR.Prt (hourly).
+
+*******************************
+**END ES_PE_nnc.ddck
+*******************************

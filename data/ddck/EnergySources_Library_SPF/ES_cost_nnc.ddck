@@ -1,0 +1,217 @@
+*******************************
+**BEGIN ES_cost_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 22.12.2026
+** Last changes   : 22.12.2026, IG: pytrnsys_gui#657 (energy sources), generated from one table of all sources
+*****************************************
+
+***************************************************************************
+** Description:
+** Costs of the energy sources: ES_<ACR>_Cost_EURh = (ES_<ACR>_Pf_imp*ES_<ACR>_Price
+** - ES_<ACR>_Pf_exp*ES_<ACR>_Price_exp)/1000 [EUR/h]; an export is a revenue (negative). Different sale prices
+** for different productions: separate sources (GRID_PV, GRID_CHP), each with its own price column.
+** Totals: ES_Cost_EURh (net) = ES_CostImp_EURh (costs of what is bought) - ES_Rev_EURh (revenues of what is
+** sold, positive).
+** Prices [EUR/MWh] are always read with a Type 9 from a price file; per price a flag chooses where it comes from:
+**    ES_<ACR>_PriceMode = 0   constant ES_<ACR>_PriceConst (default)
+**    ES_<ACR>_PriceMode = 1   dynamic: the column ES_<ACR>_Price of the price file
+** (sale prices: ES_<ACR>_PriceMode_exp, ES_<ACR>_PriceConst_exp, column ES_<ACR>_Price_exp), or the config sets
+** the price to a variable of another ddck, e.g. the day-ahead price of the grid:
+**    deck ES_GRID_Price GRID1PriceEl        (Electrical_Library_SPF/ElPrices/ElPrices_nnc as GRID1)
+** Price file: one column per price, in the order of the header of es_prices_default.csv; line 1 = the interval
+** that ends ES_PriceDt_h after 1 January of the first year. Default es_prices_default.csv: one line per year
+** (ES_PriceDt_h = 8760), 30 years, all 0, e.g. for a price path per year. An hourly file:
+**    replace $"es_prices_default.csv"$"ASSIGN <full path of your file>.csv unitReadESPrices"
+**    deck ES_PriceDt_h 1
+** (replace swaps the whole line that contains the text, so give the whole ASSIGN line). Currency: EUR.
+**
+** Include it global, after all components and before end.ddck (the names start with ES_ already), and switch on
+** the energy sources of pytrnsys in the run config:
+**    bool addAutomaticEnergySources True
+**    COMMON$ EnergySources_Library_SPF/<this ddck> global
+** pytrnsys sums what the ddcks declare with @energysources(imp|exp, <source>, :) into ES_<ACR>_Pf_imp (entering)
+** and ES_<ACR>_Pf_exp (leaving) [kW], 0 for a source no ddck declares. Sources (naming_convention.md 9.1):
+**    SOLAR SOLART SOLARPV GRID GRID_PV GRID_CHP NG OIL LPG COAL LIGNITE WOODCHIP
+**    PELLET BIOGAS BIOOIL H2 DH WASTEHEAT OTHEREL OTHERTH DUMMY1 DUMMY2 DUMMY3
+** DUMMY1..3: free sources of a project, with factors and prices set in the config (deck ES_DUMMY1_fPE 1.3).
+** Factors are EQUATIONS, not CONSTANTS, so that a config line can set a value or a variable:
+**    deck ES_GRID_fCO2_gCO2kWh 103     or     deck ES_GRID_fCO2_gCO2kWh GridCO2Hr
+** pytrnsys warns about a deck line whose name is not in the deck (typo).
+***************************************************************************
+
+CONSTANTS #
+ES_PriceDt_h = 8760   ! h, interval of the lines of the price file
+
+CONSTANTS #
+** price modes: 0 constant, 1 dynamic (price file)
+ES_SOLAR_PriceMode = 0
+ES_SOLART_PriceMode = 0
+ES_SOLARPV_PriceMode = 0
+ES_GRID_PriceMode = 0
+ES_GRID_PriceMode_exp = 0
+ES_GRID_PV_PriceMode_exp = 0
+ES_GRID_CHP_PriceMode_exp = 0
+ES_NG_PriceMode = 0
+ES_OIL_PriceMode = 0
+ES_LPG_PriceMode = 0
+ES_COAL_PriceMode = 0
+ES_LIGNITE_PriceMode = 0
+ES_WOODCHIP_PriceMode = 0
+ES_PELLET_PriceMode = 0
+ES_BIOGAS_PriceMode = 0
+ES_BIOOIL_PriceMode = 0
+ES_H2_PriceMode = 0
+ES_DH_PriceMode = 0
+ES_DH_PriceMode_exp = 0
+ES_WASTEHEAT_PriceMode = 0
+ES_OTHEREL_PriceMode = 0
+ES_OTHERTH_PriceMode = 0
+ES_DUMMY1_PriceMode = 0
+ES_DUMMY1_PriceMode_exp = 0
+ES_DUMMY2_PriceMode = 0
+ES_DUMMY2_PriceMode_exp = 0
+ES_DUMMY3_PriceMode = 0
+ES_DUMMY3_PriceMode_exp = 0
+
+CONSTANTS #
+** constant prices [EUR/MWh]
+ES_SOLAR_PriceConst = 0
+ES_SOLART_PriceConst = 0
+ES_SOLARPV_PriceConst = 0
+ES_GRID_PriceConst = 0
+ES_GRID_PriceConst_exp = 0
+ES_GRID_PV_PriceConst_exp = 0
+ES_GRID_CHP_PriceConst_exp = 0
+ES_NG_PriceConst = 0
+ES_OIL_PriceConst = 0
+ES_LPG_PriceConst = 0
+ES_COAL_PriceConst = 0
+ES_LIGNITE_PriceConst = 0
+ES_WOODCHIP_PriceConst = 0
+ES_PELLET_PriceConst = 0
+ES_BIOGAS_PriceConst = 0
+ES_BIOOIL_PriceConst = 0
+ES_H2_PriceConst = 0
+ES_DH_PriceConst = 0
+ES_DH_PriceConst_exp = 0
+ES_WASTEHEAT_PriceConst = 0
+ES_OTHEREL_PriceConst = 0
+ES_OTHERTH_PriceConst = 0
+ES_DUMMY1_PriceConst = 0
+ES_DUMMY1_PriceConst_exp = 0
+ES_DUMMY2_PriceConst = 0
+ES_DUMMY2_PriceConst_exp = 0
+ES_DUMMY3_PriceConst = 0
+ES_DUMMY3_PriceConst_exp = 0
+
+CONSTANTS 1
+unitReadESPrices = 975
+ASSIGN PATH$\EnergySources_Library_SPF\es_prices_default.csv unitReadESPrices
+
+UNIT 976 TYPE 9    ! prices of the energy sources
+PARAMETERS 122
+6              ! 1: mode: skip lines up to START, interval-ending values
+2              ! 2: header lines
+29             ! 3: number of values
+ES_PriceDt_h   ! 4: time interval [h]
+-1 1 0 0       ! hour
+-1 1 0 0       ! ES_SOLAR_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_SOLART_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_SOLARPV_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_GRID_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_GRID_Price_exp [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_GRID_PV_Price_exp [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_GRID_CHP_Price_exp [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_NG_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_OIL_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_LPG_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_COAL_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_LIGNITE_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_WOODCHIP_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_PELLET_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_BIOGAS_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_BIOOIL_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_H2_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DH_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DH_Price_exp [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_WASTEHEAT_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_OTHEREL_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_OTHERTH_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DUMMY1_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DUMMY1_Price_exp [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DUMMY2_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DUMMY2_Price_exp [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DUMMY3_Price [EUR/MWh], not interpolated
+-1 1 0 0       ! ES_DUMMY3_Price_exp [EUR/MWh], not interpolated
+unitReadESPrices   ! logical unit
+-1             ! free format
+
+EQUATIONS #
+** prices [EUR/MWh]
+ES_SOLAR_Price = (1-ES_SOLAR_PriceMode)*ES_SOLAR_PriceConst + ES_SOLAR_PriceMode*[976,2]
+ES_SOLART_Price = (1-ES_SOLART_PriceMode)*ES_SOLART_PriceConst + ES_SOLART_PriceMode*[976,3]
+ES_SOLARPV_Price = (1-ES_SOLARPV_PriceMode)*ES_SOLARPV_PriceConst + ES_SOLARPV_PriceMode*[976,4]
+ES_GRID_Price = (1-ES_GRID_PriceMode)*ES_GRID_PriceConst + ES_GRID_PriceMode*[976,5]
+ES_GRID_Price_exp = (1-ES_GRID_PriceMode_exp)*ES_GRID_PriceConst_exp + ES_GRID_PriceMode_exp*[976,6]
+ES_GRID_PV_Price_exp = (1-ES_GRID_PV_PriceMode_exp)*ES_GRID_PV_PriceConst_exp + ES_GRID_PV_PriceMode_exp*[976,7]
+ES_GRID_CHP_Price_exp = (1-ES_GRID_CHP_PriceMode_exp)*ES_GRID_CHP_PriceConst_exp + ES_GRID_CHP_PriceMode_exp*[976,8]
+ES_NG_Price = (1-ES_NG_PriceMode)*ES_NG_PriceConst + ES_NG_PriceMode*[976,9]
+ES_OIL_Price = (1-ES_OIL_PriceMode)*ES_OIL_PriceConst + ES_OIL_PriceMode*[976,10]
+ES_LPG_Price = (1-ES_LPG_PriceMode)*ES_LPG_PriceConst + ES_LPG_PriceMode*[976,11]
+ES_COAL_Price = (1-ES_COAL_PriceMode)*ES_COAL_PriceConst + ES_COAL_PriceMode*[976,12]
+ES_LIGNITE_Price = (1-ES_LIGNITE_PriceMode)*ES_LIGNITE_PriceConst + ES_LIGNITE_PriceMode*[976,13]
+ES_WOODCHIP_Price = (1-ES_WOODCHIP_PriceMode)*ES_WOODCHIP_PriceConst + ES_WOODCHIP_PriceMode*[976,14]
+ES_PELLET_Price = (1-ES_PELLET_PriceMode)*ES_PELLET_PriceConst + ES_PELLET_PriceMode*[976,15]
+ES_BIOGAS_Price = (1-ES_BIOGAS_PriceMode)*ES_BIOGAS_PriceConst + ES_BIOGAS_PriceMode*[976,16]
+ES_BIOOIL_Price = (1-ES_BIOOIL_PriceMode)*ES_BIOOIL_PriceConst + ES_BIOOIL_PriceMode*[976,17]
+ES_H2_Price = (1-ES_H2_PriceMode)*ES_H2_PriceConst + ES_H2_PriceMode*[976,18]
+ES_DH_Price = (1-ES_DH_PriceMode)*ES_DH_PriceConst + ES_DH_PriceMode*[976,19]
+ES_DH_Price_exp = (1-ES_DH_PriceMode_exp)*ES_DH_PriceConst_exp + ES_DH_PriceMode_exp*[976,20]
+ES_WASTEHEAT_Price = (1-ES_WASTEHEAT_PriceMode)*ES_WASTEHEAT_PriceConst + ES_WASTEHEAT_PriceMode*[976,21]
+ES_OTHEREL_Price = (1-ES_OTHEREL_PriceMode)*ES_OTHEREL_PriceConst + ES_OTHEREL_PriceMode*[976,22]
+ES_OTHERTH_Price = (1-ES_OTHERTH_PriceMode)*ES_OTHERTH_PriceConst + ES_OTHERTH_PriceMode*[976,23]
+ES_DUMMY1_Price = (1-ES_DUMMY1_PriceMode)*ES_DUMMY1_PriceConst + ES_DUMMY1_PriceMode*[976,24]
+ES_DUMMY1_Price_exp = (1-ES_DUMMY1_PriceMode_exp)*ES_DUMMY1_PriceConst_exp + ES_DUMMY1_PriceMode_exp*[976,25]
+ES_DUMMY2_Price = (1-ES_DUMMY2_PriceMode)*ES_DUMMY2_PriceConst + ES_DUMMY2_PriceMode*[976,26]
+ES_DUMMY2_Price_exp = (1-ES_DUMMY2_PriceMode_exp)*ES_DUMMY2_PriceConst_exp + ES_DUMMY2_PriceMode_exp*[976,27]
+ES_DUMMY3_Price = (1-ES_DUMMY3_PriceMode)*ES_DUMMY3_PriceConst + ES_DUMMY3_PriceMode*[976,28]
+ES_DUMMY3_Price_exp = (1-ES_DUMMY3_PriceMode_exp)*ES_DUMMY3_PriceConst_exp + ES_DUMMY3_PriceMode_exp*[976,29]
+
+EQUATIONS #
+** costs [EUR/h], revenues negative
+ES_SOLAR_Cost_EURh = (ES_SOLAR_Pf_imp*ES_SOLAR_Price)/1000
+ES_SOLART_Cost_EURh = (ES_SOLART_Pf_imp*ES_SOLART_Price)/1000
+ES_SOLARPV_Cost_EURh = (ES_SOLARPV_Pf_imp*ES_SOLARPV_Price)/1000
+ES_GRID_Cost_EURh = (ES_GRID_Pf_imp*ES_GRID_Price - ES_GRID_Pf_exp*ES_GRID_Price_exp)/1000
+ES_GRID_PV_Cost_EURh = (-ES_GRID_PV_Pf_exp*ES_GRID_PV_Price_exp)/1000
+ES_GRID_CHP_Cost_EURh = (-ES_GRID_CHP_Pf_exp*ES_GRID_CHP_Price_exp)/1000
+ES_NG_Cost_EURh = (ES_NG_Pf_imp*ES_NG_Price)/1000
+ES_OIL_Cost_EURh = (ES_OIL_Pf_imp*ES_OIL_Price)/1000
+ES_LPG_Cost_EURh = (ES_LPG_Pf_imp*ES_LPG_Price)/1000
+ES_COAL_Cost_EURh = (ES_COAL_Pf_imp*ES_COAL_Price)/1000
+ES_LIGNITE_Cost_EURh = (ES_LIGNITE_Pf_imp*ES_LIGNITE_Price)/1000
+ES_WOODCHIP_Cost_EURh = (ES_WOODCHIP_Pf_imp*ES_WOODCHIP_Price)/1000
+ES_PELLET_Cost_EURh = (ES_PELLET_Pf_imp*ES_PELLET_Price)/1000
+ES_BIOGAS_Cost_EURh = (ES_BIOGAS_Pf_imp*ES_BIOGAS_Price)/1000
+ES_BIOOIL_Cost_EURh = (ES_BIOOIL_Pf_imp*ES_BIOOIL_Price)/1000
+ES_H2_Cost_EURh = (ES_H2_Pf_imp*ES_H2_Price)/1000
+ES_DH_Cost_EURh = (ES_DH_Pf_imp*ES_DH_Price - ES_DH_Pf_exp*ES_DH_Price_exp)/1000
+ES_WASTEHEAT_Cost_EURh = (ES_WASTEHEAT_Pf_imp*ES_WASTEHEAT_Price)/1000
+ES_OTHEREL_Cost_EURh = (ES_OTHEREL_Pf_imp*ES_OTHEREL_Price)/1000
+ES_OTHERTH_Cost_EURh = (ES_OTHERTH_Pf_imp*ES_OTHERTH_Price)/1000
+ES_DUMMY1_Cost_EURh = (ES_DUMMY1_Pf_imp*ES_DUMMY1_Price - ES_DUMMY1_Pf_exp*ES_DUMMY1_Price_exp)/1000
+ES_DUMMY2_Cost_EURh = (ES_DUMMY2_Pf_imp*ES_DUMMY2_Price - ES_DUMMY2_Pf_exp*ES_DUMMY2_Price_exp)/1000
+ES_DUMMY3_Cost_EURh = (ES_DUMMY3_Pf_imp*ES_DUMMY3_Price - ES_DUMMY3_Pf_exp*ES_DUMMY3_Price_exp)/1000
+ES_Cost_EURh = ES_SOLAR_Cost_EURh + ES_SOLART_Cost_EURh + ES_SOLARPV_Cost_EURh + ES_GRID_Cost_EURh + ES_GRID_PV_Cost_EURh + ES_GRID_CHP_Cost_EURh + ES_NG_Cost_EURh + ES_OIL_Cost_EURh + ES_LPG_Cost_EURh + ES_COAL_Cost_EURh + ES_LIGNITE_Cost_EURh + ES_WOODCHIP_Cost_EURh + ES_PELLET_Cost_EURh + ES_BIOGAS_Cost_EURh + ES_BIOOIL_Cost_EURh + ES_H2_Cost_EURh + ES_DH_Cost_EURh + ES_WASTEHEAT_Cost_EURh + ES_OTHEREL_Cost_EURh + ES_OTHERTH_Cost_EURh + ES_DUMMY1_Cost_EURh + ES_DUMMY2_Cost_EURh + ES_DUMMY3_Cost_EURh   ! total, net [EUR/h]
+ES_CostImp_EURh = (ES_SOLAR_Pf_imp*ES_SOLAR_Price + ES_SOLART_Pf_imp*ES_SOLART_Price + ES_SOLARPV_Pf_imp*ES_SOLARPV_Price + ES_GRID_Pf_imp*ES_GRID_Price + ES_NG_Pf_imp*ES_NG_Price + ES_OIL_Pf_imp*ES_OIL_Price + ES_LPG_Pf_imp*ES_LPG_Price + ES_COAL_Pf_imp*ES_COAL_Price + ES_LIGNITE_Pf_imp*ES_LIGNITE_Price + ES_WOODCHIP_Pf_imp*ES_WOODCHIP_Price + ES_PELLET_Pf_imp*ES_PELLET_Price + ES_BIOGAS_Pf_imp*ES_BIOGAS_Price + ES_BIOOIL_Pf_imp*ES_BIOOIL_Price + ES_H2_Pf_imp*ES_H2_Price + ES_DH_Pf_imp*ES_DH_Price + ES_WASTEHEAT_Pf_imp*ES_WASTEHEAT_Price + ES_OTHEREL_Pf_imp*ES_OTHEREL_Price + ES_OTHERTH_Pf_imp*ES_OTHERTH_Price + ES_DUMMY1_Pf_imp*ES_DUMMY1_Price + ES_DUMMY2_Pf_imp*ES_DUMMY2_Price + ES_DUMMY3_Pf_imp*ES_DUMMY3_Price)/1000   ! costs of what is bought [EUR/h]
+ES_Rev_EURh = (ES_GRID_Pf_exp*ES_GRID_Price_exp + ES_GRID_PV_Pf_exp*ES_GRID_PV_Price_exp + ES_GRID_CHP_Pf_exp*ES_GRID_CHP_Price_exp + ES_DH_Pf_exp*ES_DH_Price_exp + ES_DUMMY1_Pf_exp*ES_DUMMY1_Price_exp + ES_DUMMY2_Pf_exp*ES_DUMMY2_Price_exp + ES_DUMMY3_Pf_exp*ES_DUMMY3_Price_exp)/1000   ! revenues of what is sold, positive [EUR/h]
+
+** No printer here: pytrnsys prints the results of the declared sources and the totals in
+** temp\ENERGY_SOURCES_MO.Prt (monthly) and the totals in temp\ENERGY_SOURCES_HR.Prt (hourly).
+
+*******************************
+**END ES_cost_nnc.ddck
+*******************************

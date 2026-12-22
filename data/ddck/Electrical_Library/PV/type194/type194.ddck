@@ -10,6 +10,7 @@
 **                : 10.24 DC udpates for defaultVisibility "local"
 **                : 13.10.2026 MA: printers write .Prt (pytrnsys_process does not read .dat), hourly printer added
 **                  10.12.2026, IG: section "outputs to energy sources balances" (QES_SOLAR, QES_SOLARPV)
+**                  22.12.2026, IG: energy sources declared with @energysources (pytrnsys_gui#657)
 **************************************************************************
 
 ************************************************************************************
@@ -36,12 +37,12 @@ EQUATIONS #
 @energy(in, el, InvLoss) = PvInverterLoss_kW ! Only correct if there is no battery, otherwise the inverter losses have to be accounted for in the battery ddck.
 
 ***********************************
-** outputs to energy sources balances (kW, ABSOLUTE value; energy source acronyms of the DigiSolar naming
-** convention, section 9: ES_SOLAR, ES_SOLART, ES_SOLARPV, ES_GRIDIMP, ..., fuels with QESf / nESf)
+** outputs to energy sources (kW, ABSOLUTE value; pytrnsys sums them with "bool addAutomaticEnergySources True",
+** acronyms of the SPF naming convention section 9.1, conversion in EnergySources_Library_SPF)
 ***********************************
 EQUATIONS 2
-QES_SOLAR = IT_PV_kW*numModPvRoof*areaOneModuleRoof   ! kW, solar radiation on the module area (IT_PV_kW is in kW/m2)
-QES_SOLARPV = MAX(PelPVAC_kW,0)                       ! kW, PV electricity produced (AC, without the night tare of the inverter)
+@energysources(imp, SOLAR, :) = IT_PV_kW*numModPvRoof*areaOneModuleRoof   ! kW, solar radiation on the module area (IT_PV_kW is in kW/m2)
+@energysources(imp, SOLARPV, :) = MAX(PelPVAC_kW,0)                       ! kW, PV electricity produced (AC, without the night tare of the inverter)
 
 ******************************
 ** inputs from other ddck

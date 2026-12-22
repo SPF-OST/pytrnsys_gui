@@ -1,0 +1,96 @@
+*******************************
+**BEGIN ES_CO2_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 22.12.2026
+** Last changes   : 22.12.2026, IG: pytrnsys_gui#657 (energy sources), generated from one table of all sources
+*****************************************
+
+***************************************************************************
+** Description:
+** CO2 of the energy sources: ES_<ACR>_CO2_kgh = (ES_<ACR>_Pf_imp*ES_<ACR>_fCO2_gCO2kWh
+** - ES_<ACR>_Pf_exp*ES_<ACR>_fCO2_exp_gCO2kWh)/1000 [kg/h]; exports are credited with the factor of the grid
+** they replace. Defaults: naming_convention.md 9.3, life cycle CO2eq of GEG 2024 Annex 9 (to check against the
+** source text); the direct combustion CO2 of IPCC 2006 is in the comments. Grid of another country:
+** naming_convention.md 9.4, e.g. deck ES_GRID_fCO2_gCO2kWh 103 (Austria 2024).
+**
+** Include it global, after all components and before end.ddck (the names start with ES_ already), and switch on
+** the energy sources of pytrnsys in the run config:
+**    bool addAutomaticEnergySources True
+**    COMMON$ EnergySources_Library_SPF/<this ddck> global
+** pytrnsys sums what the ddcks declare with @energysources(imp|exp, <source>, :) into ES_<ACR>_Pf_imp (entering)
+** and ES_<ACR>_Pf_exp (leaving) [kW], 0 for a source no ddck declares. Sources (naming_convention.md 9.1):
+**    SOLAR SOLART SOLARPV GRID GRID_PV GRID_CHP NG OIL LPG COAL LIGNITE WOODCHIP
+**    PELLET BIOGAS BIOOIL H2 DH WASTEHEAT OTHEREL OTHERTH DUMMY1 DUMMY2 DUMMY3
+** DUMMY1..3: free sources of a project, with factors and prices set in the config (deck ES_DUMMY1_fPE 1.3).
+** Factors are EQUATIONS, not CONSTANTS, so that a config line can set a value or a variable:
+**    deck ES_GRID_fCO2_gCO2kWh 103     or     deck ES_GRID_fCO2_gCO2kWh GridCO2Hr
+** pytrnsys warns about a deck line whose name is not in the deck (typo).
+***************************************************************************
+
+EQUATIONS #
+** CO2 factors [gCO2eq/kWh], GEG 2024 (IPCC combustion in the comment)
+ES_SOLAR_fCO2_gCO2kWh = 0   ! solar radiation on the gross area (information; SOLART and SOLARPV are part of it); IPCC 0
+ES_SOLART_fCO2_gCO2kWh = 0   ! solar heat produced by the collectors; IPCC 0; fPEtot DIN V 18599-1:2018 Table A.1
+ES_SOLARPV_fCO2_gCO2kWh = 0   ! PV electricity produced; IPCC 0; fPEtot DIN V 18599-1:2018 Table A.1
+ES_GRID_fCO2_gCO2kWh = 560   ! grid electricity; IPCC -; Germany (GEG 2024); per country: naming_convention.md 9.4
+ES_NG_fCO2_gCO2kWh = 240   ! natural gas; IPCC 202
+ES_OIL_fCO2_gCO2kWh = 310   ! heating oil; IPCC 267
+ES_LPG_fCO2_gCO2kWh = 270   ! liquefied petroleum gas; IPCC 227
+ES_COAL_fCO2_gCO2kWh = 400   ! hard coal; IPCC 341
+ES_LIGNITE_fCO2_gCO2kWh = 430   ! lignite; IPCC 364
+ES_WOODCHIP_fCO2_gCO2kWh = 20   ! wood (chips, logs); IPCC 0 (biogenic)
+ES_PELLET_fCO2_gCO2kWh = 20   ! wood pellets; IPCC 0 (biogenic)
+ES_BIOGAS_fCO2_gCO2kWh = 140   ! biogas; IPCC 0 (biogenic); fPE GEG 2024 (DIN: 0.5)
+ES_BIOOIL_fCO2_gCO2kWh = 210   ! bio oil; IPCC 0 (biogenic); fPE GEG 2024 (DIN: 0.5)
+ES_H2_fCO2_gCO2kWh = 300   ! hydrogen; IPCC 0 (direct); grey hydrogen from natural gas (SMR, no capture), derived: CO2 10 kgCO2/kgH2 (IEA, The Future of Hydrogen, 2019) / 33.3 kWh/kg = 300; PE = natural gas 1.1 / SMR efficiency 0.76 = 1.45. Green hydrogen: set the factors of its electricity / its efficiency
+ES_DH_fCO2_gCO2kWh = 0   ! district heat; IPCC -; no default: factors of the network, set them in the config
+ES_WASTEHEAT_fCO2_gCO2kWh = 0   ! waste heat; IPCC -; project-specific, set it in the config
+ES_OTHEREL_fCO2_gCO2kWh = 0   ! other renewable electricity on site (wind, mini hydro); IPCC 0; fPEtot DIN V 18599-1:2018 Table A.1
+ES_OTHERTH_fCO2_gCO2kWh = 0   ! other renewable heat on site (geothermal); IPCC 0; fPEtot DIN V 18599-1:2018 Table A.1
+ES_DUMMY1_fCO2_gCO2kWh = 0   ! free source 1: name it in a comment of the config and set its factors and prices; IPCC 0
+ES_DUMMY2_fCO2_gCO2kWh = 0   ! free source 2: name it in a comment of the config and set its factors and prices; IPCC 0
+ES_DUMMY3_fCO2_gCO2kWh = 0   ! free source 3: name it in a comment of the config and set its factors and prices; IPCC 0
+ES_GRID_fCO2_exp_gCO2kWh = ES_GRID_fCO2_gCO2kWh   ! credit of the GRID exported
+ES_GRID_PV_fCO2_exp_gCO2kWh = ES_GRID_fCO2_gCO2kWh   ! credit of the GRID_PV exported
+ES_GRID_CHP_fCO2_exp_gCO2kWh = ES_GRID_fCO2_gCO2kWh   ! credit of the GRID_CHP exported
+ES_DH_fCO2_exp_gCO2kWh = ES_DH_fCO2_gCO2kWh   ! credit of the DH exported
+ES_DUMMY1_fCO2_exp_gCO2kWh = ES_DUMMY1_fCO2_gCO2kWh   ! credit of the DUMMY1 exported
+ES_DUMMY2_fCO2_exp_gCO2kWh = ES_DUMMY2_fCO2_gCO2kWh   ! credit of the DUMMY2 exported
+ES_DUMMY3_fCO2_exp_gCO2kWh = ES_DUMMY3_fCO2_gCO2kWh   ! credit of the DUMMY3 exported
+
+EQUATIONS #
+** CO2 [kg/h]
+ES_SOLAR_CO2_kgh = (ES_SOLAR_Pf_imp*ES_SOLAR_fCO2_gCO2kWh)/1000
+ES_SOLART_CO2_kgh = (ES_SOLART_Pf_imp*ES_SOLART_fCO2_gCO2kWh)/1000
+ES_SOLARPV_CO2_kgh = (ES_SOLARPV_Pf_imp*ES_SOLARPV_fCO2_gCO2kWh)/1000
+ES_GRID_CO2_kgh = (ES_GRID_Pf_imp*ES_GRID_fCO2_gCO2kWh - ES_GRID_Pf_exp*ES_GRID_fCO2_exp_gCO2kWh)/1000
+ES_GRID_PV_CO2_kgh = (-ES_GRID_PV_Pf_exp*ES_GRID_PV_fCO2_exp_gCO2kWh)/1000
+ES_GRID_CHP_CO2_kgh = (-ES_GRID_CHP_Pf_exp*ES_GRID_CHP_fCO2_exp_gCO2kWh)/1000
+ES_NG_CO2_kgh = (ES_NG_Pf_imp*ES_NG_fCO2_gCO2kWh)/1000
+ES_OIL_CO2_kgh = (ES_OIL_Pf_imp*ES_OIL_fCO2_gCO2kWh)/1000
+ES_LPG_CO2_kgh = (ES_LPG_Pf_imp*ES_LPG_fCO2_gCO2kWh)/1000
+ES_COAL_CO2_kgh = (ES_COAL_Pf_imp*ES_COAL_fCO2_gCO2kWh)/1000
+ES_LIGNITE_CO2_kgh = (ES_LIGNITE_Pf_imp*ES_LIGNITE_fCO2_gCO2kWh)/1000
+ES_WOODCHIP_CO2_kgh = (ES_WOODCHIP_Pf_imp*ES_WOODCHIP_fCO2_gCO2kWh)/1000
+ES_PELLET_CO2_kgh = (ES_PELLET_Pf_imp*ES_PELLET_fCO2_gCO2kWh)/1000
+ES_BIOGAS_CO2_kgh = (ES_BIOGAS_Pf_imp*ES_BIOGAS_fCO2_gCO2kWh)/1000
+ES_BIOOIL_CO2_kgh = (ES_BIOOIL_Pf_imp*ES_BIOOIL_fCO2_gCO2kWh)/1000
+ES_H2_CO2_kgh = (ES_H2_Pf_imp*ES_H2_fCO2_gCO2kWh)/1000
+ES_DH_CO2_kgh = (ES_DH_Pf_imp*ES_DH_fCO2_gCO2kWh - ES_DH_Pf_exp*ES_DH_fCO2_exp_gCO2kWh)/1000
+ES_WASTEHEAT_CO2_kgh = (ES_WASTEHEAT_Pf_imp*ES_WASTEHEAT_fCO2_gCO2kWh)/1000
+ES_OTHEREL_CO2_kgh = (ES_OTHEREL_Pf_imp*ES_OTHEREL_fCO2_gCO2kWh)/1000
+ES_OTHERTH_CO2_kgh = (ES_OTHERTH_Pf_imp*ES_OTHERTH_fCO2_gCO2kWh)/1000
+ES_DUMMY1_CO2_kgh = (ES_DUMMY1_Pf_imp*ES_DUMMY1_fCO2_gCO2kWh - ES_DUMMY1_Pf_exp*ES_DUMMY1_fCO2_exp_gCO2kWh)/1000
+ES_DUMMY2_CO2_kgh = (ES_DUMMY2_Pf_imp*ES_DUMMY2_fCO2_gCO2kWh - ES_DUMMY2_Pf_exp*ES_DUMMY2_fCO2_exp_gCO2kWh)/1000
+ES_DUMMY3_CO2_kgh = (ES_DUMMY3_Pf_imp*ES_DUMMY3_fCO2_gCO2kWh - ES_DUMMY3_Pf_exp*ES_DUMMY3_fCO2_exp_gCO2kWh)/1000
+ES_CO2_kgh = ES_SOLAR_CO2_kgh + ES_SOLART_CO2_kgh + ES_SOLARPV_CO2_kgh + ES_GRID_CO2_kgh + ES_GRID_PV_CO2_kgh + ES_GRID_CHP_CO2_kgh + ES_NG_CO2_kgh + ES_OIL_CO2_kgh + ES_LPG_CO2_kgh + ES_COAL_CO2_kgh + ES_LIGNITE_CO2_kgh + ES_WOODCHIP_CO2_kgh + ES_PELLET_CO2_kgh + ES_BIOGAS_CO2_kgh + ES_BIOOIL_CO2_kgh + ES_H2_CO2_kgh + ES_DH_CO2_kgh + ES_WASTEHEAT_CO2_kgh + ES_OTHEREL_CO2_kgh + ES_OTHERTH_CO2_kgh + ES_DUMMY1_CO2_kgh + ES_DUMMY2_CO2_kgh + ES_DUMMY3_CO2_kgh   ! total [kg/h]
+
+** No printer here: pytrnsys prints the results of the declared sources and the totals in
+** temp\ENERGY_SOURCES_MO.Prt (monthly) and the totals in temp\ENERGY_SOURCES_HR.Prt (hourly).
+
+*******************************
+**END ES_CO2_nnc.ddck
+*******************************

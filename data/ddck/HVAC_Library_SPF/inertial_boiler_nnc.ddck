@@ -10,11 +10,12 @@
 **                  section "outputs to energy sources balances" with the list of the fuels
 **                  11.12.2026, IG: moved to the library as inertial_boiler_nnc.ddck (_nnc: new naming convention),
 **                  project-specific text removed; include it "as <block name of the boiler>" (e.g. as BOI1)
+**                  22.12.2026, IG: energy sources declared with @energysources (pytrnsys_gui#657); fuel chosen with energySource, nESf/QESf removed
 *****************************************
 
 ***************************************************************************
 ** Description:
-** Boiler with thermal inertia (any fuel, nESf; default parameters of an automatic wood chip boiler). Same ports, names and printers as
+** Boiler with thermal inertia (any fuel, chosen with energySource in the run config; default parameters of an automatic wood chip boiler). Same ports, names and printers as
 ** HVAC_Library/Fluid_Heater/type6.ddck (Tset, PBoiNom_kW, POut_kW, PIn_kW, PLoss_kW, TIn, TOut), so the control,
 ** the price and the post-processing work unchanged; no Type, equations only.
 ** The control asks for heat with the boiler flow (MIn > 0: boiler on). The boiler:
@@ -61,22 +62,15 @@ EQUATIONS #
 @energy(in, heat, :) = POut_kW
 
 ***********************************
-** outputs to energy sources balances (naming convention section 9.2), fuel in kW (LHV), ABSOLUTE value
+** outputs to energy sources (kW, ABSOLUTE value; pytrnsys sums them with "bool addAutomaticEnergySources True",
+** acronyms of the SPF naming convention section 9.1, conversion in EnergySources_Library_SPF)
 ***********************************
-** Energy source of the fuel nESf, code of the naming convention section 9.1, set in the run config
-** ("deck <name>nESf ..."). Fuels available:
-**    3 ES_NG natural gas        4 ES_OIL heating oil       5 ES_LPG liquefied petroleum gas
-**    6 ES_COAL hard coal        7 ES_LIGNITE lignite       8 ES_WOODCHIP wood (chips, logs)
-**    9 ES_PELLET wood pellets  10 ES_BIOGAS biogas        11 ES_BIOOIL bio oil
-**   12 ES_H2 hydrogen          20... ES_<NAME> project-specific (add it to the sums of the project)
-** Electricity is not a fuel (no nESf): an electric boiler or heater gives its electricity at the electrical terminal
-** (@pel(El), electrical layer, bus) and writes @energy(in, el, ...) for the energy balance. At the system boundary the
-** electricity appears only once, written by the grid ddck as ES_GRIDIMP (imported) and ES_GRIDEXP (exported); the
-** PV electricity is ES_SOLARPV (PV ddck). So it is never counted twice.
-CONSTANTS 1
-nESf = 8                 ! -, energy source of the fuel, default 8 = ES_WOODCHIP (list above)
+** The fuel is chosen per component in the run config: energySource <name> <source>, e.g. energySource KK1 WOODCHIP
+** Fuels: NG OIL LPG COAL LIGNITE WOODCHIP PELLET BIOGAS BIOOIL H2 DUMMY1 DUMMY2 DUMMY3; NONE: not counted.
+** Electricity is not a fuel: an electric boiler or heater takes it at its electrical terminal (bus) and the grid
+** ddck declares it at the boundary (GRID); give such a component "energySource <name> NONE" so it is not counted twice.
 EQUATIONS 1
-QESf = PFuel_kW            ! kW, fuel at the system boundary, energy source nESf
+@energysources(imp, FUEL, :) = PFuel_kW   ! kW, fuel at the system boundary (LHV)
 
 ***********************************
 ** Parameters
