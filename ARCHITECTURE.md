@@ -44,6 +44,7 @@
    the block existed).
 6. With the block ES, "Update run.config" (`trnsysGUI/configFileUpdater.py`) adds, before `end`, what is missing of
    `bool addAutomaticEnergySources True` (pytrnsys sums the `@energysources` declarations into
-   `ES_<SOURCE>_Pf_imp|exp` and adds them at the end of the deck) and the four conversion ddcks of
-   `EnergySources_Library_SPF`, with a path variable of the config that points to the GUI's ddck library or an added
+   `ES_<SOURCE>_Pf_imp|exp` and adds them at the end of the deck), the exchange rates of the prices
+   (`Currencies_Library_SPF/currencies_nnc`, #658) and the four conversion ddcks of `EnergySources_Library_SPF`,
+   with a path variable of the config that points to the GUI's ddck library or an added
    `string LIBRARY$`. Lines that are there keep their text; commented-out ones count as switched off.

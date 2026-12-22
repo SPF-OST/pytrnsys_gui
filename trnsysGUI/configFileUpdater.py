@@ -16,6 +16,17 @@ ENERGY_SOURCES_LIBRARY_DDCKS = (
     "ES_CO2_nnc",
     "ES_cost_nnc",
 )
+# The exchange rates of the prices of ES_cost_nnc (pytrnsys_gui#658).
+CURRENCIES_LIBRARY_FOLDER = "Currencies_Library_SPF"
+CURRENCIES_LIBRARY_DDCK = "currencies_nnc"
+# What the block ES needs, in the order of the include lines: (folder, ddck).
+_LIBRARY_DDCKS_OF_ENERGY_SOURCES = (
+    (CURRENCIES_LIBRARY_FOLDER, CURRENCIES_LIBRARY_DDCK),
+    *(
+        (ENERGY_SOURCES_LIBRARY_FOLDER, n)
+        for n in ENERGY_SOURCES_LIBRARY_DDCKS
+    ),
+)
 _LIBRARY_VARIABLE = "LIBRARY$"
 
 _PATH_VARIABLE_PATTERN = _re.compile(
@@ -23,7 +34,9 @@ _PATH_VARIABLE_PATTERN = _re.compile(
 )
 _INCLUDE_PATTERN = _re.compile(r"^\s*\w+\$\s+\S")
 _ENERGY_SOURCES_INCLUDE_PATTERN = _re.compile(
-    rf"^\s*\w+\$\s+{ENERGY_SOURCES_LIBRARY_FOLDER}[/\\]ES_\w+", _re.IGNORECASE
+    rf"^\s*\w+\$\s+({ENERGY_SOURCES_LIBRARY_FOLDER}[/\\]ES_\w+"
+    rf"|{CURRENCIES_LIBRARY_FOLDER}[/\\]{CURRENCIES_LIBRARY_DDCK}\b)",
+    _re.IGNORECASE,
 )
 _FLAG_PATTERN = _re.compile(
     r"^\s*bool\s+addAutomaticEnergySources\b", _re.IGNORECASE
@@ -125,7 +138,8 @@ string PROJECT$ "{ddckDirPath}"'''
     def _addEnergySources(self) -> None:
         """What the block ES needs: the totals of the sources that the ddcks declare with `@energysources`
         (`bool addAutomaticEnergySources True`, pytrnsys) and the library ddcks that convert them into fuel mass,
-        primary energy, CO2 and costs, global, after the components and before `end`. Lines already there (also with
+        primary energy, CO2 and costs, with the exchange rates of the prices (`currencies_nnc`), global, after the
+        components and before `end`. Lines already there (also with
         another path variable) keep their text but move before `end`, as the include lines of the project are
         written anew; commented-out ones stay where they are: the user switched them off.
         """
@@ -141,16 +155,14 @@ string PROJECT$ "{ddckDirPath}"'''
             and l != _ENERGY_SOURCES_COMMENT
         ]
 
-        missingDdckNames = [
-            n
-            for n in ENERGY_SOURCES_LIBRARY_DDCKS
+        missingDdcks = [
+            (f, n)
+            for f, n in _LIBRARY_DDCKS_OF_ENERGY_SOURCES
             if not any(
                 _re.search(rf"[/\\]{n}\b", l, _re.IGNORECASE)
                 for l in includeLines
             )
-            and not self._hasLineMatching(
-                rf"^\s*#.*{ENERGY_SOURCES_LIBRARY_FOLDER}[/\\]{n}\b"
-            )
+            and not self._hasLineMatching(rf"^\s*#.*{f}[/\\]{n}\b")
         ]
         hasCommentedOutFlag = self._hasLineMatching(
             r"^\s*#.*\baddAutomaticEnergySources\b"
@@ -160,11 +172,10 @@ string PROJECT$ "{ddckDirPath}"'''
         if not flagLines and not hasCommentedOutFlag:
             newLines.append("bool addAutomaticEnergySources True")
         newLines += includeLines
-        if missingDdckNames:
+        if missingDdcks:
             libraryVariable = self._getOrAddLibraryVariable()
             newLines += [
-                f"{libraryVariable} {ENERGY_SOURCES_LIBRARY_FOLDER}/{n} global"
-                for n in missingDdckNames
+                f"{libraryVariable} {f}/{n} global" for f, n in missingDdcks
             ]
         if len(newLines) == 1:
             return

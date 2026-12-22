@@ -89,9 +89,10 @@ class TestEnergySources:
             lines.index(f'string PROJECT$ "{configFilePath.parent / "ddck"}"')
             + 1
         )
-        assert lines[-7:] == [
+        assert lines[-8:] == [
             "# energy sources (block ES), pytrnsys_gui#657",
             "bool addAutomaticEnergySources True",
+            "LIBRARY$ Currencies_Library_SPF/currencies_nnc global",
             "LIBRARY$ EnergySources_Library_SPF/ES_mass_nnc global",
             "LIBRARY$ EnergySources_Library_SPF/ES_PE_nnc global",
             "LIBRARY$ EnergySources_Library_SPF/ES_CO2_nnc global",
@@ -120,6 +121,24 @@ class TestEnergySources:
         assert text.count("es_pe_nnc") + text.count("ES_PE_nnc") == 1
         assert "COMMON$ EnergySources_Library_SPF/ES_CO2_nnc global" in text
         assert "COMMON$ EnergySources_Library_SPF/ES_cost_nnc global" in text
+        assert "COMMON$ Currencies_Library_SPF/currencies_nnc global" in text
+
+    def testExistingCurrenciesLineIsKept(
+        self, tmp_path  # pylint: disable=invalid-name
+    ) -> None:
+        configFilePath = self._createProject(tmp_path)
+        libraryDirPath = _cfu.getDdckLibraryDirPath()
+        configFilePath.write_text(
+            f'string COMMON$ "{libraryDirPath}"\n'
+            "COMMON$ Currencies_Library_SPF\\Currencies_nnc global\n"
+        )
+
+        _cfu.ConfigFileUpdater(configFilePath).updateConfig(True)
+        _cfu.ConfigFileUpdater(configFilePath).updateConfig(True)
+
+        text = configFilePath.read_text()
+        assert text.lower().count("currencies_nnc") == 1
+        assert "COMMON$ Currencies_Library_SPF\\Currencies_nnc global" in text
 
     def testNothingIsAddedWithoutTheBlock(
         self, tmp_path  # pylint: disable=invalid-name
