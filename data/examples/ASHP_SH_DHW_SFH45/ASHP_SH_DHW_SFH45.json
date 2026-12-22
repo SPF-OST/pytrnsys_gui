@@ -1206,12 +1206,28 @@
             "GlobalId": 76,
             "__idDct__": true,
             "globalConnID": 35,
-            "trnsysID": 54
+            "trnsysID": 55
         },
         "Strings": {
             "DiagramName": "ASHP_SH_DHW_SFH45.json",
             "ProjectFolder": "C:\\Daten\\GIT\\pytrnsys_gui\\data\\examples\\ASHP_SH_DHW_SFH45",
             "__nameDct__": true
+        },
+        "Block-37": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -1331.0,
+                -593.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 54
         }
     },
     "hydraulicLoops": [

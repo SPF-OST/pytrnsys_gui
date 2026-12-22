@@ -2572,12 +2572,28 @@
             "GlobalId": 11291,
             "__idDct__": true,
             "globalConnID": 2790,
-            "trnsysID": 3859
+            "trnsysID": 3860
         },
         "Strings": {
             "DiagramName": "ex-hx-two-flow-solver-parameter-lines_complex_99.json",
             "ProjectFolder": "C:\\Users\\damian.birchler\\src\\pytrnsys\\pytrnsys_gui\\tests\\trnsysGUI\\diagram\\data\\tests\\ex-hx-two-flow-solver-parameter-lines_complex_99\\ex-hx-two-flow-solver-parameter-lines_complex_99",
             "__nameDct__": true
+        },
+        "Block-95": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -1252.0,
+                -828.9583333333331
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 3859
         }
     },
     "hydraulicLoops": [

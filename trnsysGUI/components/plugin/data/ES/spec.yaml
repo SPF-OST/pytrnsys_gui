@@ -1,4 +1,5 @@
 defaultName: ES
-description: "Energy sources and costs: sums of the energy sources at the system boundary (fuels, grid import / export, solar) with their prices, CO2 and primary energy (no ports)"
+description: "Energy sources and costs: conversion ddcks of EnergySources_Library_SPF (listed in library_ddcks.md) and the costs of the project (ddck folder ES; no ports)"
 standalone: true
+single: true
 size: [100, 100]

@@ -15,7 +15,9 @@ import PyQt5.QtWidgets as _qtw
 import pytrnsys.trnsys_util.deckUtils as _du
 
 import trnsysGUI as _tgui
+import trnsysGUI.blockItems.getBlockItem as _gbi
 import trnsysGUI.components.factory as _cfactory
+import trnsysGUI.components.singleBlocks as _sblocks
 import trnsysGUI.connection.connectors.doublePipeConnectorBase as _dctor
 import trnsysGUI.connection.names as _cnames
 import trnsysGUI.console as _con
@@ -121,7 +123,6 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
         if loadValue == "new" or loadValue == "json":
             self.copyGenericFolder(self.projectFolder)
             self.createHydraulicDir(self.projectFolder)
-            self.createWeatherAndControlDirs(self.projectFolder)
 
         self.loggingTextEdit = _qtw.QPlainTextEdit()
         self.loggingTextEdit.setReadOnly(True)
@@ -194,6 +195,10 @@ class Editor(_qtw.QWidget, _ip.HasInternalPipingsProvider):
             )
         elif loadValue == "json":
             self._decodeDiagram(jsonPath, loadValue=loadValue)
+        elif loadValue == "new":
+            # weather and control always have their block and folder (#664)
+            self.addSingleBlock(_sblocks.WEATHER, _qtc.QPointF(0, 0))
+            self.addSingleBlock(_sblocks.CONTROL, _qtc.QPointF(160, 0))
 
         self.pipeCrossingsOverlay = self._createPipeCrossingsOverlay()
 
@@ -688,7 +693,10 @@ weatherTcwAvg=1
 
     def _getMassFlowContributors(self) -> _tp.Sequence[_ip.HasInternalPiping]:
         massFlowContributors = [
-            o for o in self.trnsysObj if isinstance(o, _ip.HasInternalPiping)
+            o
+            for o in self.trnsysObj
+            if isinstance(o, _ip.HasInternalPiping)
+            and not getattr(o, "isStandalone", False)
         ]
         return massFlowContributors
 
@@ -816,9 +824,10 @@ weatherTcwAvg=1
         return exportPath
 
     def _getUserControlDdckPath(self, fileName: str) -> _pl.Path:
-        return (
-            _pl.Path(self.projectFolder) / "ddck" / "user_control" / fileName
+        ddckDirPath = _sblocks.getDdckDirPath(
+            _pl.Path(self.projectFolder), _sblocks.CONTROL
         )
+        return ddckDirPath / fileName
 
     def _writeUserControlDdck(
         self, exportPath: _pl.Path, content: str
@@ -908,7 +917,7 @@ weatherTcwAvg=1
         # their exports don't change until the project is switched.
         self.massFlowSolver = self._decodeMassFlowSolver(blocklist, filename)
 
-        blockFolderNames = []
+        oldSymbols = []
 
         for j in blocklist["Blocks"]:
             for k in j:
@@ -916,7 +925,6 @@ weatherTcwAvg=1
                     k.setParent(self)
                     k.changeSize()
                     self.diagramScene.addItem(k)
-                    blockFolderNames.append(k.displayName)
 
                 if isinstance(k, StorageTank):
                     k.updateImage()
@@ -926,6 +934,9 @@ weatherTcwAvg=1
                     self.diagramScene.addItem(k)
 
                 if isinstance(k, dict):
+                    if "__oldSymbol__" in k:
+                        oldSymbols.append(k)
+
                     if "__idDct__" in k:
                         # here we don't set the ids because the copyGroup would need access to idGen
                         self.logger.debug(
@@ -940,36 +951,6 @@ weatherTcwAvg=1
                         self.logger.debug("Found the name dict while loading")
                         if loadValue == "load":
                             self.diagramName = k["DiagramName"]
-
-        blockFolderNames.append("generic")
-        blockFolderNames.append("hydraulic")
-        blockFolderNames.append("weather")
-        blockFolderNames.append("user_control")
-        blockFolderNames.append("electrical")
-
-        ddckFolder = os.path.join(self.projectFolder, "ddck")
-        ddckFolders = os.listdir(ddckFolder)
-        additionalFolders = []
-
-        for folder in ddckFolders:
-            if folder not in blockFolderNames and "StorageTank" not in folder:
-                folderPath = _pl.Path(ddckFolder) / folder
-                if folderPath.is_dir() and not any(folderPath.iterdir()):
-                    # empty folder of a component that was dropped but never saved: nothing to keep
-                    folderPath.rmdir()
-                    continue
-                additionalFolders.append(folder)
-
-        if len(additionalFolders) > 0:
-            if len(additionalFolders) == 1:
-                message = "The following ddck folder does not have a corresponding component in the diagram:"
-            else:
-                message = "The following ddck folders do not have a corresponding component in the diagram:"
-
-            for folder in additionalFolders:
-                message += "\n\t" + folder
-
-            _qtw.QMessageBox.warning(None, "Orphaned ddck folders", message)
 
         for t in self.trnsysObj:
             t.assignIDsToUninitializedValuesAfterJsonFormatMigration(
@@ -988,6 +969,51 @@ weatherTcwAvg=1
         _econn.decodeConnections(self, serializedElectricalConnections)
 
         self._setHydraulicLoopsOnStorageTanks()
+
+        # the Weather and Control pictures of older diagrams become the blocks WTH and CTR (#664)
+        for oldSymbol in oldSymbols:
+            x, y = oldSymbol["position"]
+            self.addSingleBlock(oldSymbol["__oldSymbol__"], _qtc.QPointF(x, y))
+
+        self._offerMigrationOfLegacyFolders()
+        self._warnAboutOrphanedDdckFolders()
+
+    def _warnAboutOrphanedDdckFolders(self) -> None:
+        blockFolderNames = [
+            b.displayName for b in self.trnsysObj if isinstance(b, BlockItem)
+        ]
+        blockFolderNames.append("generic")
+        blockFolderNames.append("hydraulic")
+        blockFolderNames.append("electrical")
+        # Windows and pytrnsys don't distinguish the case of folder names (`SELFCONS` = `SelfCons`)
+        lowerCaseBlockFolderNames = {n.lower() for n in blockFolderNames}
+
+        ddckFolder = os.path.join(self.projectFolder, "ddck")
+        ddckFolders = os.listdir(ddckFolder)
+        additionalFolders = []
+
+        for folder in ddckFolders:
+            if (
+                folder.lower() not in lowerCaseBlockFolderNames
+                and "StorageTank" not in folder
+            ):
+                folderPath = _pl.Path(ddckFolder) / folder
+                if folderPath.is_dir() and not any(folderPath.iterdir()):
+                    # empty folder of a component that was dropped but never saved: nothing to keep
+                    folderPath.rmdir()
+                    continue
+                additionalFolders.append(folder)
+
+        if len(additionalFolders) > 0:
+            if len(additionalFolders) == 1:
+                message = "The following ddck folder does not have a corresponding component in the diagram:"
+            else:
+                message = "The following ddck folders do not have a corresponding component in the diagram:"
+
+            for folder in additionalFolders:
+                message += "\n\t" + folder
+
+            _qtw.QMessageBox.warning(None, "Orphaned ddck folders", message)
 
     @staticmethod
     def _decodeFluids(blocklist: _tp.Mapping[str, _tp.Any]) -> _hlm.Fluids:
@@ -1130,6 +1156,10 @@ weatherTcwAvg=1
 
     # Dialog calls
     def showBlockDlg(self, blockItem: BlockItem) -> None:
+        if getattr(blockItem, "isSingle", False):
+            # WTH, CTR, ES: the name is the ddck folder that run configs include
+            return
+
         renameHelper = self._createRenameHelper()
         dialog = BlockDlg(blockItem, renameHelper, self.projectFolder)
         dialog.exec()
@@ -1205,19 +1235,79 @@ weatherTcwAvg=1
         if not os.path.exists(hydraulicFolder):
             os.makedirs(hydraulicFolder)
 
-    def createWeatherAndControlDirs(self, projectFolder):
+    def findBlockOfType(self, typeName: str) -> BlockItem | None:
+        for blockItem in self.trnsysObj:
+            if isinstance(blockItem, BlockItem) and blockItem.name == typeName:
+                return blockItem
+        return None
 
-        ddckFolder = os.path.join(projectFolder, "ddck")
-        weatherFolder = os.path.join(ddckFolder, "weather")
-        controlFolder = os.path.join(ddckFolder, "user_control")
+    def addSingleBlock(
+        self, typeName: str, scenePosition: _qtc.QPointF
+    ) -> BlockItem | None:
+        """Places the block WTH, CTR or ES (at most one each, named as its ddck folder), unless there is one."""
+        if self.findBlockOfType(typeName):
+            return None
 
-        if not os.path.exists(weatherFolder):
-            self.logger.info("Creating " + weatherFolder)
-            os.makedirs(weatherFolder)
+        blockItem = _gbi.createBlockItem(typeName, self, self.namesManager)
+        _sblocks.createDdckFolder(_pl.Path(self.projectFolder), typeName)
+        self.trnsysObj.append(blockItem)
+        blockItem.setPos(scenePosition)
+        self.diagramScene.addItem(blockItem)
+        if self.isFrozen:
+            blockItem.setFlag(blockItem.ItemIsMovable, False)
+        blockItem.oldPos = blockItem.scenePos()
+        return blockItem
 
-        if not os.path.exists(controlFolder):
-            self.logger.info("Creating " + controlFolder)
-            os.makedirs(controlFolder)
+    def _offerMigrationOfLegacyFolders(self) -> None:
+        """Projects from before #664 keep the weather in `ddck/weather` and the control in `ddck/user_control`."""
+        projectDirPath = _pl.Path(self.projectFolder)
+        legacyFolderNames = _sblocks.getLegacyFolderNames(projectDirPath)
+        if not legacyFolderNames:
+            return
+
+        moves = "\n".join(
+            f"\tddck/{n} -> ddck/{_sblocks.getBlockTypeNameForLegacyFolder(n)}"
+            for n in legacyFolderNames
+        )
+        answer = _qtw.QMessageBox.question(
+            None,
+            "Migrate weather and control folders",
+            "The weather and the control of a project are now in the folders of the blocks WTH and CTR.\n\n"
+            f"Move\n{moves}\n\n"
+            "and change the include lines of the run configs (*.config) in the project folder? The namespaces stay "
+            "the same (`as weather`, `as user_control`), so the results don't change. The project is saved.",
+        )
+        if answer != _qtw.QMessageBox.Yes:
+            return
+
+        result = _sblocks.migrateLegacyFolders(projectDirPath)
+        for folderName in result.movedFolders:
+            typeName = _sblocks.getBlockTypeNameForLegacyFolder(folderName)
+            self.addSingleBlock(typeName, self._getPositionForNewSingleBlock())
+
+        message = f"Moved: {', '.join(result.movedFolders)}."
+        if result.changedConfigFiles:
+            message += f"\nChanged run configs: {', '.join(result.changedConfigFiles)}."
+        if result.notMovedFiles:
+            message += (
+                "\n\nNot moved, because a file of the same name is in the new folder:\n\t"
+                + "\n\t".join(result.notMovedFiles)
+            )
+        self.logger.info(message)
+        _qtw.QMessageBox.information(
+            None, "Weather and control folders migrated", message
+        )
+        self.saveProject(showWarning=False)
+
+    def _getPositionForNewSingleBlock(self) -> _qtc.QPointF:
+        """Above the diagram, next to each other."""
+        itemsRect = self.diagramScene.itemsBoundingRect()
+        nSingleBlocks = sum(
+            1
+            for b in self.trnsysObj
+            if isinstance(b, BlockItem) and _gbi.isSinglePluginType(b.name)
+        )
+        return itemsRect.topLeft() + _qtc.QPointF(160 * nSingleBlocks, -200)
 
     def editHydraulicLoop(self, singlePipeConnection: SinglePipeConnection):
         assert isinstance(singlePipeConnection.fromPort, SinglePipePortItem)

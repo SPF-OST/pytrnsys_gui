@@ -4,6 +4,8 @@ import collections.abc as _cabc
 import functools as _ft
 import pathlib as _pl
 
+import trnsysGUI.components.singleBlocks as _sblocks
+
 
 class ConfigFileUpdater:
     def __init__(self, configFilePath: _pl.Path) -> None:  # type: ignore[name-defined]
@@ -65,12 +67,23 @@ string PROJECT$ "{ddckDirPath}"'''
 
         for i, ddckFilePath in enumerate(sortedDdckFilePaths):
             ddckFilePathWithoutSuffix = ddckFilePath.with_suffix("")
-            self.lines.insert(
-                lineDdck + 2 + i, f"PROJECT$ {ddckFilePathWithoutSuffix}"
-            )
+            line = f"PROJECT$ {ddckFilePathWithoutSuffix}"
+            namespace = self._getNamespace(ddckFilePath)
+            if namespace:
+                line += f" as {namespace}"
+            self.lines.insert(lineDdck + 2 + i, line)
 
         newConfigFileContents = "\n".join(self.lines)
         self._configFilePath.write_text(newConfigFileContents)
+
+    @staticmethod
+    def _getNamespace(relativeDdckFilePath: _pl.Path) -> str | None:
+        """The ddcks of the blocks WTH and CTR keep the namespaces of the former folders `weather` and `user_control`
+        (pytrnsys would take the folder name)."""
+        folderName = relativeDdckFilePath.parts[0].upper()
+        if len(relativeDdckFilePath.parts) < 2:
+            return None
+        return _sblocks.NAMESPACES.get(folderName)
 
     @staticmethod
     def _getSortedDdckFilePaths(

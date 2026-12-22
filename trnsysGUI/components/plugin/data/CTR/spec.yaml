@@ -1,0 +1,5 @@
+defaultName: CTR
+description: "Control: ddcks of the control, including the exports user_control_default and pump_consumption_default (ddck folder CTR; no ports)"
+standalone: true
+single: true
+size: [120, 120]

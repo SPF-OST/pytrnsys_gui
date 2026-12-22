@@ -37,6 +37,8 @@ class PluginComponent(
         self._internalPiping = createdInternalPiping.internalPiping
 
         self.electricalTerminalSpecs = plugin.electricalTerminals
+        self.isStandalone = plugin.standalone
+        self.isSingle = plugin.single
 
         self._imageAccessor = plugin.graphics.accessor
         self.w = plugin.graphics.size.width
