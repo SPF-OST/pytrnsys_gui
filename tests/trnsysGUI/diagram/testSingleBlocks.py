@@ -15,6 +15,7 @@ import trnsysGUI.BlockItem as _bi
 import trnsysGUI.GraphicalItem as _gi
 import trnsysGUI.mainWindow as _mw
 import trnsysGUI.project as _prj
+import trnsysGUI.recentProjectsHandler as _rph
 
 
 def _graphicalItem(
@@ -93,6 +94,12 @@ def _createMainWindow(qtbot, monkeypatch, project: _prj.Project) -> _mw.MainWind
         _mw.MainWindow,  # type: ignore[attr-defined]
         "closeEvent",
         lambda _, closeEvent: closeEvent.accept(),
+    )
+    # Saving a project adds it to the recent projects of the user's settings, which don't exist on the CI.
+    monkeypatch.setattr(
+        _rph.RecentProjectsHandler,
+        _rph.RecentProjectsHandler.addProject.__name__,
+        lambda path: None,
     )
     logger = _ulog.getOrCreateCustomLogger("root", "DEBUG")  # type: ignore[attr-defined]
     mainWindow = _mw.MainWindow(logger, project)  # type: ignore[attr-defined]
