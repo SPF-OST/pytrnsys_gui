@@ -5,6 +5,7 @@ import uuid as _uuid
 import dataclasses_jsonschema as _dcj
 
 import pytrnsys.utils.serialization as _ser
+import trnsysGUI.connection.ambientTemperatures as _ambient
 import trnsysGUI.connection.singlePipeDefaultValues as _defaults
 import trnsysGUI.connection.values as _values
 import trnsysGUI.serialization as _gser
@@ -205,8 +206,8 @@ class ConnectionModelVersion3(
 
 
 @_dc.dataclass
-class ConnectionModel(
-    _gser.ConnectionItemUpgradableJsonSchemaMixin
+class ConnectionModelVersion4(
+    _ser.UpgradableJsonSchemaMixin
 ):  # pylint: disable=too-many-instance-attributes
     connectionId: int
     name: str
@@ -231,10 +232,10 @@ class ConnectionModel(
     @classmethod
     def upgrade(
         cls, superseded: _ser.UpgradableJsonSchemaMixinVersion0
-    ) -> "ConnectionModel":
+    ) -> "ConnectionModelVersion4":
         assert isinstance(superseded, ConnectionModelVersion3)
 
-        return ConnectionModel(
+        return ConnectionModelVersion4(
             superseded.connectionId,
             superseded.name,
             superseded.id,
@@ -253,3 +254,56 @@ class ConnectionModel(
     @classmethod
     def getVersion(cls) -> _uuid.UUID:
         return _uuid.UUID("74032e79-2abc-4fcf-9328-5d697ef31023")
+
+
+@_dc.dataclass
+class ConnectionModel(
+    _gser.ConnectionItemUpgradableJsonSchemaMixin
+):  # pylint: disable=too-many-instance-attributes
+    connectionId: int
+    name: str
+    id: int  # pylint: disable=invalid-name
+    segmentsCorners: _tp.List[_tp.Tuple[float, float]]
+    labelPos: _tp.Tuple[float, float]
+    massFlowLabelPos: _tp.Tuple[float, float]
+    fromPortId: int
+    toPortId: int
+    trnsysId: int
+    diameterInCm: _values.Value
+    uValueInWPerM2K: _values.Value
+    lengthInM: _values.Value
+    shallBeSimulated: bool
+    ambientTemperature: _values.Value
+
+    @classmethod
+    def getSupersededClass(
+        cls,
+    ) -> _tp.Type[_ser.UpgradableJsonSchemaMixinVersion0]:
+        return ConnectionModelVersion4
+
+    @classmethod
+    def upgrade(
+        cls, superseded: _ser.UpgradableJsonSchemaMixinVersion0
+    ) -> "ConnectionModel":
+        assert isinstance(superseded, ConnectionModelVersion4)
+
+        return ConnectionModel(
+            superseded.connectionId,
+            superseded.name,
+            superseded.id,
+            superseded.segmentsCorners,
+            superseded.labelPos,
+            superseded.massFlowLabelPos,
+            superseded.fromPortId,
+            superseded.toPortId,
+            superseded.trnsysId,
+            superseded.diameterInCm,
+            superseded.uValueInWPerM2K,
+            superseded.lengthInM,
+            superseded.shallBeSimulated,
+            _values.Variable(_ambient.LEGACY_VARIABLE_NAME),
+        )
+
+    @classmethod
+    def getVersion(cls) -> _uuid.UUID:
+        return _uuid.UUID("1137f413-0b20-4c08-8da3-23f7607bd17b")

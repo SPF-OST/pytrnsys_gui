@@ -209,6 +209,30 @@ deck weatheraziSurfUser_1 -12.5
 deck weatherusePOAmeas 0    # 1: measured plane-of-array irradiance on surface 1 (validation)
 ```
 
+## Ambient temperatures of pipes
+
+Every weather base ddck (`weather_data_base*.ddck`) defines four temperatures that a single pipe of the GUI can lose
+heat to (hydraulic loop dialog, column **Ambient**):
+
+| Ambient | Variable | Used as | Value |
+|---|---|---|---|
+| Outdoor air | `tAmb` | `weatherTamb` | weather data |
+| Ground | `Tground` | `weatherTground` | Type 77 (Kusuda) at `depthGround` = 1 m, from `TambAvg`, `dTambAmpl`, `tTambShift` of the site ddck |
+| Room | `tRoom` | `weatherTroom` | 15 degC, e.g. plant room |
+| User | `tUser` | `weatherTuser` | 20 degC, free |
+
+Room and User are constants: change them in the run config, or replace them with an equation in a project's own copy:
+
+```
+deck weathertRoom 18
+deck weathertUser 8      # e.g. a cold pipe channel
+```
+
+`weather_data_base_global.ddck` is not prefixed, so it defines `weatherTamb`, `weatherTground`, `weatherTroom` and
+`weatherTuser` directly. A project with its own copy of an older weather ddck must add these before its pipes can use
+them. Pipes of projects saved before this option keep `TRoomStore` (from `user_control.ddck`), as do the storage
+tanks (per tank: `deck <tank>TRoomStore weatherTroom`).
+
 ## Equations used by the converters (`weather_standard.py`)
 
 All radiation values are interval averages; the sun position is taken at the middle of the interval.

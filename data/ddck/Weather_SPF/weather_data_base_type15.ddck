@@ -163,6 +163,40 @@ tAmb = Tamb_Met     ! Dry bulb temperature
 RHamb_1 = RHamb_100/100
 tMains = [30,5]     ! Mains water temperature calculated by Type 15 [°C]
 
+** Ground temperature (Type 77, Kusuda & Achenbach 1965: annual sine of the surface temperature damped and delayed
+** with the depth). Surface temperature = air temperature: mean TambAvg, amplitude dTambAmpl, minimum at tTambShift
+** (site ddck, hours -> days). Soil: moist sandy / loamy soil (VDI 4640 order of magnitude), change with
+** deck weatherkSoil / weatherrhoSoil / weathercpSoil / weatherdepthGround. Output Tground (degC), used e.g. as the
+** ambient temperature of buried pipes ($weatherTground).
+CONSTANTS #
+depthGround = 1.0        ! m, depth of the ground temperature (buried pipes: about 1 m)
+kSoil = 1.5*3.6          ! kJ/h.m.K (1.5 W/m.K)
+rhoSoil = 1800           ! kg/m3
+cpSoil = 1.0             ! kJ/kg.K
+dayTambMin = tTambShift/24   ! d, day of the minimum surface temperature
+
+UNIT 28 TYPE 77     ! Simple ground temperature model
+PARAMETERS 8
+1                ! 1: number of depths
+TambAvg          ! 2: mean surface temperature, degC
+dTambAmpl        ! 3: amplitude of the surface temperature, K
+dayTambMin       ! 4: day of the minimum surface temperature, d
+kSoil            ! 5: thermal conductivity of the soil, kJ/h.m.K
+rhoSoil          ! 6: density of the soil, kg/m3
+cpSoil           ! 7: specific heat of the soil, kJ/kg.K
+depthGround      ! 8: depth, m
+
+EQUATIONS 1
+Tground = [28,1]   ! ground temperature at depthGround, degC
+
+** Ambient temperatures of pipes (pytrnsys_gui, hydraulic loop dialog, column Ambient: Room, Outdoor air, Ground,
+** User): outdoor air tAmb and ground Tground (above), room tRoom and a free one tUser.
+** tRoom and tUser are constants: change them with "deck weathertRoom <value>" / "deck weathertUser <value>" in
+** run.config, or replace them with an equation.
+CONSTANTS 2
+tRoom = 15     ! degC, room of the pipes, e.g. plant room
+tUser = 20     ! degC, free ambient temperature of pipes, set by the user
+
 EQUATIONS #    ! sky temperature (formerly Type 69)
 Tsky = [30,4]     ! effective sky temperature (°C)
 dTsky = Tsky - Tamb     ! delta-T from sky to ambient (K)

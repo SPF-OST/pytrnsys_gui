@@ -6,6 +6,7 @@ import dataclasses as _dc
 import typing as _tp
 import collections.abc as _cabc
 
+import trnsysGUI.connection.values as _values
 import trnsysGUI.hydraulicLoops.connectionsDefinitionMode as _cdm
 from trnsysGUI.hydraulicLoops import _serialization as _ser
 
@@ -20,6 +21,7 @@ class Connection:
     uValueInWPerM2K: float
     lengthInM: float
     shallBeSimulated: bool
+    ambientTemperature: _values.Value
     connection: _spc.SinglePipeConnection
 
 
