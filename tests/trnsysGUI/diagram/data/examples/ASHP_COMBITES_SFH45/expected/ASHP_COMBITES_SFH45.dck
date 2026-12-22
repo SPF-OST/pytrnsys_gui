@@ -1161,7 +1161,7 @@ RadMfrBuiRd RadPRdIn_KW  RadPheatBui_kW
 Time RadTRdFl TRad RadImbRad
 RadMfrBuiRd RadPRdIn_KW  RadPheatBui_kW
 **********************************************************************
-** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\ASHP_COMBITES_SFH45\ASHP_COMBITES_SFH45\ddck\user_control 
+** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\ASHP_COMBITES_SFH45\ASHP_COMBITES_SFH45\ddck\CTR 
 **********************************************************************
 *************************************
 **BEGIN user_control.ddck
@@ -2093,7 +2093,7 @@ TPuCond_Val TWtSp_Tee3 TVal3_Rad TRad_Pump TTee5_Val3 TPuSh_Tee5 TTee3_Tes2 TTee
 TTes2_MixSh TTes2_MixDhw TMixDhw_WtTp TMixHp_Tes2 TMixHp_Tes22 TAshp_PuCond TTee3_MixDhw TTes2_Tee
 TTes2_Tee2 TTee_Ashp
 **********************************************************************
-** pump_consumption_default.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\ASHP_COMBITES_SFH45\ASHP_COMBITES_SFH45\ddck\user_control 
+** pump_consumption_default.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\ASHP_COMBITES_SFH45\ASHP_COMBITES_SFH45\ddck\CTR 
 **********************************************************************
 **************************************
 **BEGIN pump_consumption_default.ddck

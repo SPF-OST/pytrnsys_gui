@@ -1,0 +1,5 @@
+defaultName: ES
+description: "Energy sources and costs: conversion ddcks of EnergySources_Library_SPF (listed in library_ddcks.md) and the costs of the project (ddck folder ES; no ports)"
+standalone: true
+single: true
+size: [100, 100]

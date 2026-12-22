@@ -2126,12 +2126,28 @@
             "GlobalId": 527,
             "__idDct__": true,
             "globalConnID": 265,
-            "trnsysID": 436
+            "trnsysID": 437
         },
         "Strings": {
             "DiagramName": "icegrid.json",
             "ProjectFolder": "C:\\Users\\damian.birchler\\src\\pytrnsys\\wd1\\pytrnsys_gui\\data\\examples\\icegrid",
             "__nameDct__": true
+        },
+        "Block-78": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -504.0,
+                -240.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 436
         }
     },
     "hydraulicLoops": [

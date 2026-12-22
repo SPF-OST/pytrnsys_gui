@@ -10,6 +10,7 @@ import trnsysGUI.connection.doublePipeConnection as _dpc
 import trnsysGUI.connection.singlePipeConnection as _spc
 import trnsysGUI.connection.undo as _cundo
 import trnsysGUI.doublePipePortItem as _dbi
+import trnsysGUI.images as _img
 import trnsysGUI.singlePipePortItem as _spi
 
 
@@ -68,6 +69,17 @@ class Decoder(_json.JSONDecoder):
                 elif ".__BlockDict__" in i:
                     componentType = i["BlockName"]
                     self.logger.debug("Found a block ")
+
+                    blockTypeName = self._getBlockTypeNameOfOldSymbol(i)
+                    if blockTypeName:
+                        # placed as a block by the editor once the ids are restored (#664)
+                        resBlockList.append(
+                            {
+                                "__oldSymbol__": blockTypeName,
+                                "position": i["BlockPosition"],
+                            }
+                        )
+                        continue
 
                     if componentType == "GraphicalItem":
                         blockItem = _gbi.createBlockItem(
@@ -159,6 +171,18 @@ class Decoder(_json.JSONDecoder):
             return resBlockList, resConnList
 
         return arr
+
+    @staticmethod
+    def _getBlockTypeNameOfOldSymbol(i) -> str | None:
+        """The Weather and Control symbols (pictures) of older diagrams become the blocks WTH and CTR."""
+        if i["BlockName"] != "GraphicalItem":
+            return None
+        imageSource = i.get("ImageSource")
+        if imageSource == _img.WEATHER_SVG.getResourcePath():
+            return "WTH"
+        if imageSource == _img.CONTROL_SVG.getResourcePath():
+            return "CTR"
+        return None
 
     @staticmethod
     def _getPortIds(i):

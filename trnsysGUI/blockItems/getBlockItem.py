@@ -50,11 +50,10 @@ from trnsysGUI.teePieces.doublePipeTeePiece import DoublePipeTeePiece
 from trnsysGUI.teePieces.teePiece import TeePiece
 from trnsysGUI.water import Water
 
-import trnsysGUI.imageAccessor as _ia
-import trnsysGUI.images as _img
 import trnsysGUI.electrical.terminals as _et
 import trnsysGUI.components.pluginComponent as _pcomp
 import trnsysGUI.components.plugin.factory as _pfactory
+import trnsysGUI.components.plugin.plugin as _pplugin
 
 
 if _tp.TYPE_CHECKING:
@@ -129,23 +128,17 @@ def createBlockItem(
     if componentTypeName == "GraphicalItem":
         return GraphicalItem(editor)
 
-    symbolImageAccessor = _getSymbolImageAccessor(componentTypeName)
-    if symbolImageAccessor is not None:
-        return GraphicalItem(
-            editor,
-            imageAccessor=symbolImageAccessor,
-            size=(120, 120),
-        )
-
     if componentTypeName in blockItems:
         parts = blockItems[componentTypeName]
         clazz = parts["blockItem"]
         baseDisplayName = parts["baseDisplayName"]
     else:
         clazz = _pcomp.PluginComponent
-        baseDisplayName = _getBaseDisplayNameForPluginComponent(
-            componentTypeName
-        )
+        plugin = _getPlugin(componentTypeName)
+        baseDisplayName = plugin.baseDisplayName
+        if plugin.single:
+            # one per project, named as its ddck folder (WTH, CTR, ES), which may exist already
+            displayName = baseDisplayName
 
     displayName = _addOrCreateAndAddDisplayName(
         displayName, clazz, baseDisplayName, namesManager
@@ -157,25 +150,17 @@ def createBlockItem(
     return blockItem
 
 
-def _getSymbolImageAccessor(
-    componentTypeName: str,
-) -> _ia.ImageAccessorBase | None:
-    """Symbols have no hydraulic connections: they are graphical items with a preset image."""
-    match componentTypeName:
-        case "Weather":
-            return _img.WEATHER_SVG
-        case "Control":
-            return _img.CONTROL_SVG
-        case _:
-            return None
+def isSinglePluginType(componentTypeName: str) -> bool:
+    """At most one block of this type per project (WTH, CTR, ES)."""
+    if not _pfactory.Factory.hasTypeName(componentTypeName):
+        return False
+    return _getPlugin(componentTypeName).single
 
 
-def _getBaseDisplayNameForPluginComponent(componentTypeName: str) -> str:
+def _getPlugin(componentTypeName: str) -> _pplugin.Plugin:
     factory = _pfactory.Factory.createDefault()
     pluginResult = factory.create(componentTypeName)
-    plugin = _res.value(pluginResult)
-    baseDisplayName = plugin.baseDisplayName
-    return baseDisplayName
+    return _res.value(pluginResult)
 
 
 def _addOrCreateAndAddDisplayName(

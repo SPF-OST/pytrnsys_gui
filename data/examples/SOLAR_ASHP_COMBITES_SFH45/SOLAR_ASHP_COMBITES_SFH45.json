@@ -1271,12 +1271,28 @@
             "GlobalId": 136,
             "__idDct__": true,
             "globalConnID": 76,
-            "trnsysID": 104
+            "trnsysID": 105
         },
         "Strings": {
             "DiagramName": "SOLAR_ASHP_COMBITES_SFH45.json",
             "ProjectFolder": "C:\\Daten\\GIT\\pytrnsys_gui\\data\\examples\\SOLAR_ASHP_COMBITES_SFH45",
             "__nameDct__": true
+        },
+        "Block-37": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -1449.0,
+                -614.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 104
         }
     },
     "hydraulicLoops": [

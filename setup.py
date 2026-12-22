@@ -80,7 +80,11 @@ setuptools.setup(
             "templates/run.config",
             "templates/generic/*.ddck",
         ],
-        "trnsysGUI.components.plugin": ["data/*/*.svg", "data/*/*.yaml"],
+        "trnsysGUI.components.plugin": [
+            "data/*/*.svg",
+            "data/*/*.yaml",
+            "data/*/ddck/*",
+        ],
         "trnsysGUI.proforma": ["templates/ddck.jinja", "xmltmf.xsd"],
     },
     data_files=_getDataFilePairs(),

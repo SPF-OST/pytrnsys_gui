@@ -1,0 +1,5 @@
+defaultName: ES
+description: "Without ports: only its ddck folder"
+standalone: true
+single: true
+size: [100, 100]

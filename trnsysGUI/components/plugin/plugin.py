@@ -44,3 +44,5 @@ class Plugin:
     graphics: _graphics.Graphics
     internalPipingFactory: AbstractInternalPipingFactory
     electricalTerminals: _cabc.Sequence[_smodel.ElectricalTerminal] = ()
+    standalone: bool = False
+    single: bool = False

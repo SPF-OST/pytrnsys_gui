@@ -633,12 +633,44 @@
             "GlobalId": 591,
             "__idDct__": true,
             "globalConnID": 179,
-            "trnsysID": 238
+            "trnsysID": 240
         },
         "Strings": {
             "DiagramName": "solar_dhw_GUI.json",
             "ProjectFolder": "C:\\Users\\damian.birchler\\src\\pytrnsys\\wd2\\pytrnsys_gui\\data\\examples\\solar_dhw_GUI",
             "__nameDct__": true
+        },
+        "Block-20": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -879.0,
+                -585.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 238
+        },
+        "Block-21": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "WTH",
+            "BlockName": "WTH",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -719.0,
+                -785.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 239
         }
     },
     "hydraulicLoops": [

@@ -1382,12 +1382,28 @@
             "GlobalId": 221,
             "__idDct__": true,
             "globalConnID": 142,
-            "trnsysID": 170
+            "trnsysID": 171
         },
         "Strings": {
             "DiagramName": "PV_ASHP_SH_DHW_MFB.json",
             "ProjectFolder": "C:\\Daten\\GIT\\pytrnsys_gui\\data\\examples\\PV_ASHP_SH_DHW_MFB",
             "__nameDct__": true
+        },
+        "Block-47": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -80.0,
+                -321.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 170
         }
     },
     "hydraulicLoops": [

@@ -14,6 +14,7 @@ import pytrnsys.utils.result as _res
 import pytrnsys.utils.warnings as _warn
 from PyQt5.QtWidgets import QAction
 
+import trnsysGUI.components.singleBlocks as _sblocks
 import trnsysGUI.configFileUpdater as _cfu
 import trnsysGUI.diagram.export as _dexp
 import trnsysGUI.flowVisualization as _fv
@@ -500,7 +501,10 @@ class MainWindow(_qtw.QMainWindow):
         configFilePath.touch()
 
         runConfig = _cfu.ConfigFileUpdater(configFilePath)
-        runConfig.updateConfig()
+        hasEnergySources = (
+            self.editor.findBlockOfType(_sblocks.ENERGY_SOURCES) is not None
+        )
+        runConfig.updateConfig(hasEnergySources)
 
     @property
     def _projectDirPath(self) -> _pl.Path:

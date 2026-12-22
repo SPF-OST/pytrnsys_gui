@@ -52,6 +52,10 @@ class View(_qtw.QGraphicsView):
         )
         self.logger.debug("name is %s", componentType)
 
+        if _gbi.isSinglePluginType(componentType):
+            self._dropSingleBlock(componentType, event)
+            return
+
         blockItem = _gbi.createBlockItem(
             componentType, self._editor, self._editor.namesManager
         )
@@ -88,6 +92,19 @@ class View(_qtw.QGraphicsView):
             blockItem.setFlag(blockItem.ItemIsMovable, False)
 
         blockItem.oldPos = blockItem.scenePos()
+
+    def _dropSingleBlock(self, typeName: str, event) -> None:
+        """WTH, CTR and ES: one per project, named as its ddck folder (#664)."""
+        if self._editor.findBlockOfType(typeName):
+            _qtw.QMessageBox.information(
+                self,
+                "Only one per project",
+                f"The diagram has a block {typeName} already: a project has one {typeName} block, "
+                f"whose ddcks are in the folder ddck/{typeName}.",
+            )
+            return
+
+        self._editor.addSingleBlock(typeName, self.mapToScene(event.pos()))
 
     def wheelEvent(self, event):
         super().wheelEvent(event)
