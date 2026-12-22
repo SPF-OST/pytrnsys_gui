@@ -58,7 +58,7 @@ LAMWAT = 0.58    ! heat conductivity W/(mK)
 CPWAT_SI = CPWAT*1000 ! J/(kgK)    
 CPBRI_SI = CPBRI*1000 ! J/(kgK)    
 **********************************************************************
-** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\ex-hx-two-flow-solver-parameter-lines_complex_99\ex-hx-two-flow-solver-parameter-lines_complex_99\ddck\user_control 
+** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\ex-hx-two-flow-solver-parameter-lines_complex_99\ex-hx-two-flow-solver-parameter-lines_complex_99\ddck\CTR 
 **********************************************************************
 *************************************
 **BEGIN user_control.ddck

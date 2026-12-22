@@ -193,7 +193,7 @@ GroundReflectance = 0.2
 FirstOrderIAM = 0.108
 SecondOrderIAM = 0
 **********************************************************************
-** solar_dhw_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\user_control 
+** solar_dhw_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\CTR 
 **********************************************************************
 ***************************************************
 **Solar controller
@@ -265,7 +265,7 @@ EQUATIONS 2    ! outputs of Input Value Recall
 auxOnRc = [16,1]       !Changed automatically
 puColOnRc = [16,2]   !Changed automatically
 **********************************************************************
-** solar_dhw_control_plotter.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\user_control 
+** solar_dhw_control_plotter.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\CTR 
 **********************************************************************
 *******************************
 **BEGIN ControlPlotter.ddck
@@ -294,7 +294,7 @@ Temperatures
 Boolean   
 Control
 **********************************************************************
-** valve_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\user_control 
+** valve_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\CTR 
 **********************************************************************
 *************************************
 **BEGIN valve_control.ddck
@@ -1042,7 +1042,7 @@ INPUTS 10
 Dhw_T1 Dhw_T2 Dhw_T3 Dhw_T4 Dhw_T5 Dhw_T6 Dhw_T7 Dhw_T8 Dhw_T9 Dhw_T10 
 Dhw_T1 Dhw_T2 Dhw_T3 Dhw_T4 Dhw_T5 Dhw_T6 Dhw_T7 Dhw_T8 Dhw_T9 Dhw_T10 
 **********************************************************************
-** SMA_hourly.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\weather 
+** SMA_hourly.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\WTH 
 **********************************************************************
 *******************************
 **BEGIN City.dck
@@ -1065,7 +1065,7 @@ unitWeatherData = 45
 ASSIGN "C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\weather\SMA_hourly.99" unitWeatherData2 
 ASSIGN "C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\weather\SMA_hourly.99" unitWeatherData3 
 **********************************************************************
-** weather_data_base.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\weather 
+** weather_data_base.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\tests\solar_dhw_GUI\solar_dhw_GUI\ddck\WTH 
 **********************************************************************
 *******************************
 **BEGIN WeatherData.dck

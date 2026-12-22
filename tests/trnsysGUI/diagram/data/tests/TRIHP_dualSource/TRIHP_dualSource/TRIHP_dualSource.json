@@ -2268,12 +2268,44 @@
             "GlobalId": 7559,
             "__idDct__": true,
             "globalConnID": 1766,
-            "trnsysID": 2488
+            "trnsysID": 2490
         },
         "Strings": {
             "DiagramName": "TRIHP_dualSource.json",
             "ProjectFolder": "C:\\GIT\\pytrnsys_gui\\data\\examples\\TRIHP_dualSource",
             "__nameDct__": true
+        },
+        "Block-82": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -1183.5,
+                -749.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 2488
+        },
+        "Block-83": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "WTH",
+            "BlockName": "WTH",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -1023.5,
+                -949.0
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 2489
         }
     },
     "hydraulicLoops": [

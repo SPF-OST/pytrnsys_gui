@@ -9,6 +9,12 @@ import trnsysGUI.loadDdckFile as _ld
 
 
 class BlockItemHasInternalPiping(_bi.BlockItem, _ip.HasInternalPiping):
+    isStandalone = False
+    """No ports and no terminals (plugin blocks WTH, CTR, ES): not part of the exports, only a ddck folder."""
+
+    isSingle = False
+    """At most one per project, named as its ddck folder (plugin blocks WTH, CTR, ES)."""
+
     @_tp.override
     def getDisplayName(self) -> str:
         raise NotImplementedError()

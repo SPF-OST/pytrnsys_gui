@@ -166,7 +166,7 @@ you remove that output with `git clean -fd -- tests`.
 The editor tests delete untracked files in a test project's folder before they run (`Helper.setup` in
 `tests/trnsysGUI/diagram/_testHelper.py`): stage new test projects and new files in existing ones first.
 
-Don't commit generated files in a test project's folder, e.g. `ddck/user_control/user_control_default.ddck`. The setup
+Don't commit generated files in a test project's folder, e.g. `ddck/CTR/user_control_default.ddck`. The setup
 only deletes untracked files, so a committed one makes the export ask whether to overwrite it, and that blocks the run.
 Add test projects file by file and check `git status`, rather than `git add -A` on a test folder.
 

@@ -46,7 +46,8 @@ def getTestProjects() -> _tp.Iterable[_th.Project]:
 def _createTestProject(projectName: str) -> _th.Project:
     # icegrid, solar_dhw_GUI and TRIHP_dualSource were examples: their diagrams are saved in old model versions
     # and have complex hydraulics. Apart from the ddcks the GUI exports, they keep the old project structure (global
-    # visibility). Their "control" ddck folder was renamed to "user_control", which the GUI doesn't report as orphaned.
+    # visibility). Their "control" ddck folder was renamed to "user_control", and with the weather moved into the
+    # folders of the blocks CTR and WTH (#664).
     if projectName == "solar_dhw_GUI":
         return _th.Project.createForTestProject(
             projectName,
