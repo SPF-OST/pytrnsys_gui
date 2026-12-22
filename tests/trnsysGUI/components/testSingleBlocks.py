@@ -2,6 +2,8 @@
 
 import pathlib as _pl
 
+import pytest as _pt
+
 import trnsysGUI.components.singleBlocks as _sb
 
 
@@ -121,3 +123,10 @@ def testCreateDdckFolderOfEnergySourcesAddsLibraryDdcksAndKeepsFiles(
 
     _sb.createDdckFolder(tmp_path, _sb.WEATHER)
     assert not any((tmp_path / "ddck" / "WTH").iterdir())
+
+
+def testOnlyTheKnownBlocksGetAFolder(tmp_path: _pl.Path) -> None:
+    for typeName in ["..", "../outside", "Pump"]:
+        with _pt.raises(ValueError):
+            _sb.createDdckFolder(tmp_path, typeName)
+    assert not (tmp_path / "ddck").exists()

@@ -23,8 +23,21 @@ NAMESPACES = {WEATHER: "weather", CONTROL: "user_control"}
 but the library ddcks read `$weather...` and the control ddcks were in `user_control` before."""
 
 
+# the names as constants: a type name read from a project file never becomes part of a path by itself
+_TYPE_NAMES = {t: t for t in (WEATHER, CONTROL, ENERGY_SOURCES)}
+
+
 def getDdckDirPath(projectDirPath: _pl.Path, typeName: str) -> _pl.Path:
-    return projectDirPath / "ddck" / typeName
+    return projectDirPath / "ddck" / _getKnownTypeName(typeName)
+
+
+def _getKnownTypeName(typeName: str) -> str:
+    knownTypeName = _TYPE_NAMES.get(typeName)
+    if knownTypeName is None:
+        raise ValueError(
+            f"Not a block of which a project has one: {typeName!r}"
+        )
+    return knownTypeName
 
 
 def getTypeNamesWithFolder(projectDirPath: _pl.Path) -> _tp.Sequence[str]:
@@ -41,11 +54,12 @@ def createDdckFolder(projectDirPath: _pl.Path, typeName: str) -> None:
     """The folder may exist (a project that kept it after deleting the block, or migrated): files are kept. The files of
     the plugin's `ddck` folder (e.g. ES: `library_ddcks.md`) are added if missing.
     """
-    ddckDirPath = getDdckDirPath(projectDirPath, typeName)
+    knownTypeName = _getKnownTypeName(typeName)
+    ddckDirPath = getDdckDirPath(projectDirPath, knownTypeName)
     ddckDirPath.mkdir(parents=True, exist_ok=True)
 
     templateDir = _ilr.files(_plugin.__name__).joinpath(
-        "data", typeName, "ddck"
+        "data", knownTypeName, "ddck"
     )
     if not templateDir.is_dir():
         return
