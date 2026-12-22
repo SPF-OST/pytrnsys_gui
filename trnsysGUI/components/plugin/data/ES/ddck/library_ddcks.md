@@ -8,8 +8,10 @@ nothing: pytrnsys sums what the ddcks declare with `@energysources(imp|exp, <SOU
 ## Library ddcks of this block
 
 The conversion of the energy sources is in the pytrnsys_gui ddck library, folder `EnergySources_Library_SPF`
-(`data/ddck` of pytrnsys_gui). Include them in the run config, after the ddcks that declare energy sources, with a path
-variable that points to that library (here `LIBRARY$`, e.g. `string LIBRARY$ "C:\...\pytrnsys_gui\data\ddck"`):
+(`data/ddck` of pytrnsys_gui). With this block in the diagram, the GUI's "Update run.config" adds what is missing,
+before `end`: `bool addAutomaticEnergySources True`, the four lines below and, if no path variable of the config points
+to that library, `string LIBRARY$ "C:\...\pytrnsys_gui\data\ddck"`. In another run config, add them by hand, after the
+ddcks that declare energy sources. To leave one out, comment it out: the GUI then doesn't add it again.
 
 | ddck | include line | what |
 |---|---|---|

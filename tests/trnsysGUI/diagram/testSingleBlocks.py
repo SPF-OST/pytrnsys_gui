@@ -280,3 +280,24 @@ class TestSingleBlocks:
         assert not messageBoxes.warnings
         assert _getBlockNames(editor) == ["CTR", "WTH"]
         assert (projectDirPath / "ddck" / "wth" / "site.ddck").is_file()
+
+    def testUpdateRunConfigIncludesTheEnergySourcesWithTheBlock(
+        self, tmp_path, qtbot, monkeypatch
+    ) -> None:
+        projectDirPath = _createOldProject(tmp_path, withLegacyFolders=False)
+        _MessageBoxes(monkeypatch, _qtw.QMessageBox.Yes)
+        mainWindow = _createMainWindow(
+            qtbot,
+            monkeypatch,
+            _prj.LoadProject(projectDirPath / "oldProject.json"),
+        )
+        configFilePath = projectDirPath / "run.config"
+
+        mainWindow.updateRun()
+        assert "EnergySources_Library_SPF" not in configFilePath.read_text()
+
+        mainWindow.editor.addSingleBlock("ES", _qtc.QPointF(0, 0))
+        mainWindow.updateRun()
+        text = configFilePath.read_text()
+        assert "bool addAutomaticEnergySources True" in text
+        assert "EnergySources_Library_SPF/ES_cost_nnc global" in text

@@ -42,3 +42,8 @@
 5. A project whose `ddck/WTH`, `ddck/CTR` or `ddck/ES` holds files but has no such block gets the block on loading,
    above the diagram: WTH and CTR at the top left, ES at the top right (e.g. projects that had an `ES` folder before
    the block existed).
+6. With the block ES, "Update run.config" (`trnsysGUI/configFileUpdater.py`) adds, before `end`, what is missing of
+   `bool addAutomaticEnergySources True` (pytrnsys sums the `@energysources` declarations into
+   `ES_<SOURCE>_Pf_imp|exp` and adds them at the end of the deck) and the four conversion ddcks of
+   `EnergySources_Library_SPF`, with a path variable of the config that points to the GUI's ddck library or an added
+   `string LIBRARY$`. Lines that are there keep their text; commented-out ones count as switched off.
