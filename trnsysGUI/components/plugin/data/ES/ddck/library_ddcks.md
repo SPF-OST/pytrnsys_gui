@@ -1,9 +1,12 @@
 # Block ES: energy sources and costs
 
-This folder holds the ddcks of the project's energy sources and costs (e.g. `costs.ddck`). The block computes
-nothing: pytrnsys sums what the ddcks declare with `@energysources(imp|exp, <SOURCE>, :)` into
+This folder holds what the project adds to the energy sources and costs of the library; usually nothing. The block
+computes nothing: pytrnsys sums what the ddcks declare with `@energysources(imp|exp, <SOURCE>, :)` into
 `ES_<SOURCE>_Pf_imp` / `_Pf_exp` and prints them in `temp/ENERGY_SOURCES_MO.Prt` and `_HR.Prt`
-(`bool addAutomaticEnergySources True` in the run config).
+(`bool addAutomaticEnergySources True` in the run config), with the results of the library ddcks below for the
+declared sources: per source `ES_<SOURCE>_Cost_EURh` (net, revenues negative), in total `ES_Cost_EURh` (net),
+`ES_CostImp_EURh` (costs of what is bought) and `ES_Rev_EURh` (revenues of what is sold, positive). Renaming or
+grouping them (e.g. wood and biogas as "bio") belongs in the post-processing, not in a ddck.
 
 ## Library ddcks of this block
 
@@ -26,5 +29,6 @@ component with `energySource <component> <SOURCE>` lines and change prices or fa
 
 ## Local ddcks of this block
 
-List here the ddcks of this folder and what they do (e.g. `costs.ddck`: costs and revenues of the project on top of
-`ES_cost_nnc`), and include them with the project's path variable, e.g. `PROJECT$ ES/costs global`.
+A ddck here only for what the library can't know, e.g. fixed charges, a power tariff or costs split between owners.
+List it here with what it does, and include it with the project's path variable after the library ddcks, e.g.
+`PROJECT$ ES/tariff global`.
