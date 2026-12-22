@@ -18,6 +18,8 @@
 **                  06.12.2026, IG: M2-N with latent heat on the cover (NightQLatCoverIn) and a frost layer on the cover
 **                  (NightFrostMIn), both inputs from a frost model, default 0 (no change)
 **                  10.12.2026, IG: section "outputs to energy sources balances" (QES_SOLAR, QES_SOLART)
+**                  22.12.2026, IG: energy sources declared with @energysources (pytrnsys_gui#657); SOLAR on the
+**                  unshaded plane (weatherIT_surfUser_1, input IT_Inc_kJhm2): row shading and frost are losses
 *****************************************
 
 ************************************************************************************************************************
@@ -70,12 +72,12 @@ TOut = TOutType*NOT(SolarControlNightCooling) + TOutNight*SolarControlNightCooli
 
 
 ***********************************
-** outputs to energy sources balances (kW, ABSOLUTE value; energy source acronyms of the DigiSolar naming
-** convention, section 9: ES_SOLAR, ES_SOLART, ES_SOLARPV, ES_GRIDIMP, ..., fuels with QESf / nESf)
+** outputs to energy sources (kW, ABSOLUTE value; pytrnsys sums them with "bool addAutomaticEnergySources True",
+** acronyms of the SPF naming convention section 9.1, conversion in EnergySources_Library_SPF)
 ***********************************
 EQUATIONS 2
-QES_SOLAR = IT_kW              ! kW, solar radiation on the field area NbModTot*AMod (gross or aperture as AMod of the database)
-QES_SOLART = P_kW_calc_pos     ! kW, solar heat delivered (positive part; night cooling not counted)
+@energysources(imp, SOLAR, :) = IT_Inc_kJhm2/3600*ACollAp   ! kW, radiation on the unshaded collector plane x field area NbModTot*AMod (gross or aperture as AMod of the database); shading and frost are losses
+@energysources(imp, SOLART, :) = P_kW_calc_pos             ! kW, solar heat delivered (positive part; night cooling not counted)
 
 
 ***********************************
@@ -90,6 +92,7 @@ IT_Coll_kJhm2  = $ITShaded_surfUser_1		! Incident total radiation on collector p
 IB_Coll_kJhm2  = $IBShaded_surfUser_1		! Incident beam radiation on collector plane, kJ/hm2
 IDS_Coll_kJhm2 = $IDSShaded_surfUser_1		! Sky diffuse radiation on collector plane, kJ/hm2
 IDG_Coll_kJhm2 = $IDGShaded_surfUser_1		! Ground diffuse radiation on collector plane, kJ/hm2
+IT_Inc_kJhm2   = $weatherIT_surfUser_1			! Total radiation on the unshaded collector plane (energy source SOLAR), kJ/hm2
 AI_Coll        = $weatherAI_surfUser_1			! Incident angle on collector plane, deg
 vWind          = $weathervWind
 AISZ           = $weatherAISZ

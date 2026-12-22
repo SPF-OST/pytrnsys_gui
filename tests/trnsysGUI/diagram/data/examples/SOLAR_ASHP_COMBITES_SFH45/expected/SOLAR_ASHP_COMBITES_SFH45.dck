@@ -1309,8 +1309,8 @@ Collpamb_bar      = weatherpamb_bar	   ! pressure of the ambient air, [bar]
 EQUATIONS 1
 qSysIn_collector = CollPColl_kW
 EQUATIONS 2
-CollQES_SOLAR = CollP_IRRAD_kW         ! kW, solar radiation on the collector aperture area AcollAp
-CollQES_SOLART = MAX(CollPColl_kW,0)   ! kW, solar heat delivered (positive part)
+ES_SOLAR_Pf_imp_Coll = CollP_IRRAD_kW         ! kW, solar radiation on the collector aperture area AcollAp
+ES_SOLART_Pf_imp_Coll = MAX(CollPColl_kW,0)   ! kW, solar heat delivered (positive part)
 CONSTANTS 3
 CollAcollAp = CollNumberOfColl*CollColAperArea		! Total Collector aperture area [m2]
 CollNumberOfColl = 10				! Number of total collectors

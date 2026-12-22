@@ -14,6 +14,7 @@
 **                  the GUI block PV (before in a project ddck PV1.ddck), no global outputs ($PelPVAC_kW,
 **                  $inverterEffDCAC): include it, the module database and the inverter "as <block name>", e.g. as PV1,
 **                  and read <block>PelPVAC_kW, <block>Pel_gen_ac
+**                  22.12.2026, IG: energy sources declared with @energysources (pytrnsys_gui#657)
 **************************************************************************
 
 ************************************************************************************
@@ -41,12 +42,12 @@ EQUATIONS #
 @energy(in, el, InvLoss) = PvInverterLoss_kW ! Only correct if there is no battery, otherwise the inverter losses have to be accounted for in the battery ddck.
 
 ***********************************
-** outputs to energy sources balances (kW, ABSOLUTE value; energy source acronyms of the DigiSolar naming
-** convention, section 9: ES_SOLAR, ES_SOLART, ES_SOLARPV, ES_GRIDIMP, ..., fuels with QESf / nESf)
+** outputs to energy sources (kW, ABSOLUTE value; pytrnsys sums them with "bool addAutomaticEnergySources True",
+** acronyms of the SPF naming convention section 9.1, conversion in EnergySources_Library_SPF)
 ***********************************
 EQUATIONS 2
-QES_SOLAR = IT_PV_kW*numModPvRoof*areaOneModuleRoof   ! kW, solar radiation on the module area (IT_PV_kW is in kW/m2)
-QES_SOLARPV = Pel_gen_ac                              ! kW, PV electricity produced (AC, without the night tare of the inverter)
+@energysources(imp, SOLAR, :) = IT_PV_kW*numModPvRoof*areaOneModuleRoof   ! kW, solar radiation on the module area (IT_PV_kW is in kW/m2)
+@energysources(imp, SOLARPV, :) = Pel_gen_ac                              ! kW, PV electricity produced (AC, without the night tare of the inverter)
 
 ******************************
 ** inputs from other ddck

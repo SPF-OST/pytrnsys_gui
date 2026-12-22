@@ -8,6 +8,7 @@
 ** Last changes   : 20.05.2022
 **                  11.2024  DC refactor for defaultVisivility = local
 **                  10.12.2026, IG: section "outputs to energy sources balances" (QES_SOLAR, QES_SOLART)
+**                  22.12.2026, IG: energy sources declared with @energysources (pytrnsys_gui#657)
 *****************************************
 
 *****************************************************************************************
@@ -75,12 +76,12 @@ EQUATIONS #
 @energy(in, heat, collector) = PColl_kW
 
 ***********************************
-** outputs to energy sources balances (kW, ABSOLUTE value; energy source acronyms of the DigiSolar naming
-** convention, section 9: ES_SOLAR, ES_SOLART, ES_SOLARPV, ES_GRIDIMP, ..., fuels with QESf / nESf)
+** outputs to energy sources (kW, ABSOLUTE value; pytrnsys sums them with "bool addAutomaticEnergySources True",
+** acronyms of the SPF naming convention section 9.1, conversion in EnergySources_Library_SPF)
 ***********************************
 EQUATIONS 2
-QES_SOLAR = P_IRRAD_kW         ! kW, solar radiation on the collector aperture area AcollAp
-QES_SOLART = MAX(PColl_kW,0)   ! kW, solar heat delivered (positive part)
+@energysources(imp, SOLAR, :) = P_IRRAD_kW         ! kW, solar radiation on the collector aperture area AcollAp
+@energysources(imp, SOLART, :) = MAX(PColl_kW,0)   ! kW, solar heat delivered (positive part)
 
 
 ****************************

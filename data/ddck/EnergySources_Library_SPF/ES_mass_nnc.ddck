@@ -1,0 +1,69 @@
+*******************************
+**BEGIN ES_mass_nnc.ddck
+*******************************
+
+*****************************************
+** Contact person : I. Gurruchaga
+** Creation date  : 22.12.2026
+** Last changes   : 22.12.2026, IG: pytrnsys_gui#657 (energy sources), generated from one table of all sources
+*****************************************
+
+***************************************************************************
+** Description:
+** Energy to mass: fuel mass flow of each fuel at the system boundary, from its lower heating value (LHV):
+**    ES_<ACR>_Mfr_kgh = ES_<ACR>_Pf_imp*3600/ES_<ACR>_LHV_kJkg
+** Defaults to check against the source texts (as naming_convention.md 9.3 says for all factors). A fuel of
+** another quality: deck ES_WOODCHIP_LHV_kJkg 12500 (e.g. chips with 30 % water). A DUMMY with LHV 0 gives no mass.
+**
+** Include it global, after all components and before end.ddck (the names start with ES_ already), and switch on
+** the energy sources of pytrnsys in the run config:
+**    bool addAutomaticEnergySources True
+**    COMMON$ EnergySources_Library_SPF/<this ddck> global
+** pytrnsys sums what the ddcks declare with @energysources(imp|exp, <source>, :) into ES_<ACR>_Pf_imp (entering)
+** and ES_<ACR>_Pf_exp (leaving) [kW], 0 for a source no ddck declares. Sources (naming_convention.md 9.1):
+**    SOLAR SOLART SOLARPV GRID GRID_PV GRID_CHP NG OIL LPG COAL LIGNITE WOODCHIP
+**    PELLET BIOGAS BIOOIL H2 DH WASTEHEAT OTHEREL OTHERTH DUMMY1 DUMMY2 DUMMY3
+** DUMMY1..3: free sources of a project, with factors and prices set in the config (deck ES_DUMMY1_fPE 1.3).
+** Factors are EQUATIONS, not CONSTANTS, so that a config line can set a value or a variable:
+**    deck ES_GRID_fCO2_gCO2kWh 103     or     deck ES_GRID_fCO2_gCO2kWh GridCO2Hr
+** pytrnsys warns about a deck line whose name is not in the deck (typo).
+***************************************************************************
+
+EQUATIONS #
+** lower heating values [kJ/kg]
+ES_NG_LHV_kJkg = 48000   ! natural gas: IPCC 2006 Vol. 2 Table 1.2
+ES_OIL_LHV_kJkg = 43000   ! heating oil: IPCC 2006 Vol. 2 Table 1.2 (gas/diesel oil)
+ES_LPG_LHV_kJkg = 47300   ! liquefied petroleum gas: IPCC 2006 Vol. 2 Table 1.2
+ES_COAL_LHV_kJkg = 25800   ! hard coal: IPCC 2006 Vol. 2 Table 1.2 (other bituminous coal)
+ES_LIGNITE_LHV_kJkg = 11900   ! lignite: IPCC 2006 Vol. 2 Table 1.2
+ES_WOODCHIP_LHV_kJkg = 15600   ! wood (chips, logs): IPCC 2006 Vol. 2 Table 1.2 (wood/wood waste); wet chips less
+ES_PELLET_LHV_kJkg = 16500   ! wood pellets: EN ISO 17225-2, class A1 minimum
+ES_BIOGAS_LHV_kJkg = 18000   ! biogas: about 60 % CH4, as HVAC_Library_SPF/chp_nnc
+ES_BIOOIL_LHV_kJkg = 27400   ! bio oil: IPCC 2006 Vol. 2 Table 1.2 (other liquid biofuels)
+ES_H2_LHV_kJkg = 120000   ! hydrogen: physical LHV
+ES_DUMMY1_LHV_kJkg = 0   ! free source 1: name it in a comment of the config and set its factors and prices: set it in the config (0: no mass)
+ES_DUMMY2_LHV_kJkg = 0   ! free source 2: name it in a comment of the config and set its factors and prices: set it in the config (0: no mass)
+ES_DUMMY3_LHV_kJkg = 0   ! free source 3: name it in a comment of the config and set its factors and prices: set it in the config (0: no mass)
+
+EQUATIONS #
+** fuel mass flows [kg/h]
+ES_NG_Mfr_kgh = GT(ES_NG_LHV_kJkg,0)*ES_NG_Pf_imp*3600/MAX(ES_NG_LHV_kJkg,1)
+ES_OIL_Mfr_kgh = GT(ES_OIL_LHV_kJkg,0)*ES_OIL_Pf_imp*3600/MAX(ES_OIL_LHV_kJkg,1)
+ES_LPG_Mfr_kgh = GT(ES_LPG_LHV_kJkg,0)*ES_LPG_Pf_imp*3600/MAX(ES_LPG_LHV_kJkg,1)
+ES_COAL_Mfr_kgh = GT(ES_COAL_LHV_kJkg,0)*ES_COAL_Pf_imp*3600/MAX(ES_COAL_LHV_kJkg,1)
+ES_LIGNITE_Mfr_kgh = GT(ES_LIGNITE_LHV_kJkg,0)*ES_LIGNITE_Pf_imp*3600/MAX(ES_LIGNITE_LHV_kJkg,1)
+ES_WOODCHIP_Mfr_kgh = GT(ES_WOODCHIP_LHV_kJkg,0)*ES_WOODCHIP_Pf_imp*3600/MAX(ES_WOODCHIP_LHV_kJkg,1)
+ES_PELLET_Mfr_kgh = GT(ES_PELLET_LHV_kJkg,0)*ES_PELLET_Pf_imp*3600/MAX(ES_PELLET_LHV_kJkg,1)
+ES_BIOGAS_Mfr_kgh = GT(ES_BIOGAS_LHV_kJkg,0)*ES_BIOGAS_Pf_imp*3600/MAX(ES_BIOGAS_LHV_kJkg,1)
+ES_BIOOIL_Mfr_kgh = GT(ES_BIOOIL_LHV_kJkg,0)*ES_BIOOIL_Pf_imp*3600/MAX(ES_BIOOIL_LHV_kJkg,1)
+ES_H2_Mfr_kgh = GT(ES_H2_LHV_kJkg,0)*ES_H2_Pf_imp*3600/MAX(ES_H2_LHV_kJkg,1)
+ES_DUMMY1_Mfr_kgh = GT(ES_DUMMY1_LHV_kJkg,0)*ES_DUMMY1_Pf_imp*3600/MAX(ES_DUMMY1_LHV_kJkg,1)
+ES_DUMMY2_Mfr_kgh = GT(ES_DUMMY2_LHV_kJkg,0)*ES_DUMMY2_Pf_imp*3600/MAX(ES_DUMMY2_LHV_kJkg,1)
+ES_DUMMY3_Mfr_kgh = GT(ES_DUMMY3_LHV_kJkg,0)*ES_DUMMY3_Pf_imp*3600/MAX(ES_DUMMY3_LHV_kJkg,1)
+
+** No printer here: pytrnsys prints the results of the declared sources and the totals in
+** temp\ENERGY_SOURCES_MO.Prt (monthly) and the totals in temp\ENERGY_SOURCES_HR.Prt (hourly).
+
+*******************************
+**END ES_mass_nnc.ddck
+*******************************
