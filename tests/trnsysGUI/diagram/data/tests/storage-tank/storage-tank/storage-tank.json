@@ -340,12 +340,28 @@
             "GlobalId": 120,
             "__idDct__": true,
             "globalConnID": 58,
-            "trnsysID": 68
+            "trnsysID": 69
         },
         "Strings": {
             "DiagramName": "storage-tank.json",
             "ProjectFolder": "C:\\Users\\damian.birchler\\src\\pytrnsys\\pytrnsys_gui\\tests\\trnsysGUI\\diagram\\data\\tests\\storage-tank\\storage-tank",
             "__nameDct__": true
+        },
+        "Block-12": {
+            ".__BlockDict__": true,
+            "BlockDisplayName": "CTR",
+            "BlockName": "CTR",
+            "__version__": "e8cfde2f-8239-4338-a5f0-63a7abb93900",
+            "blockPosition": [
+                -833.0,
+                -689.5
+            ],
+            "flippedH": false,
+            "flippedV": false,
+            "portsIdsIn": [],
+            "portsIdsOut": [],
+            "rotationN": 0,
+            "trnsysId": 68
         }
     },
     "hydraulicLoops": [

@@ -68,6 +68,7 @@ def encodeDdckPlaceHolderValuesToJson(
         o
         for o in trnsysObjects
         if isinstance(o, _biip.BlockItemHasInternalPiping)
+        and not o.isStandalone
     ]
 
     placeHolders = _ph.getPlaceholderValues(blockItems, hydraulicLoops)

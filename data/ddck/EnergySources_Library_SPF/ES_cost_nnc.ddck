@@ -26,7 +26,14 @@
 ** (ES_PriceDt_h = 8760), 30 years, all 0, e.g. for a price path per year. An hourly file:
 **    replace $"es_prices_default.csv"$"ASSIGN <full path of your file>.csv unitReadESPrices"
 **    deck ES_PriceDt_h 1
-** (replace swaps the whole line that contains the text, so give the whole ASSIGN line). Currency: EUR.
+** (replace swaps the whole line that contains the text, so give the whole ASSIGN line).
+** Currency (pytrnsys_gui#658): costs and prices are in EUR. Prices in another currency are converted when
+** read: ES_PriceCur = 1 EUR (default), 2 CHF, 3 USD, 4 other, with the rates of
+** Currencies_Library_SPF/currencies_nnc (include it global), e.g.
+**    deck ES_PriceCur 2
+** Converted: the constant prices and the price file. A price the config sets to a variable of another ddck is
+** taken as it is (in EUR already, e.g. GRID1PriceEl). With 4 and no rate (deck FxOther_EUR ...) the
+** simulation stops with a division by zero in ES_SetFxOther_EUR.
 **
 ** Include it global, after all components and before end.ddck (the names start with ES_ already), and switch on
 ** the energy sources of pytrnsys in the run config:
@@ -44,6 +51,12 @@
 
 CONSTANTS #
 ES_PriceDt_h = 8760   ! h, interval of the lines of the price file
+
+EQUATIONS #
+** currency of the prices: 1 EUR, 2 CHF, 3 USD, 4 other (rates of Currencies_Library_SPF/currencies_nnc)
+ES_PriceCur = 1
+ES_PriceFx = EQL(ES_PriceCur,1)*FxEUR_EUR + EQL(ES_PriceCur,2)*FxCHF_EUR + EQL(ES_PriceCur,3)*FxUSD_EUR + EQL(ES_PriceCur,4)*FxOther_EUR   ! EUR per unit of the currency of the prices [-]
+ES_SetFxOther_EUR = 1/ES_PriceFx   ! stops the simulation (division by zero) when the rate is 0 or unset
 
 CONSTANTS #
 ** price modes: 0 constant, 1 dynamic (price file)
@@ -150,35 +163,35 @@ unitReadESPrices   ! logical unit
 -1             ! free format
 
 EQUATIONS #
-** prices [EUR/MWh]
-ES_SOLAR_Price = (1-ES_SOLAR_PriceMode)*ES_SOLAR_PriceConst + ES_SOLAR_PriceMode*[976,2]
-ES_SOLART_Price = (1-ES_SOLART_PriceMode)*ES_SOLART_PriceConst + ES_SOLART_PriceMode*[976,3]
-ES_SOLARPV_Price = (1-ES_SOLARPV_PriceMode)*ES_SOLARPV_PriceConst + ES_SOLARPV_PriceMode*[976,4]
-ES_GRID_Price = (1-ES_GRID_PriceMode)*ES_GRID_PriceConst + ES_GRID_PriceMode*[976,5]
-ES_GRID_Price_exp = (1-ES_GRID_PriceMode_exp)*ES_GRID_PriceConst_exp + ES_GRID_PriceMode_exp*[976,6]
-ES_GRID_PV_Price_exp = (1-ES_GRID_PV_PriceMode_exp)*ES_GRID_PV_PriceConst_exp + ES_GRID_PV_PriceMode_exp*[976,7]
-ES_GRID_CHP_Price_exp = (1-ES_GRID_CHP_PriceMode_exp)*ES_GRID_CHP_PriceConst_exp + ES_GRID_CHP_PriceMode_exp*[976,8]
-ES_NG_Price = (1-ES_NG_PriceMode)*ES_NG_PriceConst + ES_NG_PriceMode*[976,9]
-ES_OIL_Price = (1-ES_OIL_PriceMode)*ES_OIL_PriceConst + ES_OIL_PriceMode*[976,10]
-ES_LPG_Price = (1-ES_LPG_PriceMode)*ES_LPG_PriceConst + ES_LPG_PriceMode*[976,11]
-ES_COAL_Price = (1-ES_COAL_PriceMode)*ES_COAL_PriceConst + ES_COAL_PriceMode*[976,12]
-ES_LIGNITE_Price = (1-ES_LIGNITE_PriceMode)*ES_LIGNITE_PriceConst + ES_LIGNITE_PriceMode*[976,13]
-ES_WOODCHIP_Price = (1-ES_WOODCHIP_PriceMode)*ES_WOODCHIP_PriceConst + ES_WOODCHIP_PriceMode*[976,14]
-ES_PELLET_Price = (1-ES_PELLET_PriceMode)*ES_PELLET_PriceConst + ES_PELLET_PriceMode*[976,15]
-ES_BIOGAS_Price = (1-ES_BIOGAS_PriceMode)*ES_BIOGAS_PriceConst + ES_BIOGAS_PriceMode*[976,16]
-ES_BIOOIL_Price = (1-ES_BIOOIL_PriceMode)*ES_BIOOIL_PriceConst + ES_BIOOIL_PriceMode*[976,17]
-ES_H2_Price = (1-ES_H2_PriceMode)*ES_H2_PriceConst + ES_H2_PriceMode*[976,18]
-ES_DH_Price = (1-ES_DH_PriceMode)*ES_DH_PriceConst + ES_DH_PriceMode*[976,19]
-ES_DH_Price_exp = (1-ES_DH_PriceMode_exp)*ES_DH_PriceConst_exp + ES_DH_PriceMode_exp*[976,20]
-ES_WASTEHEAT_Price = (1-ES_WASTEHEAT_PriceMode)*ES_WASTEHEAT_PriceConst + ES_WASTEHEAT_PriceMode*[976,21]
-ES_OTHEREL_Price = (1-ES_OTHEREL_PriceMode)*ES_OTHEREL_PriceConst + ES_OTHEREL_PriceMode*[976,22]
-ES_OTHERTH_Price = (1-ES_OTHERTH_PriceMode)*ES_OTHERTH_PriceConst + ES_OTHERTH_PriceMode*[976,23]
-ES_DUMMY1_Price = (1-ES_DUMMY1_PriceMode)*ES_DUMMY1_PriceConst + ES_DUMMY1_PriceMode*[976,24]
-ES_DUMMY1_Price_exp = (1-ES_DUMMY1_PriceMode_exp)*ES_DUMMY1_PriceConst_exp + ES_DUMMY1_PriceMode_exp*[976,25]
-ES_DUMMY2_Price = (1-ES_DUMMY2_PriceMode)*ES_DUMMY2_PriceConst + ES_DUMMY2_PriceMode*[976,26]
-ES_DUMMY2_Price_exp = (1-ES_DUMMY2_PriceMode_exp)*ES_DUMMY2_PriceConst_exp + ES_DUMMY2_PriceMode_exp*[976,27]
-ES_DUMMY3_Price = (1-ES_DUMMY3_PriceMode)*ES_DUMMY3_PriceConst + ES_DUMMY3_PriceMode*[976,28]
-ES_DUMMY3_Price_exp = (1-ES_DUMMY3_PriceMode_exp)*ES_DUMMY3_PriceConst_exp + ES_DUMMY3_PriceMode_exp*[976,29]
+** prices [EUR/MWh], converted from the currency ES_PriceCur
+ES_SOLAR_Price = ((1-ES_SOLAR_PriceMode)*ES_SOLAR_PriceConst + ES_SOLAR_PriceMode*[976,2])*ES_PriceFx
+ES_SOLART_Price = ((1-ES_SOLART_PriceMode)*ES_SOLART_PriceConst + ES_SOLART_PriceMode*[976,3])*ES_PriceFx
+ES_SOLARPV_Price = ((1-ES_SOLARPV_PriceMode)*ES_SOLARPV_PriceConst + ES_SOLARPV_PriceMode*[976,4])*ES_PriceFx
+ES_GRID_Price = ((1-ES_GRID_PriceMode)*ES_GRID_PriceConst + ES_GRID_PriceMode*[976,5])*ES_PriceFx
+ES_GRID_Price_exp = ((1-ES_GRID_PriceMode_exp)*ES_GRID_PriceConst_exp + ES_GRID_PriceMode_exp*[976,6])*ES_PriceFx
+ES_GRID_PV_Price_exp = ((1-ES_GRID_PV_PriceMode_exp)*ES_GRID_PV_PriceConst_exp + ES_GRID_PV_PriceMode_exp*[976,7])*ES_PriceFx
+ES_GRID_CHP_Price_exp = ((1-ES_GRID_CHP_PriceMode_exp)*ES_GRID_CHP_PriceConst_exp + ES_GRID_CHP_PriceMode_exp*[976,8])*ES_PriceFx
+ES_NG_Price = ((1-ES_NG_PriceMode)*ES_NG_PriceConst + ES_NG_PriceMode*[976,9])*ES_PriceFx
+ES_OIL_Price = ((1-ES_OIL_PriceMode)*ES_OIL_PriceConst + ES_OIL_PriceMode*[976,10])*ES_PriceFx
+ES_LPG_Price = ((1-ES_LPG_PriceMode)*ES_LPG_PriceConst + ES_LPG_PriceMode*[976,11])*ES_PriceFx
+ES_COAL_Price = ((1-ES_COAL_PriceMode)*ES_COAL_PriceConst + ES_COAL_PriceMode*[976,12])*ES_PriceFx
+ES_LIGNITE_Price = ((1-ES_LIGNITE_PriceMode)*ES_LIGNITE_PriceConst + ES_LIGNITE_PriceMode*[976,13])*ES_PriceFx
+ES_WOODCHIP_Price = ((1-ES_WOODCHIP_PriceMode)*ES_WOODCHIP_PriceConst + ES_WOODCHIP_PriceMode*[976,14])*ES_PriceFx
+ES_PELLET_Price = ((1-ES_PELLET_PriceMode)*ES_PELLET_PriceConst + ES_PELLET_PriceMode*[976,15])*ES_PriceFx
+ES_BIOGAS_Price = ((1-ES_BIOGAS_PriceMode)*ES_BIOGAS_PriceConst + ES_BIOGAS_PriceMode*[976,16])*ES_PriceFx
+ES_BIOOIL_Price = ((1-ES_BIOOIL_PriceMode)*ES_BIOOIL_PriceConst + ES_BIOOIL_PriceMode*[976,17])*ES_PriceFx
+ES_H2_Price = ((1-ES_H2_PriceMode)*ES_H2_PriceConst + ES_H2_PriceMode*[976,18])*ES_PriceFx
+ES_DH_Price = ((1-ES_DH_PriceMode)*ES_DH_PriceConst + ES_DH_PriceMode*[976,19])*ES_PriceFx
+ES_DH_Price_exp = ((1-ES_DH_PriceMode_exp)*ES_DH_PriceConst_exp + ES_DH_PriceMode_exp*[976,20])*ES_PriceFx
+ES_WASTEHEAT_Price = ((1-ES_WASTEHEAT_PriceMode)*ES_WASTEHEAT_PriceConst + ES_WASTEHEAT_PriceMode*[976,21])*ES_PriceFx
+ES_OTHEREL_Price = ((1-ES_OTHEREL_PriceMode)*ES_OTHEREL_PriceConst + ES_OTHEREL_PriceMode*[976,22])*ES_PriceFx
+ES_OTHERTH_Price = ((1-ES_OTHERTH_PriceMode)*ES_OTHERTH_PriceConst + ES_OTHERTH_PriceMode*[976,23])*ES_PriceFx
+ES_DUMMY1_Price = ((1-ES_DUMMY1_PriceMode)*ES_DUMMY1_PriceConst + ES_DUMMY1_PriceMode*[976,24])*ES_PriceFx
+ES_DUMMY1_Price_exp = ((1-ES_DUMMY1_PriceMode_exp)*ES_DUMMY1_PriceConst_exp + ES_DUMMY1_PriceMode_exp*[976,25])*ES_PriceFx
+ES_DUMMY2_Price = ((1-ES_DUMMY2_PriceMode)*ES_DUMMY2_PriceConst + ES_DUMMY2_PriceMode*[976,26])*ES_PriceFx
+ES_DUMMY2_Price_exp = ((1-ES_DUMMY2_PriceMode_exp)*ES_DUMMY2_PriceConst_exp + ES_DUMMY2_PriceMode_exp*[976,27])*ES_PriceFx
+ES_DUMMY3_Price = ((1-ES_DUMMY3_PriceMode)*ES_DUMMY3_PriceConst + ES_DUMMY3_PriceMode*[976,28])*ES_PriceFx
+ES_DUMMY3_Price_exp = ((1-ES_DUMMY3_PriceMode_exp)*ES_DUMMY3_PriceConst_exp + ES_DUMMY3_PriceMode_exp*[976,29])*ES_PriceFx
 
 EQUATIONS #
 ** costs [EUR/h], revenues negative

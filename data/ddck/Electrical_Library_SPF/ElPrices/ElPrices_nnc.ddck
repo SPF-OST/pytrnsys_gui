@@ -10,10 +10,12 @@
 **                  11.12.2026, IG: moved from a project (price.ddck) to the library as ElPrices_nnc.ddck (_nnc: new
 **                  naming convention), project text and fuel prices removed (fuel prices belong to the energy sources);
 **                  include it with the grid block, e.g. "as GRID1"; PriceDADE renamed PriceDA (any bidding zone)
+**                  22.12.2026, IG: currency of the prices, converted to EUR when read (pytrnsys_gui#658)
 *****************************************
 
 ***************************************************************************
 ** Description:
+** (cur: the currency PriceCur of the inputs; every price computed here is in EUR)
 ** Electricity prices, inputs only (no energy flows), for the control (e.g. run a generator in the dearest hours) and
 ** for the energy sources and costs. Include it with the name of the grid block ("COMMON$ Electrical_Library_SPF/
 ** ElPrices/ElPrices_nnc as GRID1"): all names then start with the block name (GRID1PriceEl, GRID1PriceDADear, ...).
@@ -29,15 +31,25 @@
 **              AW = guaranteed (strike) price of the plant in EUR/MWh (e.g. the "anzulegender Wert" of the German EEG),
 **              0 = market only; Add = direct marketing fee (negative), flexibility premium, ... The market premium uses
 **              the monthly market value of the technology, here approximated by the hourly day-ahead price.
-** Currency: EUR (see the pytrnsys_gui issue on currencies).
+** Currency (pytrnsys_gui#658): the prices it gives are in EUR. Prices in another currency (the price file and the
+**   constants PriceElAdd, PriceElSale<Gen>AW, PriceElSale<Gen>Add) are converted when read: PriceCur = 1 EUR
+**   (default), 2 CHF, 3 USD, 4 other, with the rates of Currencies_Library_SPF/currencies_nnc (include it global),
+**   e.g. deck GRID1PriceCur 2. With 4 and no rate (deck FxOther_EUR ...) the simulation stops with a division by zero
+**   in GRID1SetFxOther_EUR. A day-ahead price the config sets to a variable of another ddck (deck GRID1PriceElDA ...)
+**   is taken as it is, in EUR.
 ***************************************************************************
 
 CONSTANTS #
-PriceElAdd = 0         ! grid fees, taxes, etc. added to the day-ahead price [EUR/MWh] (overwritten in the config)
-PriceElSalePVAW = 0    ! guaranteed price of the PV [EUR/MWh], 0: day-ahead only
-PriceElSalePVAdd = 0   ! added to the PV sale price (direct marketing fee: negative) [EUR/MWh]
-PriceElSaleCHPAW = 0   ! guaranteed price of the CHP [EUR/MWh], 0: day-ahead only
-PriceElSaleCHPAdd = 0  ! added to the CHP sale price (flexibility premium, direct marketing fee) [EUR/MWh]
+PriceElAdd = 0         ! grid fees, taxes, etc. added to the day-ahead price [cur/MWh] (overwritten in the config)
+PriceElSalePVAW = 0    ! guaranteed price of the PV [cur/MWh], 0: day-ahead only
+PriceElSalePVAdd = 0   ! added to the PV sale price (direct marketing fee: negative) [cur/MWh]
+PriceElSaleCHPAW = 0   ! guaranteed price of the CHP [cur/MWh], 0: day-ahead only
+PriceElSaleCHPAdd = 0  ! added to the CHP sale price (flexibility premium, direct marketing fee) [cur/MWh]
+
+EQUATIONS #
+PriceCur = 1           ! currency of the prices: 1 EUR, 2 CHF, 3 USD, 4 other (rates of Currencies_Library_SPF/currencies_nnc)
+PriceFx = EQL(PriceCur,1)*$FxEUR_EUR + EQL(PriceCur,2)*$FxCHF_EUR + EQL(PriceCur,3)*$FxUSD_EUR + EQL(PriceCur,4)*$FxOther_EUR   ! EUR per unit of the currency of the prices [-]
+SetFxOther_EUR = 1/PriceFx   ! stops the simulation (division by zero) when the rate is 0 or unset
 
 CONSTANTS 1
 unitReadPriceDA = 705
@@ -50,18 +62,18 @@ PARAMETERS 18
 3              ! 3: number of values
 1              ! 4: time interval [h]
 -1 1 0 1       ! hour
--1 1 0 0       ! day-ahead price [EUR/MWh], hourly mean, not interpolated
+-1 1 0 0       ! day-ahead price [cur/MWh] (currency PriceCur), hourly mean, not interpolated
 -1 1 0 0       ! 1 = one of the 5 dearest hours of the day [-], not interpolated
 unitReadPriceDA   ! logical unit
 -1             ! free format
 
 EQUATIONS #
-PriceDA = [706,2]                                     ! day-ahead price [EUR/MWh]
+PriceDA = [706,2]*PriceFx                             ! day-ahead price [EUR/MWh]
 PriceDADear = [706,3]                                 ! 1 = one of the 5 dearest hours of the day [-]
 PriceElDA = PriceDA                                   ! day-ahead price used for purchase and sale [EUR/MWh]
-PriceEl = PriceElDA + PriceElAdd                      ! price of the grid electricity [EUR/MWh]
-PriceElSalePV = MAX(PriceElDA,PriceElSalePVAW) + PriceElSalePVAdd     ! sale price of the PV electricity [EUR/MWh]
-PriceElSaleCHP = MAX(PriceElDA,PriceElSaleCHPAW) + PriceElSaleCHPAdd  ! sale price of the CHP electricity [EUR/MWh]
+PriceEl = PriceElDA + PriceElAdd*PriceFx              ! price of the grid electricity [EUR/MWh]
+PriceElSalePV = MAX(PriceElDA,PriceElSalePVAW*PriceFx) + PriceElSalePVAdd*PriceFx     ! sale price of the PV electricity [EUR/MWh]
+PriceElSaleCHP = MAX(PriceElDA,PriceElSaleCHPAW*PriceFx) + PriceElSaleCHPAdd*PriceFx  ! sale price of the CHP electricity [EUR/MWh]
 
 ***********************************
 ** Hourly printer of the prices (hourly means, not integrated)

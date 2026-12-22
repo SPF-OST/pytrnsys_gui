@@ -59,6 +59,8 @@ class Factory:
             graphics,
             internalPipingFactory,
             specification.electricalTerminals or (),
+            specification.standalone,
+            specification.single,
         )
 
         return plugin

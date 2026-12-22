@@ -57,7 +57,10 @@ def _getUntrackedPathsRelativeToRepoRoot(
 
     untrackedPaths = []
     for statusAndUntrackedPath in statusesAndUntrackedPath:
-        status, untrackedPathAsString = statusAndUntrackedPath.split()
+        # a staged rename reads `R  old -> new`
+        status, untrackedPathAsString = statusAndUntrackedPath.split(
+            maxsplit=1
+        )
 
         untrackedStatus = "??"
         if status != untrackedStatus:

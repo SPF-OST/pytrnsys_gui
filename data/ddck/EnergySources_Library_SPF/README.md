@@ -44,6 +44,9 @@ The ddcks end in `_nnc`: their names follow the new naming convention (`ES_<ACR>
    COMMON$ EnergySources_Library_SPF/ES_cost_nnc global
    ```
 
+   `ES_cost_nnc` uses the exchange rates of `Currencies_Library_SPF/currencies_nnc`: include it once, global, before
+   (`COMMON$ Currencies_Library_SPF/currencies_nnc global`).
+
 | Ddck | Per source | Total | Factors |
 |---|---|---|---|
 | `ES_mass_nnc` | `ES_<ACR>_Mfr_kgh` (fuels) | – | `ES_<ACR>_LHV_kJkg` |
@@ -106,6 +109,20 @@ deck ES_PriceDt_h 1
 ```
 
 `replace` swaps the whole line that contains the text, so give the whole `ASSIGN` line.
+
+## Currency
+
+Costs and prices are in EUR in every simulation (pytrnsys_gui#658, see `Currencies_Library_SPF/README.md`). Prices in
+another currency are converted when read: `ES_PriceCur` 1 EUR (default), 2 CHF, 3 USD, 4 other, for the constant
+prices and the price file together:
+
+```
+deck ES_PriceCur 2                   # the constant prices and the price file are in CHF
+deck ES_WOODCHIP_PriceConst 32       #    CHF/MWh, used as 32/0.9370 = 34.2 EUR/MWh
+```
+
+A price set to a variable of another ddck (`deck ES_GRID_Price GRID1PriceEl`) is taken as it is: it is in EUR
+already. With 4 and no `deck FxOther_EUR ...` the simulation stops with a division by zero in `ES_SetFxOther_EUR`.
 
 ## Changing the list of sources
 

@@ -1508,7 +1508,7 @@ CollepsilonColl = 0.15     ! Emission
 CollUvalueAbs_Fluid = 280     ! u-value of the absorber or material between fluid and surface of the absorber to ambient boundary for condesation gain calculation according to Bertram [W/(m^2K)]
 Collvwindfactor = 0.5     ! Task 44 anpassung der Windgeschwindikeit auf den Kollektor
 **********************************************************************
-** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\user_control 
+** user_control.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\CTR 
 **********************************************************************
 *************************************
 **BEGIN user_control.ddck
@@ -2520,7 +2520,7 @@ TPuCond_Val TWtSp_Tee3 TVal3_Rad TRad_Pump TTee5_Val3 TPuSh_Tee5 TTee3_Tes2 TTee
 TTes2_MixSh TTes2_MixDhw TMixDhw_WtTp TMixHp_Tes2 TMixHp_Tes22 TAshp_PuCond TTee3_MixDhw TTes2_Tee2
 TTee_Ashp TcombiTes_Pump TColl_combiTes TPump_Coll TcombiTes_Tee
 **********************************************************************
-** pump_consumption.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\user_control 
+** pump_consumption.ddck from C:\actions-runner\_work\pytrnsys_gui\pytrnsys_gui\tests\trnsysGUI\diagram\data\examples\SOLAR_ASHP_COMBITES_SFH45\SOLAR_ASHP_COMBITES_SFH45\ddck\CTR 
 **********************************************************************
 **************************************
 **BEGIN pump_consumption_default.ddck

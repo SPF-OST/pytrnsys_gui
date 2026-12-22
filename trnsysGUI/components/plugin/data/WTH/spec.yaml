@@ -1,0 +1,5 @@
+defaultName: WTH
+description: "Weather: ddcks of the weather data of the site (ddck folder WTH, included in the run config as weather; no ports)"
+standalone: true
+single: true
+size: [120, 120]

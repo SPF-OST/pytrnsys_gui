@@ -485,7 +485,14 @@ def writeCost():
                 "(ES_PriceDt_h = 8760), 30 years, all 0, e.g. for a price path per year. An hourly file:",
                 '   replace $"es_prices_default.csv"$"ASSIGN <full path of your file>.csv unitReadESPrices"',
                 "   deck ES_PriceDt_h 1",
-                "(replace swaps the whole line that contains the text, so give the whole ASSIGN line). Currency: EUR.",
+                "(replace swaps the whole line that contains the text, so give the whole ASSIGN line).",
+                "Currency (pytrnsys_gui#658): costs and prices are in EUR. Prices in another currency are converted when",
+                "read: ES_PriceCur = 1 EUR (default), 2 CHF, 3 USD, 4 other, with the rates of",
+                "Currencies_Library_SPF/currencies_nnc (include it global), e.g.",
+                "   deck ES_PriceCur 2",
+                "Converted: the constant prices and the price file. A price the config sets to a variable of another ddck is",
+                "taken as it is (in EUR already, e.g. GRID1PriceEl). With 4 and no rate (deck FxOther_EUR ...) the",
+                "simulation stops with a division by zero in ES_SetFxOther_EUR.",
                 "",
             ]
             + COMMON,
@@ -494,6 +501,13 @@ def writeCost():
     lines += [
         "CONSTANTS #",
         "ES_PriceDt_h = 8760   ! h, interval of the lines of the price file",
+        "",
+        "EQUATIONS #",
+        "** currency of the prices: 1 EUR, 2 CHF, 3 USD, 4 other (rates of Currencies_Library_SPF/currencies_nnc)",
+        "ES_PriceCur = 1",
+        "ES_PriceFx = EQL(ES_PriceCur,1)*FxEUR_EUR + EQL(ES_PriceCur,2)*FxCHF_EUR + EQL(ES_PriceCur,3)*FxUSD_EUR"
+        " + EQL(ES_PriceCur,4)*FxOther_EUR   ! EUR per unit of the currency of the prices [-]",
+        "ES_SetFxOther_EUR = 1/ES_PriceFx   ! stops the simulation (division by zero) when the rate is 0 or unset",
         "",
         "CONSTANTS #",
         "** price modes: 0 constant, 1 dynamic (price file)",
@@ -524,14 +538,14 @@ def writeCost():
         "-1             ! free format",
         "",
         "EQUATIONS #",
-        "** prices [EUR/MWh]",
+        "** prices [EUR/MWh], converted from the currency ES_PriceCur",
     ]
     for i, (a, d) in enumerate(FLOWS):
         mode, const = priceName(a, d, "PriceMode"), priceName(
             a, d, "PriceConst"
         )
         lines.append(
-            f"{priceName(a, d)} = (1-{mode})*{const} + {mode}*[976,{i + 2}]"
+            f"{priceName(a, d)} = ((1-{mode})*{const} + {mode}*[976,{i + 2}])*ES_PriceFx"
         )
     lines += ["", "EQUATIONS #", "** costs [EUR/h], revenues negative"]
     lines += [

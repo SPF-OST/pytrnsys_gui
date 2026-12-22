@@ -48,6 +48,17 @@ def getTestCases() -> _cabc.Iterable[TestCase]:
         ),
     )
     yield TestCase(
+        "StandaloneSingle",
+        "standaloneSingle",
+        _model.Specification(
+            defaultName="ES",
+            description="Without ports: only its ddck folder",
+            standalone=True,
+            single=True,
+            size=(100, 100),
+        ),
+    )
+    yield TestCase(
         "Invalid",
         "thermDrivenHPInvalidSpec",
         _res.Error(
@@ -97,6 +108,15 @@ class TestLoad:
             print(error.message)
 
         assert actualResult == testCase.expectedResult
+
+    def testNoPortsWithoutStandaloneIsRejected(self) -> None:
+        loader = self._createLoader()
+        actualResult = loader.load("noPortsNotStandalone")
+        assert _res.isError(actualResult)
+        assert (
+            "At least one connection, T-piece or electrical terminal must be specified."
+            in _res.error(actualResult).message
+        )
 
     @staticmethod
     def _createLoader() -> _load.Loader:
