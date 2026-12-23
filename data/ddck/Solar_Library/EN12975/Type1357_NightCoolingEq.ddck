@@ -18,6 +18,13 @@
 **                  06.12.2026, IG: M2-N with latent heat on the cover (NightQLatCoverIn) and a frost layer on the cover
 **                  (NightFrostMIn), both inputs from a frost model, default 0 (no change)
 **                  10.12.2026, IG: section "outputs to energy sources balances" (QES_SOLAR, QES_SOLART)
+**                  23.12.2026, IG: NightFfAF, factor on the night losses during the anti-freeze circulation only
+**                  (default NightFf: no change; night cooling keeps NightFf)
+**                  23.12.2026, IG: NightCapOn, heat capacity of the field in the night model (one mixed node, default
+**                  c5), and TmFieldAct for a frost model (default NightCapOn 0: no change); NightCapAFOnly 1: only in
+**                  the anti-freeze circulation
+**                  23.12.2026, IG: NightGapOn, Ucin of the cover network from the natural convection in the air gap
+**                  (Hollands), output UcinAct for a frost model (default NightGapOn 0: no change)
 *****************************************
 
 ************************************************************************************************************************
@@ -241,6 +248,24 @@ Eff            = P_kW_calc/(IT_kW+1e-30)   ! Collector efficiency: radiation / t
 **                                                       the air (Uco); the absorber feels a fraction Ucin/(Ucin+Uco)
 **   uc = NightKu * station wind                          wind at the collector: interior rows of a large field are
 **                                                       sheltered (report Eq. 35, ku 0.3-0.4)
+** Air gap (option NightGapOn, 23.12.2026, IG): Ucin fixed by a1 holds for the test, where the sun heats the absorber
+**   20-50 K above the glass, so the air in the gap convects strongly. At night the absorber (= fluid) is only a few K
+**   above the glass; the gap is then close to pure conduction (kAir/L ~ 1 W/m2K) plus the small radiation through the
+**   selective absorber, and Ucin is about half the test value. a1 and a2 cannot show this: they are fitted on
+**   Tm - Tamb with the sun on, not on the absorber - glass difference (SAVO 16S B: a2 0.003 W/m2K2, almost no
+**   dependence). With NightGapOn 1 Ucin is scaled with the heat transfer of the inclined air layer:
+**     hGap = Nu*kAir/L + hRad,  hRad = 4*Sigma*Tm**3/(1/epsAbs + 1/epsGlass - 1)
+**     Nu = 1 + 1.44*[1 - 1708/Ra']+ * (1 - 1708*sin(1.8*tilt)**1.6/Ra') + [(Ra'/5830)**(1/3) - 1]+   (Hollands et al.
+**          1976, heated from below, tilt 0-75 deg),  Ra' = g/Tm*dTGap*L**3/(nu*alpha)*cos(tilt)
+**     Ucin = UcinNight * hGap(dTGap) / hGap(NightGapdTTest)   (= UcinNight at the test conditions, so a1 is kept)
+**   dTGap (absorber - glass) from the cover network with the fluid temperature of the previous step (no algebraic loop):
+**     dTGap = (Uco*(Tm - Tamb) - eps*(EL - Sigma*Tamb**4)) / (Ucin + Uco)
+**   Consequences: in anti-freeze circulation (fluid 0-10 degC, dTGap 3-10 K) Ucin ~2-3 W/m2K instead of 3.9: the
+**   absorber loses ~1/3 less (Bad Rappenau: the factor 0.5-0.7 on the anti-freeze losses fitted before) and the glass
+**   stays colder, so hoar frost forms on the glass although the fluid circulates (21.01.2026: a fixed coupling of
+**   2.0 W/m2K in the frost model gave E1 22.4 MWh = measured, start 11:34, plant 11:30; with 3.91: +31 %, 10:34).
+**   In night cooling (fluid 40-70 degC, dTGap 15-40 K) Ucin stays near the test value, so no factor is needed there.
+**   Ucin is passed to a frost model of the cover as UcinAct (e.g. "deck CollFrostUagIn CollUcinAct").
 ** Latent heat and frost layer (NightModel 1, inputs from a frost model of the cover, default 0):
 **   - qLat = NightQLatCoverIn [W/m2]: heat released on the cover by deposition of frost (or condensation) minus the heat
 **     taken by melting. It is a heat source on the cover node like the sky term, so the absorber feels the share
@@ -274,11 +299,16 @@ NightEpsC  = 0.88       ! M2-N: long-wave emittance of the glass cover [-]
 NightTTest = 25         ! M2-N: cover temperature at the collector test [degC]
 NightUTest = 3          ! M2-N: wind of the collector test [m/s] (EN 12975 / ISO 9806: 3 +- 1 m/s)
 NightFf    = 1.0        ! M2-N: factor on all night losses [-] (report: field factor; 1.0 = none)
+NightFfAF  = NightFf    ! M2-N: factor on the night losses in the anti-freeze circulation only [-] (23.12.2026, IG; default NightFf)
 NightAntiFreezeOn = 0   ! 1: anti-freeze circulation (AntiFreezeIn = 1) through the night model instead of the Type
 NightRhoFrost = 100     ! kg/m3, density of hoar frost on the cover (50-200)
 NightKFrost = 0.1       ! W/mK, thermal conductivity of hoar frost (0.05-0.2 at 100 kg/m3)
 NightEpsFrost = 0.98    ! -, long-wave emittance of frost / ice
 NightMFrostEps = 0.02   ! kg/m2, frost mass above which the outer surface radiates as frost (~0.2 mm)
+NightGapOn = 0          ! 1: Ucin from the natural convection in the air gap (Hollands), 0: Ucin constant from a1 (unchanged)
+NightGapL = 0.025       ! m, air gap absorber - glass (flat plates 15-40 mm)
+NightGapdTTest = 30     ! K, absorber - glass in the collector test (sun on the absorber, Tm 20-60 K above the air)
+NightEpsAbs = 0.05      ! -, long-wave emittance of the selective absorber
 
 EQUATIONS #
 ! night model active: night cooling, or anti-freeze circulation with NightAntiFreezeOn 1
@@ -297,22 +327,44 @@ UcinNight = 1/(1/MAX(a1CertNight-NightUb,0.01) - 1/UcoTestNight)
 ucNight = NightKu*vWind
 epsCovNight = NightEpsC + (NightEpsFrost-NightEpsC)*MIN(MAX(NightFrostMIn,0)/NightMFrostEps,1)   ! outer surface: glass -> frost
 UcoNight = 1/(1/(4*epsCovNight*Sigma*TAmb_K**3 + 2.8 + 3.0*ucNight) + MAX(NightFrostMIn,0)/(NightRhoFrost*NightKFrost))   ! outer conductance incl. the frost layer
-fCovNight = UcinNight/(UcinNight+UcoNight)               ! share of a heat source on the cover that reaches the absorber
-a1Night = NightUb + UcinNight*UcoNight/(UcinNight+UcoNight)
+! Ucin from the natural convection in the air gap (option NightGapOn, 23.12.2026, IG; see "Air gap" above):
+! Ucin = UcinNight * hGap(dTGap, night) / hGap(NightGapdTTest, test), hGap = Nu(Hollands)*kAir/NightGapL + hRad
+GapTilt = MIN(MAX(C_tilt,0),75)                                                 ! deg, Hollands valid 0-75 deg
+GapTmRef_K = TmGapRc + 273.15                                                   ! K, fluid / absorber of the previous step
+dTGap = MAX((UcoNight*(TmGapRc - tAmb) - epsCovNight*dELw_W_m2)/(UcinNight + UcoNight), 0.01)   ! K, absorber - cover (network, test Ucin)
+GapTmeanN_K = GapTmRef_K - 0.5*dTGap                                            ! K, mean gap temperature at night
+GapTmeanT_K = NightTTest + 273.15 + 0.5*NightGapdTTest                          ! K, mean gap temperature at the test
+GapkN = 0.0241*(GapTmeanN_K/273.15)**0.81                                       ! W/mK, air
+GapkT = 0.0241*(GapTmeanT_K/273.15)**0.81
+GapViscN = 1.33e-5*(GapTmeanN_K/273.15)**1.75                                     ! m2/s, air (alpha = nu/0.71)
+GapViscT = 1.33e-5*(GapTmeanT_K/273.15)**1.75
+GapRaN = MAX(9.81/GapTmeanN_K*dTGap*NightGapL**3/(GapViscN*GapViscN/0.71)*COS(GapTilt),1)        ! Ra*cos(tilt)
+GapRaT = MAX(9.81/GapTmeanT_K*NightGapdTTest*NightGapL**3/(GapViscT*GapViscT/0.71)*COS(GapTilt),1)
+GapNuN = 1 + 1.44*MAX(1-1708/GapRaN,0)*(1-1708*(SIN(1.8*GapTilt))**1.6/GapRaN) + MAX((GapRaN/5830)**(1/3)-1,0)
+GapNuT = 1 + 1.44*MAX(1-1708/GapRaT,0)*(1-1708*(SIN(1.8*GapTilt))**1.6/GapRaT) + MAX((GapRaT/5830)**(1/3)-1,0)
+GaphRadN = 4*Sigma*GapTmeanN_K**3/(1/NightEpsAbs + 1/NightEpsC - 1)            ! W/m2K, absorber - glass radiation
+GaphRadT = 4*Sigma*GapTmeanT_K**3/(1/NightEpsAbs + 1/NightEpsC - 1)
+GaphN = GapNuN*GapkN/NightGapL + GaphRadN                                       ! W/m2K, gap at night
+GaphT = GapNuT*GapkT/NightGapL + GaphRadT                                       ! W/m2K, gap at the test
+UcinAct = UcinNight*(NOT(NightGapOn) + NightGapOn*GaphN/GaphT)                  ! W/m2K, absorber -> cover in use
+fCovNight = UcinAct/(UcinAct+UcoNight)               ! share of a heat source on the cover that reaches the absorber
+a1Night = NightUb + UcinAct*UcoNight/(UcinAct+UcoNight)
 a4Night = epsCovNight*fCovNight
 
 ! coefficients of the selected model
 M2NOn = EQL(NightModel,1)
-c4N = NOT(M2NOn)*c4_night + M2NOn*NightFf*a4Night                     ! sky coefficient [-]
+NightAFOnly = NightAntiFreezeOn*GT(AntiFreezeIn,0)*NOT(GT(NightCoolingIn,0))   ! anti-freeze circulation without night cooling
+NightFfAct = NightFf + NightAFOnly*(NightFfAF - NightFf)   ! night loss factor in use [-] (23.12.2026, IG)
+c4N = NOT(M2NOn)*c4_night + M2NOn*NightFfAct*a4Night                     ! sky coefficient [-]
 E_Longwave_W_m2 = c4N*dELw_W_m2
 E_Longwave_kW = E_Longwave_W_m2 * ACollAp/1000
 
 EQUATIONS #
 dTInAmbNight   = TIn - tAmb
-aLinNight      = NightConvOn*(NOT(M2NOn)*(c1 + c3*vWind) + M2NOn*NightFf*a1Night*3.6)   ! [kJ/hr.m^2.K]
-c2Night        = NightConvOn*(NOT(M2NOn) + M2NOn*NightFf)*c2                            ! [kJ/hr.m^2.K^2]
+aLinNight      = NightConvOn*(NOT(M2NOn)*(c1 + c3*vWind) + M2NOn*NightFfAct*a1Night*3.6)   ! [kJ/hr.m^2.K]
+c2Night        = NightConvOn*(NOT(M2NOn) + M2NOn*NightFfAct)*c2                            ! [kJ/hr.m^2.K^2]
 ELw_kJhm2      = E_Longwave_W_m2*3.6                    ! [kJ/hr.m^2]
-QLatNight_W_m2 = M2NOn*NightFf*fCovNight*NightQLatCoverIn  ! [W/m2] latent heat on the cover felt by the absorber (gain > 0)
+QLatNight_W_m2 = M2NOn*NightFfAct*fCovNight*NightQLatCoverIn  ! [W/m2] latent heat on the cover felt by the absorber (gain > 0)
 mCpNight       = MfrIn*Cp                               ! [kJ/hr.K]
 BNight         = 2*mCpNight + ACollAp*aLinNight
 ESolNight_kJhm2 = c0*Kd*IT_Coll_kJhm2                   ! [kJ/hr.m^2] solar gain (diffuse IAM) when night cooling goes on after sunrise
@@ -326,7 +378,42 @@ PNightLat_kW   = ACollAp*QLatNight_W_m2/1000                                  ! 
 PNight_kW      = PNightConv_kW + E_Longwave_kW + PNightSol_kW + PNightLat_kW  ! total night cooling power
 
 ! kW -> kJ/h handled above (MfrIn in kg/h, Cp in kJ/kg.K); no temperature change without flow
-TOutNight = TIn + GT(MfrIn,0)*2*(dTmAmbNight - dTInAmbNight)
+TOutNightSS = TIn + GT(MfrIn,0)*2*(dTmAmbNight - dTInAmbNight)   ! steady state (no heat capacity)
+
+** Heat capacity of the field in the night model (option NightCapOn, 23.12.2026, IG). The steady state above passes
+** warm water through a cold field unchanged (e.g. an anti-freeze boost: the field at once at the inlet temperature,
+** which melts the frost of the cover). With NightCapOn 1 the field is one mixed node of capacity NightCapField per m2
+** (default c5: collector + fluid), outlet = node temperature (not 2*Tm - Tin, which goes far below the field when warm
+** water enters a cold one), implicit in time with the same losses as above (c2 term linearised at the previous step):
+**   NightCapField*ACollAp*dT/dt = MfrIn*Cp*(TIn - T) - ACollAp*(aLin + c2*|T - Tamb|)*(T - Tamb) + ACollAp*(ELw + ESol + QLat)
+** Fitted to the anti-freeze circulation of Bad Rappenau (1-min data, 14 nights Jan-Mar 2026, TT05SS1 -> field pipes ->
+** field -> TT01SS1): one node with c5 (10.8 kJ/m2K) RMSE 2.9 K; 3 or 6 nodes, or 20-45 kJ/m2K, worse (slower than the plant).
+** In production (flow, night model off) the node follows the Type outlet; without flow it cools with the night losses.
+** TmFieldAct is the mean fluid temperature for a frost model (e.g. "deck CollFrostTmFluid CollTmFieldAct").
+CONSTANTS #
+NightCapOn = 0          ! 1: heat capacity of the field in the night model, 0: steady state (unchanged)
+NightCapTIni = 5        ! degC, field node at the start
+NightCapAFOnly = 0      ! 1: field capacity only in the anti-freeze circulation (night cooling steady state as before) (23.12.2026, IG)
+
+EQUATIONS #
+NightCapField = c5      ! kJ/m2K, heat capacity of the field per collector area (default c5 of the database; equation: the database comes after this ddck)
+NightCapAct = NightCapOn*(NOT(NightCapAFOnly) + NightCapAFOnly*NightAFOnly)   ! field capacity in use (0/1)
+CapNodeReset = NOT(SolarControlNightCooling)*GT(MfrIn,0)          ! production: the node follows the Type
+aCapNight = aLinNight + c2Night*ABS(TCapNightRc - tAmb)            ! kJ/hm2K, linearised loss coefficient
+TCapNightInt = (NightCapField*ACollAp/$dtSim*TCapNightRc + mCpNight*TIn + ACollAp*(aCapNight*tAmb + ELw_kJhm2 + ESolNight_kJhm2 + QLatNight_W_m2*3.6))/(NightCapField*ACollAp/$dtSim + mCpNight + ACollAp*aCapNight)
+TCapNight = CapNodeReset*TOutType + NOT(CapNodeReset)*TCapNightInt   ! degC, field node
+TOutNight = NOT(NightCapAct)*TOutNightSS + NightCapAct*TCapNight
+TmFieldAct = NOT(NightCapAct*SolarControlNightCooling)*0.5*(TIn + TOut) + NightCapAct*SolarControlNightCooling*TCapNight   ! degC, mean fluid temperature of the field
+
+UNIT 18 TYPE 993
+PARAMETERS 1
+2
+INPUTS 2
+TCapNight TmFieldAct
+NightCapTIni NightCapTIni
+EQUATIONS 2
+TCapNightRc = [18,1]   ! degC, field node of the previous step
+TmGapRc = [18,2]       ! degC, mean fluid temperature of the previous step (air gap of the cover network)
 
 
 
@@ -363,8 +450,8 @@ unitHourlyColl   	! 1: Logical unit number, -
 !2             		! 6: Output number to avoid integration
 !2             		! 7: Output number to avoid integration
 INPUTS #
-Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW
-Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW UcinAct dTGap
+Eff P_kW P_kW_calc P_kW_calc_pos P_kW_calc_neg P_kWm2_calc E_Longwave_kW PNightConv_kW PNight_kW TmNight IT_kW IT_kWm2 TIn TOut TOutType TOutNight MfrOut MfrIn MfrInType MfrInNight Mode_ctrl_act a1Night a4Night c4N PNightLat_kW UcinAct dTGap
 
 ***********************************
 ** Online Plotter

@@ -12,6 +12,8 @@
 **                 naming convention), included with the collector block ("as COL1", same namespace as the collector
 **                 Type ddck and its database): all names of this ddck start with Frost (FrostOn, FrostTauF, ...), the
 **                 collector values are read directly (TIn, TOut, MfrIn, c0, c5 instead of $CollTIn, ...); project text removed
+**                 23.12.2026, IG: absorber -> cover conductance as the input FrostUagIn (default FrostUag), so that it can come
+**                 from the air gap of the collector night model (NightGapOn, UcinAct of Type1357_NightCoolingEq.ddck)
 *************************************
 
 ***********************************************************
@@ -77,7 +79,7 @@ FrostTabsIni = 5          ! degC, absorber temperature at the start
 ***********************************************************
 ** Inputs (overwrite with "deck <block>Frost<name> ..." where the collector gets another radiation, e.g. a collector test)
 ***********************************************************
-EQUATIONS 12
+EQUATIONS 13
 FrostGIn_kJhm2 = $ITShaded_surfUser_1    ! kJ/hm2, solar on the collector plane (before frost)
 FrostTaF = $weatherTamb                  ! degC
 FrostTdF = MIN($weathertAmbDewPoint,$weatherTamb)   ! degC, dew point
@@ -90,6 +92,7 @@ FrostFlowF = GT(MfrIn,0)            ! 1: collector with flow
 FrostRowsF = $ShadingRowsOn              ! 1: rows in front reduce the sky view
 FrostHRow = $ShadingHShade               ! m, collector length in the slope direction
 FrostRowSepF = $ShadingRowSep            ! m, row pitch
+FrostUagIn = FrostUag                  ! W/m2K, absorber -> cover in use (23.12.2026, IG: from the collector night model with its air gap, e.g. deck <block>FrostUagIn <block>UcinAct)
 
 ***********************************************************
 ** Cover energy balance without latent heat
@@ -107,8 +110,8 @@ FrosthrCov = 4*FrostepsCov*FrostsigmaSB*(0.5*(FrostTaF+FrostTK0+FrostTeffK))**3 
 FrosthcCov = 2.8 + 3.0*FrostvLoc                               ! W/m2K
 FrostCabsF = c5*1000                                 ! J/m2K, heat capacity of the collector (c5 in kJ/m2K)
 FrostTabsUse = FrostFlowF*FrostTmFluid + (1-FrostFlowF)*FrostTabsRc           ! degC, absorber (fluid with flow, own node without)
-FrostKCov = FrosthcCov + FrosthrCov + FrostUag                           ! W/m2K
-FrostNCov = FrosthcCov*FrostTaF + FrosthrCov*(FrostTeffK-FrostTK0) + FrostqFrostSol + FrostUag*FrostTabsUse   ! W/m2
+FrostKCov = FrosthcCov + FrosthrCov + FrostUagIn                           ! W/m2K
+FrostNCov = FrosthcCov*FrostTaF + FrosthrCov*(FrostTeffK-FrostTK0) + FrostqFrostSol + FrostUagIn*FrostTabsUse   ! W/m2
 FrostTc0 = FrostNCov/FrostKCov                                      ! degC, cover without latent heat
 FrostTcSky = FrostTc0 - FrostTaF                                    ! K, cover below the air
 
@@ -137,7 +140,7 @@ FrostqLat_Wm2 = FrostOn*(FrostLsub*FrostmDep - FrostLfus*FrostmMelt)            
 FrostMFrost_gm2 = FrostMFrost*1000
 FrostmDep_gm2h = FrostmDep*3.6e6
 FrostmMelt_gm2h = FrostmMelt*3.6e6
-FrostTabs = FrostFlowF*FrostTmFluid + (1-FrostFlowF)*(FrostTabsRc + 3600*$dtSim*(FrostSAbs + FrostUag*(FrostTCover - FrostTabsRc) + FrostUb*(FrostTaF - FrostTabsRc))/FrostCabsF)   ! degC
+FrostTabs = FrostFlowF*FrostTmFluid + (1-FrostFlowF)*(FrostTabsRc + 3600*$dtSim*(FrostSAbs + FrostUagIn*(FrostTCover - FrostTabsRc) + FrostUb*(FrostTaF - FrostTabsRc))/FrostCabsF)   ! degC
 
 UNIT 60 TYPE 993
 PARAMETERS 1
