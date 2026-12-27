@@ -52,6 +52,37 @@ $$
 
 With `dTm = Tm - Tamb` and `Tm = (Tin + Tout)/2`. The coefficients `c0..c6`, `Kd`, `AMod` and the IAM file come from the collector database, not from this ddck.
 
+**IAM table and tracked collectors** (27.12.2026, issue #702). Type 1357 computes the two IAM angles from `C_tilt` and `AziAg`:
+
+- X(1) "longitudinal" = |atan(tan(zenith) cos(AziAg - solar azimuth)) - C_tilt|: the angle in the plane of the tilt direction;
+- X(2) "transverse" = atan(sin(zenith) sin|AziAg - solar azimuth| / cos(theta)).
+
+The defaults `C_tilt = $weatherslopeSurfUser_1`, `AziAg = $weatheraziSurfUser_1` are right for fixed surfaces. With a tracking surface of `weather_data_base_type9` (`ModeTracking` > 1) these are the values of the tracking **axis**, so the Type would compute the angles of a fixed plane. Give it the actual tracked aperture:
+
+```
+deck <Name>C_tilt weatherslopeActSurfUser_1
+deck <Name>AziAg weatheraziActSurfUser_1
+```
+
+Which table for which collector:
+
+| Collector | Aperture given to the Type | IAM table |
+| --- | --- | --- |
+| FPC, fixed or tracked | fixed surface or actual tracked surface | biaxial table of the certificate (FPC: product K(thetaL) K(thetaT)) |
+| ETC | fixed surface | biaxial table of the certificate |
+| PTC, one-axis tracking | actual tracked aperture | X(1) stays ~0, X(2) = true incidence angle: certificate IAM on the **transverse** axis, longitudinal 0 and 90 deg with the same values (`database/Soliterm_PTC1800_IAM.txt`, `NEP_PolyTrough1800_IAM.txt`) |
+| LFR | fixed aperture | biaxial table of the certificate (to be checked) |
+
+File order of the table (TRNSYS kernel `InterpolateData.f90`, the last variable is read first): line 1 = the `NbTrsvAng` transverse angles, line 2 = the `NbLgtdAng` longitudinal angles, then one value per line with the longitudinal angle varying fastest. The 9 x 9 FPC/ETC files have the same angles on both lines.
+
+Rows of troughs: the certificate IAM is that of one module and contains its end loss (the focal line moves f tan(theta) beyond the module end). In a row of length L_row only one end loss remains:
+
+$$
+K_{row}(\theta) = \min\left(\frac{K_{test}(\theta)}{1 - f\tan\theta / L_{test}}, 1\right)\left(1 - \frac{f\tan\theta}{L_{row}}\right)
+$$
+
+`build_row_iam_trough.py` writes this table for a row length (`--lrow`, 1 deg steps: `deck <Name>NbTrsvAng 91`, `deck <Name>NbLgtdAng 2`); the config assigns it with `assign <path> <Name>unitReadIAM`. Before 27.12.2026 the trough files had the IAM on the longitudinal axis, where it hardly acted (Betera, January: flat table 20.1 MWh, old file 19.5 MWh, IAM on the transverse axis 11.0 MWh).
+
 **Flow control** (`Mode_ctrl`, default 4):
 
 | Mode | Behaviour |
@@ -167,7 +198,7 @@ $$
 
 - `T_sky` comes from `weatherTsky` (effective sky temperature of Type 9); that is why `EmSkyNight = 1`.
 - `EmGnd = 0.95` and sigma = 5.67e-8 W/m²K⁴.
-- beta is the collector tilt (`C_tilt`), taken from the tracked plane of Type 9 (`weatherslopeSurfUser_1`).
+- beta is the collector tilt (`C_tilt`): `weatherslopeSurfUser_1` by default, the actual tracked slope `weatherslopeActSurfUser_1` for tracked collectors (section 3).
 - `EmSky` (dew-point emissivity, limited to 0..1) only feeds Type 1357 during the day; the night model does not use it.
 - Conversion to the balance units: `ELw_kJhm2 = E_LW * 3.6`.
 
@@ -235,7 +266,7 @@ The collector's own data (`c0..c6`, `Kd`, IAM) come from the certificate, in the
 | --- | --- | --- |
 | `IT_Coll_kJhm2`, `IB_`, `IDS_`, `IDG_` | `weather_data_base_type9`, shaded radiation on the plane | kJ/h·m² |
 | `vWind`, `tAmb`, `tSky`, `tAmbDewPoint`, `AISZ`, `AISA`, `AI_Coll` | `weather_data_base_type9` | m/s, °C, ° |
-| `C_tilt`, `AziAg` | Tracked plane of Type 9 (equations, tracking possible) | ° |
+| `C_tilt`, `AziAg` | Surface of Type 16: default `weatherslopeSurfUser_1`/`weatheraziSurfUser_1` (fixed surface); tracked: `deck <Name>C_tilt weatherslopeActSurfUser_1`, `deck <Name>AziAg weatheraziActSurfUser_1` (section 3) | ° |
 | `TSetColl` | Control | °C |
 | `SolarControlNightCooling` | `NightCooling.ddck` | 0/1 |
 | `AntiFreezeIn` | Project (`deck CollAntiFreezeIn ...`) | 0/1 |

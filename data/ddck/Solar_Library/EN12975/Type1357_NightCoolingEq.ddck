@@ -18,6 +18,7 @@
 **                  06.12.2026, IG: M2-N with latent heat on the cover (NightQLatCoverIn) and a frost layer on the cover
 **                  (NightFrostMIn), both inputs from a frost model, default 0 (no change)
 **                  10.12.2026, IG: section "outputs to energy sources balances" (QES_SOLAR, QES_SOLART)
+**                  27.12.2026, IG: description "Tracked collectors and IAM table" (issue #702); no change of the model
 *****************************************
 
 ************************************************************************************************************************
@@ -32,6 +33,17 @@
 ** Needs a collector database ddck (Solar_Library/EN12975/database/...) included with the same "as <Name>": it holds
 ** only the collector data (AMod, c0..c6, Kd, IAM file). The solar field (NbModTot, NbModSr, flows) is defined in
 ** this ddck with neutral defaults and must be set per project with "deck <Name>NbModTot ..." in the run config.
+** TRACKED COLLECTORS AND IAM TABLE (27.12.2026, issue #702): Type 1357 computes its IAM angles from C_tilt and AziAg:
+**   X(1) "longitudinal" = angle in the plane of the tilt direction, X(2) "transverse" = the other one.
+**   Default C_tilt/AziAg = $weatherslopeSurfUser_1/$weatheraziSurfUser_1: right for FIXED surfaces. For tracked
+**   surfaces (weather_data_base_type9 with ModeTracking > 1) these are the AXIS values; give the Type the actual
+**   tracked aperture instead: deck <Name>C_tilt weatherslopeActSurfUser_1, deck <Name>AziAg weatheraziActSurfUser_1.
+**   Which table: FPC fixed or tracked and ETC: biaxial table of the certificate (FPC: product K(thetaL) x K(thetaT));
+**   one-axis tracked trough (PTC): with the tracked aperture X(1) stays ~0 and X(2) is the true incidence angle, so
+**   the trough IAM goes on the TRANSVERSE axis (database Soliterm_PTC1800, NEP_PolyTrough1800; rows:
+**   build_row_iam_trough.py); linear Fresnel (LFR): biaxial table on the fixed aperture, to be checked.
+**   File order (TRNSYS kernel InterpolateData.f90): line 1 = transverse angles, line 2 = longitudinal angles, then
+**   one value per line, longitudinal angle varying fastest.
 ************************************************************************************************************************
 
 ************************************************************************************************************************
