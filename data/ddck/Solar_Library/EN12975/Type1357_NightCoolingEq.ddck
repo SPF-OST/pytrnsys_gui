@@ -25,7 +25,10 @@
 **                  the anti-freeze circulation
 **                  23.12.2026, IG: NightGapOn, Ucin of the cover network from the natural convection in the air gap
 **                  (Hollands), output UcinAct for a frost model (default NightGapOn 0: no change)
-**                  27.12.2026, IG: description "Tracked collectors and IAM table" (issue #702); no change of the model
+**                  27.12.2026, IG: C_tilt, AziAg = ACTUAL surface of weather_data_base_type9 (slopeActSurfUser_1,
+**                  aziActSurfUser_1; issue #702): tracked surfaces give Type 1357 the tracked aperture, fixed surfaces
+**                  are unchanged (actual = fixed values). Needs weather_data_base_type9 (Type 109 and Type 15 readers
+**                  have no actual-surface outputs). Description "Tracked collectors and IAM table"
 *****************************************
 
 ************************************************************************************************************************
@@ -42,13 +45,14 @@
 ** this ddck with neutral defaults and must be set per project with "deck <Name>NbModTot ..." in the run config.
 ** TRACKED COLLECTORS AND IAM TABLE (27.12.2026, issue #702): Type 1357 computes its IAM angles from C_tilt and AziAg:
 **   X(1) "longitudinal" = angle in the plane of the tilt direction, X(2) "transverse" = the other one.
-**   Default C_tilt/AziAg = $weatherslopeSurfUser_1/$weatheraziSurfUser_1: right for FIXED surfaces. For tracked
-**   surfaces (weather_data_base_type9 with ModeTracking > 1) these are the AXIS values; give the Type the actual
-**   tracked aperture instead: deck <Name>C_tilt weatherslopeActSurfUser_1, deck <Name>AziAg weatheraziActSurfUser_1.
+**   C_tilt/AziAg = $weatherslopeActSurfUser_1/$weatheraziActSurfUser_1: the ACTUAL surface of Type 16
+**   (weather_data_base_type9): the fixed slope and azimuth for fixed surfaces, the tracked aperture for tracked ones
+**   (ModeTracking > 1). Before 27.12.2026 the default was slopeSurfUser_1/aziSurfUser_1, i.e. the AXIS for trackers.
 **   Which table: FPC fixed or tracked and ETC: biaxial table of the certificate (FPC: product K(thetaL) x K(thetaT));
 **   one-axis tracked trough (PTC): with the tracked aperture X(1) stays ~0 and X(2) is the true incidence angle, so
-**   the trough IAM goes on the TRANSVERSE axis (database Soliterm_PTC1800, NEP_PolyTrough1800; rows:
-**   build_row_iam_trough.py); linear Fresnel (LFR): biaxial table on the fixed aperture, to be checked.
+**   the trough IAM goes on the TRANSVERSE axis, and it is the IAM of a ROW, not of the tested module (database
+**   Soliterm_PTC1800, NEP_PolyTrough1800: *_IAM_row.txt; row length of the project: build_row_iam_trough.py);
+**   linear Fresnel (LFR): biaxial table on the fixed aperture, to be checked.
 **   File order (TRNSYS kernel InterpolateData.f90): line 1 = transverse angles, line 2 = longitudinal angles, then
 **   one value per line, longitudinal angle varying fastest.
 ************************************************************************************************************************
@@ -100,9 +104,9 @@ QES_SOLART = P_kW_calc_pos     ! kW, solar heat delivered (positive part; night 
 ***********************************
 ** inputs from other ddck
 ***********************************
-EQUATIONS #    ! equations, not constants: a tracked aperture can be passed, e.g. "deck CollC_tilt weatherslopeActSurfUser_1"
-C_tilt = $weatherslopeSurfUser_1			! Collector tilt angle / slope [deg]
-AziAg = $weatheraziSurfUser_1				! Collector azimuth [deg]
+EQUATIONS #    ! actual surface of Type 16: fixed values or the tracked aperture (27.12.2026, issue #702)
+C_tilt = $weatherslopeActSurfUser_1		! Collector tilt angle / slope [deg]
+AziAg = $weatheraziActSurfUser_1			! Collector azimuth [deg]
 
 EQUATIONS #
 IT_Coll_kJhm2  = $ITShaded_surfUser_1		! Incident total radiation on collector plane, kJ/hm2

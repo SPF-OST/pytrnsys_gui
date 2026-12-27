@@ -6,23 +6,25 @@
 ** Solar Thermal Data for Soliterm PTC 1800 collector.
 ** Source: Solar Keymark Certificate SK0805570 (TUV Cyprus), test report C1867ISO, date 06.01.2022, ISO 9806
 ** Concentrating parabolic trough, N-S axis tracking
-** IAM (27.12.2026, issue #702): table for the TRACKED aperture of a one-axis trough. Type 1357 must get the actual
-** slope and azimuth of the tracked aperture (weather_data_base_type9 with ModeTracking 3; config:
-**   deck <Coll>C_tilt weatherslopeActSurfUser_1
-**   deck <Coll>AziAg weatheraziActSurfUser_1)
-** then its longitudinal angle stays ~0 and its transverse angle is the true incidence angle, so the IAM of the
-** certificate is on the TRANSVERSE axis (0..90 deg, 1 at 0 deg), the longitudinal axis has 0 and 90 deg with the same
-** values. The certificate IAM is that of ONE module (with its end loss): for rows, write a table per row length with
-** Solar_Library/EN12975/build_row_iam_trough.py and assign it in the config (assign <path> <Coll>unitReadIAM,
-** deck <Coll>NbTrsvAng 91). Before 27.12.2026 the table had the IAM on the longitudinal axis (hardly acted).
-** Performance parameters related to gross area AG = 9.13 m^2 (aperture area Aa = 9.08 m^2)
+** IAM (27.12.2026, issue #702): a field has ROWS of modules, so Type 1357 gets the IAM of a ROW, not of the module:
+**   Soliterm_PTC1800_IAM_module.txt: IAM of the certificate = ONE tested module of 5.072 m, with its end loss (focal line
+**     f tan(theta) beyond the module end, f 0.515 m); kept as the source data, NOT used.
+**   Soliterm_PTC1800_IAM_row.txt (assigned below): row IAM of a long row, i.e. the module IAM without its end loss,
+**     K_opt = min(IAM_module / (1 - f tan(theta)/5.072), 1). For the row length L_row of a project write the table
+**     with Solar_Library/EN12975/build_row_iam_trough.py --lrow L_row (one end loss per row,
+**     x (1 - f tan(theta)/L_row)) and assign it in the config: assign <path> <Coll>unitReadIAM (rows of 40-50 m:
+**     -0.2 % of the collector heat against this file).
+** The table is for the TRACKED aperture (weather_data_base_type9 with ModeTracking 3; the collector ddck gives Type
+** 1357 the actual slope and azimuth): its longitudinal angle stays ~0 and its transverse angle is the true incidence
+** angle, so the IAM is on the TRANSVERSE axis (0..90 deg in 1 deg steps), longitudinal 0 and 90 deg with the same
+** values. Before 27.12.2026 the table had the module IAM on the longitudinal axis (hardly acted).
 *****************************************
 
 CONSTANTS #
 !Parameters
 AMod          = 9.13        ! 1: Collector Module Area (gross AG) [m^2] ([0.,+Inf])
 ! NbModTot, NbModSr: solar field, defined in the collector Type ddck and set in the run config
-NbTrsvAng     = 10          ! 6: Number of Transverse Angles [-] ([1,100]): 0, 10, ..., 90 deg (true incidence angle)
+NbTrsvAng     = 91          ! 6: Number of Transverse Angles [-] ([1,100]): 0, 1, ..., 90 deg (true incidence angle)
 NbLgtdAng     = 2           ! 7: Number of Longitudinal Angles [-] ([1,100]): 0 and 90 deg (~0 with tracking)
 LgwRadMode    = 2           ! 8: Long wave Radiation Mode [-] ([1,4])
 c0            = 0.682       ! 9:  Collector Efficiency Coefficient c0 [-] ([0.,1.]) (eta0,b, gross area, beam reference)
@@ -36,10 +38,10 @@ Kd            = 0.13        ! 16: Diffuse Radiation Coefficient (Kd) [-] ([0.,1.
 InitArrayTemp = 20          ! 17: Initial Array Temperature [C] ([-Inf,+Inf])
 NbNodes       = 50          ! 18: Number of Nodes per Collector [-] ([1,1000])
 
-! IAM data file for this collector (tracked aperture, IAM on the transverse axis, see above)
+! IAM data file: ROW IAM (long row, tracked aperture, IAM on the transverse axis, see above)
 CONSTANTS 1
 unitReadIAM = 26
-ASSIGN PATH$\Solar_Library\EN12975\database\Soliterm_PTC1800_IAM.txt unitReadIAM
+ASSIGN PATH$\Solar_Library\EN12975\database\Soliterm_PTC1800_IAM_row.txt unitReadIAM
 
 
 *******************************
