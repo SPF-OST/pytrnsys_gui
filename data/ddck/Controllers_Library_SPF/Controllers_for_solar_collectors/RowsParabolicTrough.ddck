@@ -10,19 +10,32 @@
 ************************************************************************************************************************
 ** Details: 
 ** This component determines the beam radiation upon an array of single-axis tracking parabolic trough collectors
-** arranged in consecutive rows that shade one another (based on Stuetzle, 2002). The model assumes a North-South
-** tracking axis (collectors track east to west during the day) on flat, horizontal ground. The 1st row is the
-** easternmost row: it is unshaded in the morning, the last (westernmost) row is unshaded in the afternoon.
+** arranged in consecutive parallel rows that shade one another (based on Stuetzle, 2002), on flat ground, with a
+** HORIZONTAL tracking axis of ANY azimuth (N-S, E-W or in between).
 **
 ** Shading fraction of an inner row (Eq. 12.6-1, code version):
-**    fShade = MIN(1, MAX(0, 1 - S/W * COS(zenith)/COS(incidence)))
+**    fShade = MIN(1, MAX(0, 1 - S/W * COS(zenith)/COS(incidence)))      S = row pitch, W = aperture width
+** For any horizontal tracking axis COS(zenith) = COS(incidence)*COS(rho), rho = rotation of the tracker from the
+** vertical, so the formula is 1 - S/W*COS(rho): the row-to-row shading in the plane perpendicular to the axis. It
+** needs no axis azimuth and is exact for every axis direction (long rows, equal pitch, flat ground).
+** Edge rows: the Type names them "1st = east" (free in the morning) and "last = west" (free in the afternoon) and
+** chooses the free one by the sign of the solar azimuth. That naming is right for a N-S axis only; for an E-W axis
+** the free row is really the south row (north row when the sun is north of the axis). The field average (output 8,
+** one edge row free, N-1 rows shaded) is the same for every axis direction, and only that average is passed on.
+** Not modelled: shading at the row ends (finite rows) and sloped ground.
 **
 ** Only BEAM radiation is shaded. Diffuse radiation is passed through unchanged, so the output interface
 ** ($I*Shaded_surfUser_1) is the same as in the Type30 ddck (RowsFlatPlate.ddck).
 **
-** Requirements on the weather ddck:
-**    surfUser_1 must be the trough aperture: Type15 tracking mode 3 (rotation about a user-defined axis),
-**    axis slope = 0, axis azimuth = 0  -> horizontal N-S axis.
+** How to set the orientation (weather ddck, surface 1 = trough aperture, in the run config):
+**    deck weatherModeTracking     3     ! Type16 tracking mode 3: rotation about a user-defined axis
+**    deck weatherslopeSurfUser_1  0     ! slope of the AXIS [deg]: 0 = horizontal (required by this Type)
+**    deck weatheraziSurfUser_1    0     ! azimuth of the AXIS [deg]: 0 = N-S axis (tracks E-W), 90 = E-W axis
+**                                        ! (tracks N-S), any other value = rotated field (e.g. 15 for rows
+**                                        ! parallel to a plot side)
+** and the row geometry here: "deck <name>WApPTC" (aperture width), "deck <name>RowSepPTC" (pitch, measured
+** horizontally and perpendicular to the axis), "deck <name>NRowPTC" (number of rows). Type16 then gives the beam on
+** the tracked aperture and the incidence angle for that axis; nothing else changes in this ddck.
 **
 ** Known issue in Type1262.f90 (TESS, v17): output 7 (avg. beam over all rows) is computed as
 **    IB * fShadeAvg  instead of  IB * (1 - fShadeAvg).
@@ -41,13 +54,13 @@
 ***********************************
 EQUATIONS #
 AIPTC = MIN(MAX($weatherAI_surfUser_1, 0), 90)   ! Incidence angle on aperture, clamped to [0,90] (Type1262 stops with a fatal error outside this range, e.g. at night)
-SlopePTC = $weatherslopeSurfUser_1                ! Not used by Type1262 (flat ground assumed), kept for information
-AziPTC = $weatheraziSurfUser_1                    ! Not used by Type1262 (N-S axis assumed), kept for information
+SlopePTC = $weatherslopeSurfUser_1                ! Axis slope: not used by Type1262 (horizontal axis, flat ground required), kept for information
+AziPTC = $weatheraziSurfUser_1                    ! Axis azimuth: not needed by Type1262 (formula valid for any horizontal axis), kept for information
 ***********************************
 ** Begin CONSTANTS
 ***********************************
 WApPTC = 1.8       ! Collector aperture width [m]
-RowSepPTC = 5.5    ! Distance between collector axes of adjacent rows, measured horizontally [m] (must be > WApPTC)
+RowSepPTC = 5.5    ! Distance between collector axes of adjacent rows, measured horizontally, perpendicular to the axis [m] (must be > WApPTC)
 NRowPTC = 10       ! Number of rows [-]
 
 CONSTANTS 1

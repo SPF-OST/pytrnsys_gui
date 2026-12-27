@@ -52,6 +52,32 @@ $$
 
 With `dTm = Tm - Tamb` and `Tm = (Tin + Tout)/2`. The coefficients `c0..c6`, `Kd`, `AMod` and the IAM file come from the collector database, not from this ddck.
 
+**IAM table and tracked collectors** (27.12.2026, issue #702). Type 1357 computes the two IAM angles from `C_tilt` and `AziAg`:
+
+- X(1) "longitudinal" = |atan(tan(zenith) cos(AziAg - solar azimuth)) - C_tilt|: the angle in the plane of the tilt direction;
+- X(2) "transverse" = atan(sin(zenith) sin|AziAg - solar azimuth| / cos(theta)).
+
+`C_tilt = $weatherslopeActSurfUser_1` and `AziAg = $weatheraziActSurfUser_1`: the **actual** surface of Type 16 in `weather_data_base_type9`, i.e. the fixed slope and azimuth for a fixed surface and the tracked aperture for a tracked one (`ModeTracking` > 1). Until 27.12.2026 the default was `$weatherslopeSurfUser_1`/`$weatheraziSurfUser_1`, which for a tracker are the values of the tracking **axis**: the Type then computed the angles of a fixed plane (Betera, July: mean incidence 14.4° instead of 10.3°). The Type 109 and Type 15 weather readers (`weather_data_base.ddck`, `weather_data_base_type15.ddck`) have no actual-surface outputs and are not supported any more by this ddck.
+
+Which table for which collector:
+
+| Collector | Aperture given to the Type | IAM table |
+| --- | --- | --- |
+| FPC, fixed or tracked | fixed surface or actual tracked surface | biaxial table of the certificate (FPC: product K(thetaL) K(thetaT)) |
+| ETC | fixed surface | biaxial table of the certificate |
+| PTC, one-axis tracking | actual tracked aperture | X(1) stays ~0, X(2) = true incidence angle: IAM on the **transverse** axis, longitudinal 0 and 90 deg with the same values; the IAM of a **row**, not of the tested module (`database/<C>_IAM_row.txt`, project row length: `build_row_iam_trough.py`; the module table `<C>_IAM_module.txt` is kept, not used) |
+| LFR | fixed aperture | biaxial table of the certificate (to be checked) |
+
+File order of the table (TRNSYS kernel `InterpolateData.f90`, the last variable is read first): line 1 = the `NbTrsvAng` transverse angles, line 2 = the `NbLgtdAng` longitudinal angles, then one value per line with the longitudinal angle varying fastest. The 9 x 9 FPC/ETC files have the same angles on both lines.
+
+Rows of troughs: the certificate IAM is that of one module and contains its end loss (the focal line moves f tan(theta) beyond the module end). In a row of length L_row only one end loss remains:
+
+$$
+K_{row}(\theta) = \min\left(\frac{K_{test}(\theta)}{1 - f\tan\theta / L_{test}}, 1\right)\left(1 - \frac{f\tan\theta}{L_{row}}\right)
+$$
+
+A field has rows, so the PTC databases assign a row table: `<C>_IAM_row.txt` is the long row (L_row -> infinity, the module IAM without its end loss). `build_row_iam_trough.py --lrow <L>` writes the table of the row length of a project (1 deg steps, same `NbTrsvAng 91`, `NbLgtdAng 2`); the config assigns it with `assign <path> <Name>unitReadIAM` (rows of 40-50 m: -0.2 % of the collector heat against the long row). Before 27.12.2026 the trough files had the IAM on the longitudinal axis, where it hardly acted (Betera, January: flat table 20.1 MWh, old file 19.5 MWh, IAM on the transverse axis 11.0 MWh).
+
 **Flow control** (`Mode_ctrl`, default 4):
 
 | Mode | Behaviour |
@@ -167,7 +193,7 @@ $$
 
 - `T_sky` comes from `weatherTsky` (effective sky temperature of Type 9); that is why `EmSkyNight = 1`.
 - `EmGnd = 0.95` and sigma = 5.67e-8 W/m²K⁴.
-- beta is the collector tilt (`C_tilt`), taken from the tracked plane of Type 9 (`weatherslopeSurfUser_1`).
+- beta is the collector tilt (`C_tilt`): the actual slope of Type 16, `weatherslopeActSurfUser_1` (fixed or tracked, section 3).
 - `EmSky` (dew-point emissivity, limited to 0..1) only feeds Type 1357 during the day; the night model does not use it.
 - Conversion to the balance units: `ELw_kJhm2 = E_LW * 3.6`.
 
@@ -235,7 +261,7 @@ The collector's own data (`c0..c6`, `Kd`, IAM) come from the certificate, in the
 | --- | --- | --- |
 | `IT_Coll_kJhm2`, `IB_`, `IDS_`, `IDG_` | `weather_data_base_type9`, shaded radiation on the plane | kJ/h·m² |
 | `vWind`, `tAmb`, `tSky`, `tAmbDewPoint`, `AISZ`, `AISA`, `AI_Coll` | `weather_data_base_type9` | m/s, °C, ° |
-| `C_tilt`, `AziAg` | Tracked plane of Type 9 (equations, tracking possible) | ° |
+| `C_tilt`, `AziAg` | Actual surface of Type 16, `weatherslopeActSurfUser_1`/`weatheraziActSurfUser_1` of `weather_data_base_type9` (fixed or tracked, section 3) | ° |
 | `TSetColl` | Control | °C |
 | `SolarControlNightCooling` | `NightCooling.ddck` | 0/1 |
 | `AntiFreezeIn` | Project (`deck CollAntiFreezeIn ...`) | 0/1 |
